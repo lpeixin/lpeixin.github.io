@@ -1,0 +1,2256 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<title>HoldingScope — Local Desktop Tracker for Superinvestor Portfolios</title>
+<meta name="description" content="HoldingScope is a local-first desktop app built with Rust, Tauri 2, React 19, and SQLite for following superinvestors tracked by Dataroma. Browse disclosed 13F holdings, allocation charts, quarterly activity, and multi-quarter comparisons offline in English or Simplified Chinese.">
+<meta name="author" content="Peixin Liu">
+<meta name="color-scheme" content="dark">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="HoldingScope — Local Desktop Tracker for Superinvestor Portfolios">
+<meta property="og:description" content="Track 80+ Dataroma superinvestors locally. Disclosed holdings, sector weights, quarterly buys/sells, and historical comparisons backed by local SQLite.">
+<meta property="og:url" content="https://lpeixin.github.io/apps/holdingscope/">
+<meta property="og:image" content="https://lpeixin.github.io/apps/holdingscope/assets/img/banner.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="canonical" href="https://lpeixin.github.io/apps/holdingscope/">
+<link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/img/icon.svg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "HoldingScope",
+  "operatingSystem": "macOS, Windows, Linux",
+  "applicationCategory": "FinanceApplication",
+  "softwareVersion": "0.1.0",
+  "url": "https://github.com/lpeixin/holdingscope",
+  "codeRepository": "https://github.com/lpeixin/holdingscope",
+  "image": "https://lpeixin.github.io/apps/holdingscope/assets/img/banner.png",
+  "description": "A local-first desktop app for following investors tracked by Dataroma. Browse disclosed holdings, portfolio allocation, quarterly activity, and multi-quarter comparisons with offline SQLite storage and bilingual English/Simplified Chinese support.",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "author": { "@type": "Person", "name": "Peixin Liu" },
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+
+<script>
+(function () {
+  try {
+    var q = new URLSearchParams(location.search).get('lang');
+    var saved = localStorage.getItem('holdingscope-lang');
+    var nav = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+    var l = (q === 'zh' || q === 'en') ? q
+          : (saved === 'zh' || saved === 'en') ? saved
+          : (nav.toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en');
+    document.documentElement.dataset.lang = l;
+    document.documentElement.lang = l === 'zh' ? 'zh-Hans' : 'en';
+  } catch (e) {}
+})();
+</script>
+
+<style>
+/* ============================================================
+   HoldingScope 产品介绍页 —— 独立样式，不依赖主站
+   视觉基调源自应用自身的深靛紫侧栏 (#11172a) 与鸢尾紫品牌色 (#685cf2)
+   ============================================================ */
+:root {
+  --bg:         #080b14;
+  --bg-2:       #0c1020;
+  --surface:    #12182b;
+  --surface-2:  #171f36;
+  --surface-3:  #1e2744;
+  --line:       rgba(255, 255, 255, .08);
+  --line-2:     rgba(255, 255, 255, .15);
+
+  --text:       #eef0fb;
+  --text-2:     #a8b3cf;
+  --text-3:     #6e7b9b;
+
+  --brand:      #7467f2;
+  --brand-hi:   #9d93ff;
+  --brand-deep: #5548e2;
+  --brand-dim:  rgba(116, 103, 242, .15);
+  --brand-glow: rgba(116, 103, 242, .32);
+
+  --up:         #2dd4a0;
+  --up-dim:     rgba(45, 212, 160, .13);
+  --down:       #f87171;
+  --down-dim:   rgba(248, 113, 113, .13);
+  --gold:       #f5b851;
+  --cyan:       #4cc9f0;
+
+  --radius-lg:  18px;
+  --radius:     14px;
+  --radius-sm:  10px;
+  --wrap:       1160px;
+  --ease:       cubic-bezier(.22, .61, .36, 1);
+
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+          "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 80px;
+  -webkit-text-size-adjust: 100%;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+code, kbd { font-family: var(--mono); overflow-wrap: anywhere; }
+
+.wrap { width: 100%; max-width: var(--wrap); margin-inline: auto; padding-inline: 22px; }
+
+.skip-link {
+  position: absolute; left: -9999px; top: 0;
+  background: var(--brand); color: #fff; padding: 10px 16px;
+  border-radius: 0 0 8px 0; font-weight: 600; z-index: 100;
+}
+.skip-link:focus { left: 0; }
+
+:where(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand-hi);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ── 顶栏 ─────────────────────────────────────────────────── */
+.hdr {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(8, 11, 20, .80);
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  border-bottom: 1px solid transparent;
+  transition: border-color .25s var(--ease), background .25s var(--ease);
+}
+.hdr.is-stuck {
+  border-bottom-color: var(--line);
+  background: rgba(8, 11, 20, .93);
+}
+.hdr__in {
+  display: flex; align-items: center; gap: 16px; min-height: 64px;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 11px;
+  text-decoration: none; flex: 0 0 auto;
+}
+.brand__icon {
+  width: 34px; height: 34px; border-radius: 9px;
+  box-shadow: 0 4px 14px rgba(98, 88, 238, .38);
+}
+.brand__text b {
+  display: block; font-size: 16px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15;
+}
+.brand__text span {
+  display: block; font-size: 11.5px; color: var(--text-3); font-weight: 500; line-height: 1.2;
+}
+
+.nav { display: flex; gap: 3px; margin-left: 20px; }
+.nav a {
+  text-decoration: none; color: var(--text-2); font-size: 14px; font-weight: 530;
+  padding: 7px 11px; border-radius: 8px; transition: color .18s, background .18s;
+}
+.nav a:hover { color: var(--text); background: rgba(255, 255, 255, .055); }
+
+.hdr__actions {
+  display: flex; align-items: center; gap: 8px; margin-left: auto; flex: 0 0 auto;
+}
+
+.langswitch {
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 3px; border-radius: 9px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, .03);
+  cursor: pointer; font-family: inherit; color: var(--text-2);
+  transition: border-color .18s;
+}
+.langswitch:hover { border-color: var(--brand-hi); }
+.langswitch__opt {
+  font-size: 12.5px; font-weight: 650; padding: 4px 9px; border-radius: 6px;
+  color: var(--text-3); transition: color .16s, background .16s;
+}
+.langswitch__opt.is-active {
+  background: var(--brand); color: #fff;
+  box-shadow: 0 2px 8px rgba(116, 103, 242, .4);
+}
+
+.iconbtn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 9px;
+  border: 1px solid var(--line-2); background: rgba(255, 255, 255, .03);
+  color: var(--text-2); text-decoration: none;
+  transition: color .18s, border-color .18s, background .18s;
+}
+.iconbtn:hover { color: var(--text); border-color: var(--brand-hi); background: rgba(255, 255, 255, .06); }
+.iconbtn svg { width: 18px; height: 18px; fill: currentColor; }
+
+/* ── 按钮 ─────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: inherit; font-size: 14.5px; font-weight: 630; letter-spacing: -.01em;
+  text-decoration: none; cursor: pointer; white-space: nowrap;
+  padding: 11px 19px; border-radius: 10px; border: 1px solid transparent;
+  transition: transform .16s var(--ease), background .18s, border-color .18s, box-shadow .18s;
+}
+.btn svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.btn--primary {
+  background: linear-gradient(180deg, #8b7fff, var(--brand-deep));
+  color: #fff;
+  box-shadow: 0 8px 26px -8px rgba(116, 103, 242, .65), inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+.btn--primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 32px -8px rgba(116, 103, 242, .85), inset 0 1px 0 rgba(255, 255, 255, .32);
+}
+.btn--ghost {
+  background: rgba(255, 255, 255, .04);
+  color: var(--text);
+  border-color: var(--line-2);
+}
+.btn--ghost:hover {
+  background: rgba(255, 255, 255, .08);
+  border-color: var(--brand-hi);
+}
+.btn--sm { padding: 7px 13px; font-size: 13.5px; border-radius: 9px; }
+
+/* ── Hero ─────────────────────────────────────────────────── */
+.hero {
+  position: relative; overflow: hidden;
+  padding: clamp(48px, 7vw, 84px) 0 clamp(44px, 6vw, 76px);
+  background:
+    radial-gradient(960px 500px at 15% -10%, rgba(116, 103, 242, .22), transparent 62%),
+    radial-gradient(760px 440px at 88% 8%, rgba(76, 201, 240, .10), transparent 60%),
+    linear-gradient(180deg, var(--bg-2), var(--bg));
+}
+.hero::before {
+  content: ""; position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(157, 147, 255, .055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(157, 147, 255, .055) 1px, transparent 1px);
+  background-size: 52px 52px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 65% at 50% 15%, #000 10%, transparent 76%);
+          mask-image: radial-gradient(ellipse 80% 65% at 50% 15%, #000 10%, transparent 76%);
+  pointer-events: none;
+}
+
+.hero__top {
+  position: relative; z-index: 1;
+  display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr);
+  gap: clamp(32px, 4.5vw, 56px); align-items: center;
+}
+
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 9px;
+  font-family: var(--mono); font-size: 12px; font-weight: 600;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--brand-hi);
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--brand-dim); border: 1px solid rgba(157, 147, 255, .26);
+  margin: 0 0 18px;
+}
+.eyebrow i {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--up);
+  box-shadow: 0 0 8px var(--up);
+}
+
+.hero h1 {
+  margin: 0; font-size: clamp(42px, 6.2vw, 68px);
+  line-height: 1.03; letter-spacing: -.038em; font-weight: 750;
+}
+.hero h1 em {
+  font-style: normal;
+  background: linear-gradient(135deg, #fff 15%, var(--brand-hi) 65%, #7467f2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero h1 .ver {
+  display: inline-block; vertical-align: middle; margin-left: 12px;
+  font-family: var(--mono); font-size: 13px; font-weight: 600; letter-spacing: 0;
+  color: var(--brand-hi); background: var(--brand-dim);
+  border: 1px solid rgba(157, 147, 255, .32); border-radius: 999px; padding: 4px 11px;
+}
+
+.hero__tag {
+  margin: 16px 0 0; font-size: clamp(18.5px, 2.2vw, 23px);
+  line-height: 1.42; letter-spacing: -.018em; font-weight: 620; color: var(--text);
+}
+.hero__lead {
+  margin: 14px 0 0; color: var(--text-2); font-size: 15.5px; max-width: 58ch;
+}
+.hero__lead code {
+  font-size: 13.5px; color: var(--brand-hi);
+  background: rgba(116, 103, 242, .12); padding: 1px 6px; border-radius: 5px;
+}
+
+.pills {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none;
+}
+.pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 12.8px; font-weight: 560; color: var(--text-2);
+  border: 1px solid var(--line-2); border-radius: 999px; padding: 5px 12px;
+  background: rgba(255, 255, 255, .03);
+}
+.pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--brand-hi); }
+
+.hero__cta { display: flex; flex-wrap: wrap; gap: 11px; margin: 26px 0 0; }
+
+.hero__meta {
+  display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 22px 0 0;
+  font-family: var(--mono); font-size: 12px; color: var(--text-3);
+}
+.hero__meta span { display: inline-flex; align-items: center; gap: 6px; }
+.hero__meta span::before { content: "◆"; font-size: 8px; color: var(--brand-hi); }
+
+/* ── 统计快览条（HoldingScope 专属指标带） ────────────────── */
+.kpi-strip {
+  position: relative; z-index: 1;
+  margin-top: clamp(36px, 5vw, 56px);
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.kpi-card {
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(23, 31, 54, .82), rgba(18, 24, 43, .92));
+  padding: 18px 20px;
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .7);
+}
+.kpi-card__top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-family: var(--mono); font-size: 11.5px; color: var(--text-3);
+  text-transform: uppercase; letter-spacing: .08em; margin-bottom: 6px;
+}
+.kpi-card__dot {
+  width: 8px; height: 8px; border-radius: 50%;
+}
+.kpi-card__val {
+  font-size: clamp(22px, 2.6vw, 29px); font-weight: 740; letter-spacing: -.03em; line-height: 1.15;
+  color: var(--text);
+}
+.kpi-card__sub {
+  margin-top: 5px; font-size: 13px; color: var(--text-2);
+}
+
+/* ── 窗口截图组件 ─────────────────────────────────────────── */
+.shot-wrap { position: relative; margin: 0; }
+.shot-glow {
+  position: absolute; inset: 10% -5% -10% -5%; z-index: 0;
+  background: radial-gradient(60% 60% at 50% 45%, var(--brand-glow), transparent 72%);
+  filter: blur(36px); pointer-events: none;
+}
+.window {
+  position: relative; z-index: 1;
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: var(--surface-2); overflow: hidden;
+  box-shadow: 0 32px 76px -22px rgba(0, 0, 0, .82), 0 0 0 1px rgba(116, 103, 242, .12);
+}
+.window__bar {
+  display: flex; align-items: center; gap: 7px; padding: 10px 14px;
+  background: linear-gradient(180deg, #1d2540, #141b30);
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+.window__bar i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+.window__bar i:nth-child(1) { background: #ff5f57; }
+.window__bar i:nth-child(2) { background: #febc2e; }
+.window__bar i:nth-child(3) { background: #28c840; }
+.window__bar em {
+  margin-left: auto; font-style: normal; font-family: var(--mono);
+  font-size: 11.5px; color: var(--text-3);
+}
+.window img { width: 100%; height: auto; display: block; }
+.shot__hint {
+  position: absolute; right: 12px; bottom: 12px; z-index: 2;
+  font-family: var(--mono); font-size: 11px; color: #fff;
+  background: rgba(8, 11, 20, .72); border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 7px; padding: 4px 10px; opacity: 0; transition: opacity .2s;
+  pointer-events: none;
+}
+.window:hover .shot__hint, .window:focus-within .shot__hint { opacity: 1; }
+.zoombtn {
+  position: absolute; inset: 0; z-index: 2; border: 0;
+  background: transparent; cursor: zoom-in;
+}
+
+/* ── 通用区块 ─────────────────────────────────────────────── */
+.sec { padding: clamp(56px, 8vw, 92px) 0; border-top: 1px solid var(--line); }
+.sec--alt { background: linear-gradient(180deg, var(--bg-2), var(--bg)); }
+
+.sec-head { max-width: 70ch; margin: 0 0 clamp(30px, 4.2vw, 46px); }
+.sec-head .kicker {
+  font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+  letter-spacing: .15em; text-transform: uppercase; color: var(--brand-hi);
+  margin: 0 0 10px;
+}
+.sec-head h2 {
+  margin: 0; font-size: clamp(26px, 3.6vw, 37px);
+  line-height: 1.18; letter-spacing: -.028em; font-weight: 700;
+}
+.sec-head p { margin: 12px 0 0; color: var(--text-2); font-size: 16px; }
+
+/* ── 交互式「四视图工作台」剖析（HoldingScope 特色交互板块） ── */
+.workbench {
+  border: 1px solid var(--line-2); border-radius: var(--radius-lg);
+  background: var(--surface); overflow: hidden;
+  box-shadow: 0 28px 64px -28px rgba(0, 0, 0, .8);
+}
+.wb-tabs {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+  background: rgba(8, 11, 20, .45);
+}
+.wb-tab {
+  appearance: none; border: 0; border-right: 1px solid var(--line);
+  background: transparent; color: var(--text-2);
+  padding: 16px 18px; text-align: left; cursor: pointer;
+  font-family: inherit; transition: background .18s, color .18s;
+  position: relative;
+}
+.wb-tab:last-child { border-right: 0; }
+.wb-tab:hover { background: rgba(255, 255, 255, .03); color: var(--text); }
+.wb-tab.is-active {
+  background: var(--surface); color: var(--text);
+}
+.wb-tab.is-active::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+  background: linear-gradient(90deg, var(--brand), var(--brand-hi));
+}
+.wb-tab__num {
+  display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 600;
+  color: var(--brand-hi); margin-bottom: 4px;
+}
+.wb-tab__title {
+  display: block; font-size: 15.5px; font-weight: 660; letter-spacing: -.01em;
+}
+.wb-tab__sub {
+  display: block; font-size: 12.5px; color: var(--text-3); margin-top: 2px;
+}
+
+.wb-pane {
+  display: none; padding: clamp(24px, 3.6vw, 38px);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: clamp(24px, 3.5vw, 44px); align-items: center;
+}
+.wb-pane.is-active { display: grid; }
+.wb-pane h3 {
+  margin: 0 0 10px; font-size: 22px; font-weight: 680; letter-spacing: -.02em;
+}
+.wb-pane > div > p {
+  margin: 0 0 18px; color: var(--text-2); font-size: 15px;
+}
+.wb-points {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: 12px;
+}
+.wb-points li {
+  display: grid; grid-template-columns: 20px 1fr; gap: 10px; align-items: start;
+  font-size: 14.5px; color: var(--text-2);
+}
+.wb-points svg {
+  width: 17px; height: 17px; margin-top: 3px;
+  fill: none; stroke: var(--brand-hi); stroke-width: 2.1;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.wb-points b { color: var(--text); font-weight: 620; }
+
+/* 工作台右侧仿真卡片 */
+.mock-card {
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: #0d1222; padding: 20px; font-size: 13.5px;
+}
+.mock-card__hdr {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--line);
+  font-family: var(--mono); font-size: 12px; color: var(--text-3);
+}
+.mock-card__hdr strong { color: var(--text); font-family: var(--font); font-size: 14px; }
+.mock-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+  padding: 2px 8px; border-radius: 6px;
+}
+.mock-badge--up { background: var(--up-dim); color: var(--up); }
+.mock-badge--down { background: var(--down-dim); color: var(--down); }
+.mock-badge--brand { background: var(--brand-dim); color: var(--brand-hi); }
+
+.mock-bars { display: grid; gap: 10px; }
+.mock-bar {
+  display: grid; grid-template-columns: 58px 1fr 56px; gap: 10px; align-items: center;
+  font-family: var(--mono); font-size: 12.5px;
+}
+.mock-bar__track {
+  height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .06); overflow: hidden;
+}
+.mock-bar__track i {
+  display: block; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand), var(--brand-hi));
+}
+
+.mock-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.mock-table th, .mock-table td {
+  padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left;
+}
+.mock-table th { color: var(--text-3); font-family: var(--mono); font-size: 11px; text-transform: uppercase; }
+.mock-table tr:last-child td { border-bottom: 0; }
+.mock-ticker {
+  font-family: var(--mono); font-weight: 650; color: var(--brand-hi);
+  background: var(--brand-dim); padding: 2px 6px; border-radius: 5px; font-size: 11.5px;
+}
+
+.mock-act-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px;
+}
+.mock-act-box {
+  border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px;
+  background: rgba(255, 255, 255, .02);
+}
+.mock-act-box strong { display: block; font-size: 20px; margin-top: 4px; font-weight: 700; }
+
+/* ── 6 大特性卡片网格 ──────────────────────────────────────── */
+.grid {
+  display: grid; gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+}
+.feat {
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--surface), rgba(18, 24, 43, .55));
+  padding: 24px; transition: border-color .2s, transform .2s var(--ease);
+}
+.feat:hover { border-color: var(--line-2); transform: translateY(-2px); }
+.feat__ico {
+  width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center;
+  background: var(--brand-dim); border: 1px solid rgba(157, 147, 255, .28);
+  color: var(--brand-hi); margin-bottom: 15px;
+}
+.feat__ico svg {
+  width: 20px; height: 20px; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.feat h3 { margin: 0 0 8px; font-size: 17px; letter-spacing: -.015em; font-weight: 650; }
+.feat p { margin: 0; color: var(--text-2); font-size: 14.5px; line-height: 1.65; }
+.feat code, .wb-points code {
+  font-size: 12.5px; background: rgba(255, 255, 255, .06);
+  padding: 1.5px 6px; border-radius: 5px; color: var(--text);
+}
+
+/* ── 官方横幅 + 双语界面同屏对比 ──────────────────────────── */
+.band { padding: 0 0 clamp(48px, 6vw, 76px); }
+.band__fig {
+  margin: 0; border-radius: var(--radius); overflow: hidden;
+  border: 1px solid var(--line-2); background: var(--surface);
+  box-shadow: 0 26px 64px -26px rgba(0, 0, 0, .82);
+}
+.band__fig figcaption {
+  padding: 11px 16px; font-family: var(--mono); font-size: 12px;
+  color: var(--text-3); text-align: center;
+  background: var(--surface-2); border-top: 1px solid var(--line);
+}
+
+.shots-duo {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px; align-items: start;
+}
+.shot-card { margin: 0; }
+.shot-card .window { margin-bottom: 14px; }
+.shot-card h3 { margin: 0 0 5px; font-size: 17.5px; font-weight: 650; letter-spacing: -.015em; }
+.shot-card p { margin: 0; color: var(--text-2); font-size: 14.5px; }
+
+/* ── 数据同步与 SQLite 本地架构流水线 ─────────────────────── */
+.pipeline {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px; margin-bottom: 34px;
+}
+.pipe-step {
+  position: relative;
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: var(--surface); padding: 20px;
+}
+.pipe-step__tag {
+  display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 650;
+  color: var(--brand-hi); background: var(--brand-dim);
+  padding: 2px 8px; border-radius: 6px; margin-bottom: 10px;
+}
+.pipe-step h3 { margin: 0 0 7px; font-size: 16px; font-weight: 650; }
+.pipe-step p { margin: 0; font-size: 13.8px; color: var(--text-2); line-height: 1.6; }
+.pipe-step code {
+  font-size: 12px; color: var(--brand-hi);
+  background: rgba(255, 255, 255, .05); padding: 1px 5px; border-radius: 4px;
+}
+
+.duo {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(26px, 4vw, 48px); align-items: start;
+}
+
+.factlist { list-style: none; margin: 0; padding: 0; }
+.factlist li {
+  display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: start;
+  padding: 13px 0; border-bottom: 1px solid var(--line);
+}
+.factlist li:last-child { border-bottom: 0; }
+.factlist svg {
+  width: 17px; height: 17px; margin-top: 4px;
+  fill: none; stroke: var(--brand-hi); stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.factlist b { display: block; font-size: 15px; font-weight: 630; margin-bottom: 2px; }
+.factlist span { color: var(--text-2); font-size: 14px; line-height: 1.6; }
+.factlist code {
+  font-size: 12.5px; background: rgba(255, 255, 255, .06);
+  padding: 1px 5px; border-radius: 5px; color: var(--text);
+}
+
+/* ── 代码卡片与表格 ───────────────────────────────────────── */
+.codecard {
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: #070a12; overflow: hidden;
+}
+.codecard__bar {
+  display: flex; align-items: center; gap: 10px; padding: 10px 15px;
+  border-bottom: 1px solid var(--line); background: var(--surface-2);
+  font-family: var(--mono); font-size: 11.5px; color: var(--text-3);
+}
+.codecard__bar .tag { margin-left: auto; color: var(--brand-hi); }
+.codecard pre {
+  margin: 0; padding: 16px; overflow-x: auto;
+  font-family: var(--mono); font-size: 12.8px; line-height: 1.75; color: #d8dff2;
+}
+.codecard pre .c { color: #5f6e8e; }
+.codecard pre .p { color: var(--brand-hi); }
+.codecard pre .s { color: var(--up); }
+.codecard pre .k { color: var(--gold); }
+
+.copybtn {
+  display: block; width: 100%; text-align: left;
+  font-family: inherit; font-size: 12.5px; font-weight: 620;
+  color: var(--text-2); background: rgba(255, 255, 255, .02);
+  border: 0; border-top: 1px solid var(--line);
+  padding: 10px 16px; cursor: pointer; transition: color .18s, background .18s;
+}
+.copybtn:hover { color: var(--brand-hi); background: rgba(116, 103, 242, .08); }
+.copybtn.is-ok { color: var(--up); }
+
+.tablewrap {
+  overflow-x: auto; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--surface);
+}
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; min-width: 520px; }
+th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th {
+  font-family: var(--mono); font-size: 11.5px; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--text-3); font-weight: 600;
+  background: var(--surface-2);
+}
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: rgba(255, 255, 255, .02); }
+td code {
+  font-size: 12.2px; background: rgba(255, 255, 255, .06);
+  border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px;
+}
+
+/* ── 步骤列表与提示框 ─────────────────────────────────────── */
+.steps { counter-reset: s; list-style: none; margin: 0; padding: 0; display: grid; gap: 15px; }
+.steps li {
+  counter-increment: s; display: grid; grid-template-columns: 34px 1fr;
+  gap: 14px; align-items: start;
+}
+.steps li::before {
+  content: counter(s); font-family: var(--mono); font-size: 13px; font-weight: 700;
+  color: var(--brand-hi); background: var(--brand-dim);
+  border: 1px solid rgba(157, 147, 255, .32); border-radius: 9px;
+  width: 34px; height: 34px; display: grid; place-items: center;
+}
+.steps li > div > b { display: block; font-size: 15.5px; font-weight: 630; margin-bottom: 3px; }
+.steps p { margin: 0; color: var(--text-2); font-size: 14.5px; }
+.steps code {
+  font-size: 12.5px; background: rgba(255, 255, 255, .07);
+  padding: 1.5px 6px; border-radius: 5px;
+}
+
+.note {
+  display: grid; grid-template-columns: 20px 1fr; gap: 12px; align-items: start;
+  border: 1px solid var(--line-2); border-left: 3px solid var(--brand);
+  border-radius: var(--radius-sm); background: rgba(255, 255, 255, .025);
+  padding: 16px 18px; margin-top: 18px;
+}
+.note svg {
+  width: 18px; height: 18px; margin-top: 3px;
+  fill: none; stroke: var(--brand-hi); stroke-width: 1.8; stroke-linecap: round;
+}
+.note p { margin: 0; font-size: 14.5px; color: var(--text-2); }
+.note p + p { margin-top: 8px; }
+.note code {
+  font-size: 12.5px; color: var(--text);
+  background: rgba(0, 0, 0, .4); border: 1px solid var(--line);
+  padding: 2px 6px; border-radius: 5px;
+}
+
+.stack {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none;
+}
+.stack li {
+  font-family: var(--mono); font-size: 12.5px; color: var(--text-2);
+  border: 1px solid var(--line-2); border-radius: 7px; padding: 5px 11px;
+  background: rgba(255, 255, 255, .025);
+}
+
+/* ── FAQ ──────────────────────────────────────────────────── */
+.faq { border-top: 1px solid var(--line); }
+.faq details { border-bottom: 1px solid var(--line); }
+.faq summary {
+  list-style: none; cursor: pointer; padding: 19px 40px 19px 0; position: relative;
+  font-size: 16.5px; font-weight: 620; letter-spacing: -.012em; transition: color .18s;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary:hover { color: var(--brand-hi); }
+.faq summary::after {
+  content: "+"; position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  font-family: var(--mono); font-size: 19px; color: var(--text-3);
+  transition: color .2s, transform .2s;
+}
+.faq details[open] summary::after {
+  color: var(--brand-hi); transform: translateY(-50%) rotate(45deg);
+}
+.faq__body { padding: 0 0 20px; color: var(--text-2); font-size: 15px; max-width: 78ch; }
+.faq__body p { margin: 0 0 10px; }
+.faq__body p:last-child { margin-bottom: 0; }
+.faq__body code {
+  font-size: 12.8px; background: rgba(255, 255, 255, .07);
+  padding: 1.5px 6px; border-radius: 5px; color: var(--text);
+}
+.faq__body a { color: var(--brand-hi); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── 收尾 CTA ─────────────────────────────────────────────── */
+.closer {
+  text-align: center; padding: clamp(56px, 8vw, 92px) 0;
+  background:
+    radial-gradient(720px 320px at 50% 0%, rgba(116, 103, 242, .18), transparent 70%),
+    var(--bg);
+  border-top: 1px solid var(--line);
+}
+.closer h2 {
+  margin: 0; font-size: clamp(26px, 3.8vw, 38px);
+  letter-spacing: -.03em; font-weight: 720;
+}
+.closer p {
+  margin: 12px auto 28px; color: var(--text-2); max-width: 56ch; font-size: 16px;
+}
+.closer__btns { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+
+/* ── 页脚 & GoatCounter 访问量 ────────────────────────────── */
+.ftr { border-top: 1px solid var(--line); padding: 30px 0 40px; background: var(--bg-2); }
+.ftr__in {
+  display: flex; flex-wrap: wrap; gap: 16px 26px;
+  align-items: center; font-size: 13.5px; color: var(--text-3);
+}
+.ftr__links { display: flex; flex-wrap: wrap; gap: 18px; margin-left: auto; }
+.ftr a { color: var(--text-3); text-decoration: none; transition: color .18s; }
+.ftr a:hover { color: var(--brand-hi); }
+
+/* 累计访问量：GoatCounter 数字取到前一直 hidden，不留空位 */
+.views {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); font-family: var(--mono); font-size: 11.5px; color: var(--text-3);
+}
+.views[hidden] { display: none; }
+.views b { color: var(--text-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+.views svg {
+  width: 13px; height: 13px; fill: none; stroke: currentColor;
+  stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ── 灯箱 ─────────────────────────────────────────────────── */
+.lb {
+  position: fixed; inset: 0; z-index: 90; display: none;
+  background: rgba(5, 7, 14, .93); backdrop-filter: blur(6px);
+  padding: 24px; place-items: center; cursor: zoom-out;
+}
+.lb.is-open { display: grid; }
+.lb img {
+  max-width: min(1440px, 96vw); max-height: 90vh; width: auto; height: auto;
+  border-radius: var(--radius); border: 1px solid var(--line-2);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .85);
+}
+.lb__close {
+  position: absolute; top: 18px; right: 18px; width: 42px; height: 42px;
+  border-radius: 10px; border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, .06); color: var(--text);
+  font-size: 21px; cursor: pointer; line-height: 1;
+}
+.lb__close:hover { border-color: var(--brand-hi); }
+
+/* ── 滚动显现动画 ─────────────────────────────────────────── */
+.rise {
+  opacity: 0; transform: translateY(16px);
+  transition: opacity .55s var(--ease), transform .55s var(--ease);
+}
+.rise.in { opacity: 1; transform: none; }
+
+/* ── 响应式断点 ───────────────────────────────────────────── */
+@media (max-width: 1020px) {
+  .hero__top, .duo, .wb-pane.is-active, .shots-duo { grid-template-columns: 1fr; }
+  .kpi-strip, .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wb-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wb-tab:nth-child(2) { border-right: 0; }
+  .wb-tab:nth-child(1), .wb-tab:nth-child(2) { border-bottom: 1px solid var(--line); }
+}
+@media (max-width: 880px) {
+  .nav { display: none; }
+  .hdr__in { min-height: 58px; }
+  .brand__text span { display: none; }
+}
+@media (max-width: 620px) {
+  body { font-size: 15.5px; }
+  .wrap { padding-inline: 16px; }
+  .hero__cta .btn, .closer__btns .btn { flex: 1 1 100%; }
+  .kpi-strip, .pipeline, .wb-tabs { grid-template-columns: 1fr; }
+  .wb-tab { border-right: 0; border-bottom: 1px solid var(--line); }
+  .wb-tab:last-child { border-bottom: 0; }
+  .ftr__links { margin-left: 0; width: 100%; }
+  .hdr__actions .btn--primary { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  .rise { opacity: 1; transform: none; }
+}
+</style>
+<noscript><style>.rise { opacity: 1; transform: none; }</style></noscript>
+
+<!-- GoatCounter 访问统计：async 加载，不阻塞首屏，也不影响样式 -->
+<script data-goatcounter="https://lpeixin.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+
+<body>
+<a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to main content</a>
+
+<!-- ══════════════ 顶部导航 ══════════════ -->
+<header class="hdr" id="hdr">
+  <div class="wrap hdr__in">
+    <a class="brand" href="#top" aria-label="HoldingScope">
+      <img class="brand__icon" src="assets/img/icon.svg" alt="" width="34" height="34">
+      <span class="brand__text">
+        <b>HoldingScope</b>
+        <span data-i18n="brand.sub">Superinvestor Portfolio Tracker</span>
+      </span>
+    </a>
+
+    <nav class="nav" aria-label="Page navigation" data-i18n-aria="a11y.nav">
+      <a href="#workbench" data-i18n="nav.workbench">Workbench</a>
+      <a href="#features" data-i18n="nav.features">Features</a>
+      <a href="#architecture" data-i18n="nav.arch">Sync &amp; SQLite</a>
+      <a href="#bilingual" data-i18n="nav.bilingual">Bilingual</a>
+      <a href="#start" data-i18n="nav.start">Quick Start</a>
+      <a href="#faq" data-i18n="nav.faq">FAQ</a>
+    </nav>
+
+    <div class="hdr__actions">
+      <button class="langswitch" id="langToggle" type="button" aria-label="切换语言 / Switch language">
+        <span class="langswitch__opt" id="langOptZh">中文</span>
+        <span class="langswitch__opt" id="langOptEn">EN</span>
+      </button>
+      <a class="iconbtn" href="https://github.com/lpeixin/holdingscope" target="_blank" rel="noopener" aria-label="GitHub">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.93.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.5 9.5 0 0 1 5 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2.2Z"/></svg>
+      </a>
+      <a class="btn btn--primary btn--sm" href="https://github.com/lpeixin/holdingscope" target="_blank" rel="noopener">
+        <span data-i18n="hdr.cta">GitHub Repo</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<span id="top"></span>
+
+<!-- ══════════════ Hero ══════════════ -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero__top">
+      <div>
+        <p class="eyebrow"><i aria-hidden="true"></i><span data-i18n="hero.eyebrow">Local-First · 13F Portfolio Observer</span></p>
+        <h1><em>HoldingScope</em><span class="ver">v0.1.0</span></h1>
+        <p class="hero__tag" data-i18n="hero.tag">Follow the institutional portfolios tracked by Dataroma — cached locally in SQLite and always ready offline.</p>
+        <p class="hero__lead" data-i18n-html="hero.lead">
+          Browse disclosed holdings, concentration weights, sector allocations, and quarter-over-quarter position changes for 80+ superinvestors. The Rust backend syncs public Dataroma filings into <code>holdingscope.sqlite3</code> on your machine, while React 19 and Apache ECharts render everything locally in English or Simplified Chinese.
+        </p>
+
+        <ul class="pills">
+          <li class="pill"><i aria-hidden="true"></i><span data-i18n="hero.p1">Offline-first SQLite</span></li>
+          <li class="pill"><i aria-hidden="true"></i><span data-i18n="hero.p2">80+ Superinvestors</span></li>
+          <li class="pill"><i aria-hidden="true"></i><span data-i18n="hero.p3">EN &amp; 简体中文</span></li>
+          <li class="pill"><i aria-hidden="true"></i><span data-i18n="hero.p4">Tauri 2 + Rust</span></li>
+          <li class="pill"><i aria-hidden="true"></i><span data-i18n="hero.p5">MIT Licensed</span></li>
+        </ul>
+
+        <div class="hero__cta">
+          <a class="btn btn--primary" href="#start">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <span data-i18n="hero.cta1">Run From Source</span>
+          </a>
+          <a class="btn btn--ghost" href="https://github.com/lpeixin/holdingscope" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.93.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.5 9.5 0 0 1 5 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2.2Z"/></svg>
+            <span data-i18n="hero.cta2">View on GitHub</span>
+          </a>
+        </div>
+
+        <p class="hero__meta">
+          <span data-i18n="hero.m1">macOS · Windows · Linux</span>
+          <span data-i18n="hero.m2">Rust + Tauri 2 + React 19</span>
+          <span data-i18n="hero.m3">Apache ECharts 6 + Bundled SQLite</span>
+        </p>
+      </div>
+
+      <figure class="shot-wrap rise">
+        <div class="shot-glow" aria-hidden="true"></div>
+        <div class="window">
+          <div class="window__bar" aria-hidden="true">
+            <i></i><i></i><i></i><em data-i18n="hero.win">HoldingScope · Warren Buffett (BRK)</em>
+          </div>
+          <img src="assets/img/overview-en.jpg"
+               data-lang-src-en="assets/img/overview-en.jpg"
+               data-lang-src-zh="assets/img/overview-zh-CN.jpg"
+               data-alt-en="HoldingScope in English showing Warren Buffett's portfolio summary, holdings allocation, and quarterly portfolio value"
+               data-alt-zh="HoldingScope 简体中文界面，展示沃伦·巴菲特的组合概览、持仓分布和季度组合市值"
+               width="1280" height="720"
+               alt="HoldingScope showing Warren Buffett's portfolio summary, holdings allocation, and quarterly portfolio value">
+          <button class="zoombtn" type="button"
+                  data-zoom="assets/img/overview-en.jpg"
+                  data-lang-src-en="assets/img/overview-en.jpg"
+                  data-lang-src-zh="assets/img/overview-zh-CN.jpg"
+                  aria-label="Zoom screenshot" data-i18n-aria="a11y.zoom"></button>
+          <span class="shot__hint" data-i18n="hero.zoom">Click to zoom</span>
+        </div>
+      </figure>
+    </div>
+
+    <!-- 4 个核心数字指标条 -->
+    <div class="kpi-strip rise">
+      <div class="kpi-card">
+        <div class="kpi-card__top"><span data-i18n="kpi1.k">Tracked Managers</span><span class="kpi-card__dot" style="background:var(--brand-hi)"></span></div>
+        <div class="kpi-card__val" data-i18n="kpi1.v">80+ Portfolios</div>
+        <div class="kpi-card__sub" data-i18n="kpi1.s">Buffett, Klarman, Li Lu, Duan Yongping, Ackman &amp; more</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-card__top"><span data-i18n="kpi2.k">Workspace Views</span><span class="kpi-card__dot" style="background:var(--cyan)"></span></div>
+        <div class="kpi-card__val" data-i18n="kpi2.v">4 Core Tabs</div>
+        <div class="kpi-card__sub" data-i18n="kpi2.s">Overview · Holdings · Quarterly Activity · History</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-card__top"><span data-i18n="kpi3.k">Built-in Dictionary</span><span class="kpi-card__dot" style="background:var(--gold)"></span></div>
+        <div class="kpi-card__val" data-i18n="kpi3.v">85 / 27 / 200+</div>
+        <div class="kpi-card__sub" data-i18n="kpi3.s">Localized managers, sectors &amp; common stock issuers</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-card__top"><span data-i18n="kpi4.k">Persistence</span><span class="kpi-card__dot" style="background:var(--up)"></span></div>
+        <div class="kpi-card__val" data-i18n="kpi4.v">1 SQLite File</div>
+        <div class="kpi-card__sub" data-i18n="kpi4.s">WAL mode · ETag cache · Works completely offline</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 四视图交互工作台 ══════════════ -->
+<section class="sec" id="workbench">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="wb.kicker">Inside The Workbench</p>
+      <h2 data-i18n="wb.title">Four focused lenses on every superinvestor portfolio</h2>
+      <p data-i18n="wb.lede">Click through the four workspace tabs below to see how HoldingScope turns raw 13F tables into structured, searchable local views.</p>
+    </div>
+
+    <div class="workbench rise">
+      <div class="wb-tabs" role="tablist" aria-label="Portfolio views">
+        <button class="wb-tab is-active" type="button" role="tab" aria-selected="true" data-wb-tab="overview">
+          <span class="wb-tab__num">01 · OVERVIEW</span>
+          <span class="wb-tab__title" data-i18n="wb.t1">Overview</span>
+          <span class="wb-tab__sub" data-i18n="wb.t1s">KPIs, donut, value curve &amp; sectors</span>
+        </button>
+        <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb-tab="holdings">
+          <span class="wb-tab__num">02 · HOLDINGS</span>
+          <span class="wb-tab__title" data-i18n="wb.t2">Holdings</span>
+          <span class="wb-tab__sub" data-i18n="wb.t2s">Full position list, sorting &amp; search</span>
+        </button>
+        <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb-tab="activity">
+          <span class="wb-tab__num">03 · ACTIVITY</span>
+          <span class="wb-tab__title" data-i18n="wb.t3">Activity</span>
+          <span class="wb-tab__sub" data-i18n="wb.t3s">Buys, adds, trims &amp; exits by quarter</span>
+        </button>
+        <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb-tab="history">
+          <span class="wb-tab__num">04 · HISTORY</span>
+          <span class="wb-tab__title" data-i18n="wb.t4">History</span>
+          <span class="wb-tab__sub" data-i18n="wb.t4s">Cross-quarter weight &amp; share diffs</span>
+        </button>
+      </div>
+
+      <!-- Pane 1: Overview -->
+      <div class="wb-pane is-active" data-wb-pane="overview" role="tabpanel">
+        <div>
+          <h3 data-i18n="wb.p1.h">Portfolio pulse on a single screen</h3>
+          <p data-i18n="wb.p1.p">The Overview tab answers the first four questions you ask when opening a manager’s latest filing: how big is the portfolio, how concentrated is it, what changed this quarter, and how has total value evolved over time.</p>
+          <ul class="wb-points">
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p1.b1"><b>Four summary cards:</b> Quarter-end portfolio value with QoQ change badge, total disclosed securities, Top 5 holdings concentration %, and current-quarter move count split into new/increased vs reduced/exited.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p1.b2"><b>Holdings &amp; sector charts:</b> An ECharts donut chart for the top 5 positions plus “Other holdings”, paired with a horizontal bar chart ranking every disclosed sector weight.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p1.b3"><b>Quarterly value trajectory:</b> Smooth area-line chart of historical portfolio value in USD with one-click window switching between <code>8 quarters</code>, <code>16 quarters</code>, and <code>All</code>.</span>
+            </li>
+          </ul>
+        </div>
+        <div class="mock-card" aria-hidden="true">
+          <div class="mock-card__hdr">
+            <strong data-i18n="mock.p1.title">Warren Buffett · Berkshire Hathaway</strong>
+            <span class="mock-badge mock-badge--up">Q3 2026 · $304.2B ↑ +1.64%</span>
+          </div>
+          <div class="mock-bars">
+            <div class="mock-bar"><span>AAPL</span><span class="mock-bar__track"><i style="width:75%"></i></span><span>24.95%</span></div>
+            <div class="mock-bar"><span>AXP</span><span class="mock-bar__track"><i style="width:46%"></i></span><span>15.16%</span></div>
+            <div class="mock-bar"><span>KO</span><span class="mock-bar__track"><i style="width:34%"></i></span><span>11.32%</span></div>
+            <div class="mock-bar"><span>GOOGL</span><span class="mock-bar__track"><i style="width:27%"></i></span><span>8.91%</span></div>
+            <div class="mock-bar"><span>BAC</span><span class="mock-bar__track"><i style="width:25%"></i></span><span>8.16%</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pane 2: Holdings -->
+      <div class="wb-pane" data-wb-pane="holdings" role="tabpanel">
+        <div>
+          <h3 data-i18n="wb.p2.h">Every disclosed position, automatically paginated and verified</h3>
+          <p data-i18n="wb.p2.p">Large portfolios on Dataroma span multiple HTML pages. HoldingScope automatically follows every pagination link in Rust and verifies that the distinct ticker count matches the filing header before committing the snapshot.</p>
+          <ul class="wb-points">
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p2.b1"><b>Five-column sorting:</b> Sort ascending or descending by <b>Ticker</b>, <b>Weight</b> (with inline visual progress bar), <b>Shares</b>, <b>Quarter-end price</b>, or <b>Position value</b>.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p2.b2"><b>Bilingual security search:</b> Filter holdings by ticker symbol, English issuer name, or Chinese translation — typing <code>AAPL</code>, <code>Apple</code>, or <code>苹果</code> finds the exact same row.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p2.b3"><b>Saved quarter selector:</b> As you accumulate local snapshots across quarters, a dropdown lets you inspect any previously saved complete quarter snapshot offline.</span>
+            </li>
+          </ul>
+        </div>
+        <div class="mock-card" aria-hidden="true">
+          <div class="mock-card__hdr">
+            <strong data-i18n="mock.p2.title">Disclosed Holdings · 30 Securities</strong>
+            <span class="mock-badge mock-badge--brand">USD · Page 1 / 2</span>
+          </div>
+          <table class="mock-table">
+            <thead><tr><th>Ticker</th><th data-i18n="mock.th.issuer">Issuer</th><th data-i18n="mock.th.weight">Weight ↓</th><th data-i18n="mock.th.act">Activity</th></tr></thead>
+            <tbody>
+              <tr><td><span class="mock-ticker">AAPL</span></td><td data-i18n="mock.iss.aapl">Apple Inc.</td><td>24.95%</td><td><span class="mock-badge mock-badge--down" data-i18n="mock.act.red">Reduced</span></td></tr>
+              <tr><td><span class="mock-ticker">AXP</span></td><td data-i18n="mock.iss.axp">American Express</td><td>15.16%</td><td>—</td></tr>
+              <tr><td><span class="mock-ticker">KO</span></td><td data-i18n="mock.iss.ko">Coca-Cola Co.</td><td>11.32%</td><td>—</td></tr>
+              <tr><td><span class="mock-ticker">GOOGL</span></td><td data-i18n="mock.iss.goog">Alphabet Inc.</td><td>8.91%</td><td><span class="mock-badge mock-badge--up" data-i18n="mock.act.add">Increased</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Pane 3: Activity -->
+      <div class="wb-pane" data-wb-pane="activity" role="tabpanel">
+        <div>
+          <h3 data-i18n="wb.p3.h">Track new buys, adds, reductions, and full exits</h3>
+          <p data-i18n="wb.p3.p">See exactly where a manager put fresh capital to work or took chips off the table in any reporting quarter, with signed share changes and portfolio impact percentages.</p>
+          <ul class="wb-points">
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p3.b1"><b>Interactive action filters:</b> Four summary cards break down the quarter into <b>New position (Buy)</b>, <b>Increased (Add)</b>, <b>Reduced (Reduce)</b>, and <b>Exited (Sell)</b>. Click any card to isolate that move type.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p3.b2"><b>Signed share &amp; impact metrics:</b> Reductions and exits are normalized to negative values (<code>-12.50%</code>, <code>-1,200</code> shares) so directionality is unmistakable.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p3.b3"><b>On-demand historical batches:</b> Need older quarters? Clicking <b>Load earlier activity</b> fetches the next 5 activity pages from Dataroma, deduplicates entries, and merges them into your local SQLite cache.</span>
+            </li>
+          </ul>
+        </div>
+        <div class="mock-card" aria-hidden="true">
+          <div class="mock-card__hdr">
+            <strong data-i18n="mock.p3.title">Quarterly Activity · Q3 2026</strong>
+            <span class="mock-badge mock-badge--brand" data-i18n="mock.p3.badge">11 Changes</span>
+          </div>
+          <div class="mock-act-grid">
+            <div class="mock-act-box"><span class="mock-badge mock-badge--up" data-i18n="mock.act.new">↗ New position</span><strong>2</strong></div>
+            <div class="mock-act-box"><span class="mock-badge mock-badge--up" data-i18n="mock.act.add2">↗ Increased</span><strong>3</strong></div>
+            <div class="mock-act-box"><span class="mock-badge mock-badge--down" data-i18n="mock.act.red2">↓ Reduced</span><strong>4</strong></div>
+            <div class="mock-act-box"><span class="mock-badge mock-badge--down" data-i18n="mock.act.exit">↓ Exited</span><strong>2</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pane 4: History -->
+      <div class="wb-pane" data-wb-pane="history" role="tabpanel">
+        <div>
+          <h3 data-i18n="wb.p4.h">Compare any two quarters side by side</h3>
+          <p data-i18n="wb.p4.p">Pick any historical quarter from the dropdown to compare against the latest filing. HoldingScope automatically adapts its comparison depth based on what data is available locally.</p>
+          <ul class="wb-points">
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p4.b1"><b>Full snapshot vs. Top-20 awareness:</b> When both quarters have complete local snapshots in SQLite, HoldingScope compares the entire holdings list and computes exact <b>share-count deltas</b>.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p4.b2"><b>Honest historical fallback:</b> For earlier quarters before you started caching full snapshots, it compares using Dataroma’s published top 20 holdings and distinguishes <code>Not held</code> from <code>Not listed</code>.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p4.b3"><b>Percentage-point diffs:</b> Weight changes are shown in signed percentage points (<code>+1.85</code> / <code>-2.40</code> pp) with instant search across all compared tickers.</span>
+            </li>
+          </ul>
+        </div>
+        <div class="mock-card" aria-hidden="true">
+          <div class="mock-card__hdr">
+            <strong data-i18n="mock.p4.title">Quarterly Weight Comparison</strong>
+            <span class="mock-badge mock-badge--brand">Q3 2026 vs Q2 2026</span>
+          </div>
+          <table class="mock-table">
+            <thead><tr><th>Ticker</th><th>Q3 2026</th><th>Q2 2026</th><th data-i18n="mock.th.diff">Weight Δ (pp)</th></tr></thead>
+            <tbody>
+              <tr><td><span class="mock-ticker">AAPL</span></td><td>24.95%</td><td>26.10%</td><td style="color:var(--down)">-1.15</td></tr>
+              <tr><td><span class="mock-ticker">AXP</span></td><td>15.16%</td><td>14.42%</td><td style="color:var(--up)">+0.74</td></tr>
+              <tr><td><span class="mock-ticker">KO</span></td><td>11.32%</td><td>10.98%</td><td style="color:var(--up)">+0.34</td></tr>
+              <tr><td><span class="mock-ticker">GOOGL</span></td><td>8.91%</td><td>7.65%</td><td style="color:var(--up)">+1.26</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 核心能力网格 ══════════════ -->
+<section class="sec sec--alt" id="features">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="feat.kicker">Capabilities</p>
+      <h2 data-i18n="feat.title">Built for serious portfolio reading, not noisy alerts</h2>
+      <p data-i18n="feat.lede">Every detail in HoldingScope is designed to make quarterly institutional filings fast to browse, easy to compare, and reliable offline.</p>
+    </div>
+
+    <div class="grid">
+      <article class="feat rise">
+        <div class="feat__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8.5 11h5M11 8.5v5"/></svg></div>
+        <h3 data-i18n="f1.t">Instant Investor Directory (⌘K / Ctrl+K)</h3>
+        <p data-i18n-html="f1.d">Press <code>⌘K</code> (or <code>Ctrl+K</code>) from anywhere to jump straight to the sidebar search. Search by English name, Chinese translation, firm name, or Dataroma ID, and sort by <b>Recently updated</b> or <b>By name</b>.</p>
+      </article>
+
+      <article class="feat rise">
+        <div class="feat__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg></div>
+        <h3 data-i18n="f2.t">Native Bilingual Experience</h3>
+        <p data-i18n-html="f2.d">Follows your system WebView language on first launch (Simplified Chinese for <code>zh</code> preferences, English otherwise), with a toolbar switcher that remembers your choice and reformats currencies (<code>$304.2B</code> vs <code>$3041.97亿</code>) and dates on the fly.</p>
+      </article>
+
+      <article class="feat rise">
+        <div class="feat__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6"/><path d="M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg></div>
+        <h3 data-i18n="f3.t">Offline-First SQLite Storage</h3>
+        <p data-i18n-html="f3.d">Starts up immediately from <code>holdingscope.sqlite3</code> in your OS application data folder before checking Dataroma for updates. Every portfolio you open is saved locally and remains browsable without an internet connection.</p>
+      </article>
+
+      <article class="feat rise">
+        <div class="feat__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></div>
+        <h3 data-i18n="f4.t">Smart Revision &amp; Background Refresh</h3>
+        <p data-i18n-html="f4.d">Combines the directory, update list, and RSS feed to compute a revision fingerprint for each manager. When Dataroma posts a new filing for a portfolio you’ve cached, HoldingScope refreshes it automatically in the background.</p>
+      </article>
+
+      <article class="feat rise">
+        <div class="feat__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></div>
+        <h3 data-i18n="f5.t">Local Canvas Charts via ECharts 6</h3>
+        <p data-i18n-html="f5.d">Position weight donuts, multi-year quarterly portfolio value curves, and horizontal sector allocation bars are rendered locally on HTML5 Canvas with ResizeObserver responsiveness and accessible ARIA summaries.</p>
+      </article>
+
+      <article class="feat rise">
+        <div class="feat__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+        <h3 data-i18n="f6.t">Locked-Down WebView &amp; Clean Binaries</h3>
+        <p data-i18n-html="f6.d">Strict Tauri 2 CSP (<code>connect-src ipc: http://ipc.localhost</code>) ensures the frontend never talks to the network directly. Release builds automatically remap local Cargo and home directory paths out of the executable.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 官方横幅 & 双语界面展示 ══════════════ -->
+<section class="sec" id="interface">
+  <div class="wrap">
+    <div class="band">
+      <figure class="band__fig rise">
+        <img src="assets/img/banner.png"
+             width="2172" height="724" loading="lazy"
+             data-alt-en="HoldingScope banner with portfolio value chart and holdings weight donut chart"
+             data-alt-zh="HoldingScope 官方横幅：包含组合市值走势图与持仓权重环形图"
+             alt="HoldingScope banner with portfolio value chart and holdings weight donut chart">
+        <figcaption data-i18n="band.cap">Official HoldingScope artwork from the project repository</figcaption>
+      </figure>
+    </div>
+
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="ui.kicker">Bilingual Interface</p>
+      <h2 data-i18n="ui.title">Same local database, two native interfaces</h2>
+      <p data-i18n="ui.lede">Both screenshots below come from the running desktop app reading the exact same SQLite snapshot. Click either image to inspect it full-screen.</p>
+    </div>
+
+    <div class="shots-duo">
+      <figure class="shot-card rise">
+        <div class="window">
+          <div class="window__bar" aria-hidden="true"><i></i><i></i><i></i><em data-i18n="ui.s1.bar">简体中文 · 沃伦·巴菲特 (BRK)</em></div>
+          <img src="assets/img/overview-zh-CN.jpg"
+               width="1280" height="720" loading="lazy"
+               alt="HoldingScope 简体中文界面：展示沃伦·巴菲特的组合概览、持仓分布与市值趋势">
+          <button class="zoombtn" type="button" data-zoom="assets/img/overview-zh-CN.jpg" aria-label="Zoom Chinese interface screenshot"></button>
+          <span class="shot__hint" data-i18n="hero.zoom">Click to zoom</span>
+        </div>
+        <h3 data-i18n="ui.s1.t">Simplified Chinese UI</h3>
+        <p data-i18n="ui.s1.d">Investor names, firm names, Chinese monograms (沃伦, 维京, 特里), 亿/万亿 USD units, and localized sector names.</p>
+      </figure>
+
+      <figure class="shot-card rise">
+        <div class="window">
+          <div class="window__bar" aria-hidden="true"><i></i><i></i><i></i><em data-i18n="ui.s2.bar">English · Warren Buffett (BRK)</em></div>
+          <img src="assets/img/overview-en.jpg"
+               width="1280" height="720" loading="lazy"
+               alt="HoldingScope English interface showing Warren Buffett's portfolio summary, holdings allocation, and quarterly portfolio value">
+          <button class="zoombtn" type="button" data-zoom="assets/img/overview-en.jpg" aria-label="Zoom English interface screenshot"></button>
+          <span class="shot__hint" data-i18n="hero.zoom">Click to zoom</span>
+        </div>
+        <h3 data-i18n="ui.s2.t">English UI</h3>
+        <p data-i18n="ui.s2.d">Original Dataroma manager &amp; issuer names, two-letter initials (WB, VG, TS), B/T USD units, and standard quarter labels.</p>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 三源同步与 SQLite 本地架构 ══════════════ -->
+<section class="sec sec--alt" id="architecture">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="arch.kicker">Sync &amp; Storage Engine</p>
+      <h2 data-i18n="arch.title">How HoldingScope syncs, verifies, and caches data</h2>
+      <p data-i18n="arch.lede">All network requests and HTML/XML parsing live in the Rust backend. The React frontend only queries structured snapshots over Tauri commands.</p>
+    </div>
+
+    <div class="pipeline rise">
+      <div class="pipe-step">
+        <span class="pipe-step__tag">STEP 01 · SOURCES</span>
+        <h3 data-i18n="pipe1.t">3 Dataroma Endpoints</h3>
+        <p data-i18n-html="pipe1.d">Concurrently checks <code>managers.php</code> (directory), <code>home.php</code> (update dates), and the RSS feed (with automatic fallback from FeedBurner to <code>dataroma.com/m/rss.xml</code> and Latin-1 decoding).</p>
+      </div>
+      <div class="pipe-step">
+        <span class="pipe-step__tag">STEP 02 · RUST PARSER</span>
+        <h3 data-i18n="pipe2.t">Conditional Fetch &amp; Verify</h3>
+        <p data-i18n-html="pipe2.d">Uses a 4-slot semaphore, <code>ETag</code> / <code>If-Modified-Since</code> headers, and an 8 MB body guard. Automatically traverses multi-page holdings and asserts distinct ticker counts match header totals.</p>
+      </div>
+      <div class="pipe-step">
+        <span class="pipe-step__tag">STEP 03 · SQLITE WAL</span>
+        <h3 data-i18n="pipe3.t">Transactional Snapshots</h3>
+        <p data-i18n-html="pipe3.d">Persists into <code>holdingscope.sqlite3</code> across 5 tables (<code>managers</code>, <code>snapshots</code>, <code>details</code>, <code>documents</code>, <code>meta</code>). Preserves older quarterly snapshots as new quarters arrive.</p>
+      </div>
+      <div class="pipe-step">
+        <span class="pipe-step__tag">STEP 04 · TAURI IPC</span>
+        <h3 data-i18n="pipe4.t">Zero-Network WebView</h3>
+        <p data-i18n-html="pipe4.d">Frontend reads cached data first on startup, then reconciles updates in the background. Cached portfolios refresh automatically whenever their <code>period|updated_on|rss</code> revision changes.</p>
+      </div>
+    </div>
+
+    <div class="duo">
+      <ul class="factlist rise">
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <div>
+            <b data-i18n="a1.t">Instant startup from local cache</b>
+            <span data-i18n-html="a1.d">On launch, <code>list_managers</code> and <code>get_portfolio</code> read straight from SQLite so your last-viewed investor (defaulting to <code>BRK</code>) appears immediately while <code>sync_catalog</code> runs asynchronously.</span>
+          </div>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <div>
+            <b data-i18n="a2.t">Smart cache TTL &amp; partial-failure recovery</b>
+            <span data-i18n-html="a2.d">A clean portfolio sync is cached for 7 days unless Dataroma publishes a newer revision. If an optional sub-page (like history or activity) fails temporarily, HoldingScope keeps your existing data, shows a non-blocking banner, and shortens retry TTL to 10 minutes.</span>
+          </div>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <div>
+            <b data-i18n="a3.t">Bundled SQLite with WAL concurrency</b>
+            <span data-i18n-html="a3.d">Compiled with <code>rusqlite</code>’s <code>bundled</code> feature and configured with <code>PRAGMA journal_mode = WAL</code> and a 5-second busy timeout — no external SQLite library required on the host OS.</span>
+          </div>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <div>
+            <b data-i18n="a4.t">Privacy-preserving binary builds</b>
+            <span data-i18n-html="a4.d">The custom <code>scripts/tauri.mjs</code> wrapper automatically injects <code>--remap-path-prefix</code> for your home directory, <code>CARGO_HOME</code>, <code>RUSTUP_HOME</code>, and workspace root during <code>tauri build</code>.</span>
+          </div>
+        </li>
+      </ul>
+
+      <div class="codecard rise">
+        <div class="codecard__bar">
+          <span data-i18n="arch.code.title">Local Database Schema &amp; IPC Commands</span>
+          <span class="tag">holdingscope.sqlite3 · WAL</span>
+        </div>
+<pre><code><span class="c">-- Stored in OS app_data_dir()/holdingscope.sqlite3</span>
+<span class="k">PRAGMA</span> foreign_keys = ON;
+<span class="k">PRAGMA</span> journal_mode = WAL;
+
+<span class="p">managers</span>   <span class="c">-- id, name, updated_on, period, value_usd, holding_count, rss_timestamp</span>
+<span class="p">snapshots</span>  <span class="c">-- (manager_id, period) -&gt; full holdings &amp; sector weights JSON</span>
+<span class="p">details</span>    <span class="c">-- revision ("period|updated_on|rss"), activities, history, warnings</span>
+<span class="p">documents</span>  <span class="c">-- url -&gt; raw body, ETag, Last-Modified for HTTP 304 caching</span>
+<span class="p">meta</span>       <span class="c">-- checked_at timestamp</span>
+
+<span class="c">// 6 Tauri IPC commands exposed to the React frontend:</span>
+<span class="s">list_managers</span> · <span class="s">sync_catalog</span> · <span class="s">get_portfolio</span>
+<span class="s">refresh_portfolio</span> · <span class="s">load_more_activity</span> · <span class="s">open_source</span></code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 双语与本地化词表设计 ══════════════ -->
+<section class="sec" id="bilingual">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="bi.kicker">Localization By Design</p>
+      <h2 data-i18n="bi.title">One shared snapshot, localized down to issuers and units</h2>
+      <p data-i18n="bi.lede">Switching between English and Simplified Chinese never triggers a network re-fetch. Both languages share the same SQLite rows and format everything at render time.</p>
+    </div>
+
+    <div class="tablewrap rise">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" data-i18n="bi.th1">Dimension</th>
+            <th scope="col" data-i18n="bi.th2">English (en)</th>
+            <th scope="col" data-i18n="bi.th3">Simplified Chinese (zh-CN)</th>
+            <th scope="col" data-i18n="bi.th4">How It Works Under The Hood</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b data-i18n="bi.r1.k">Investor &amp; Firm</b></td>
+            <td><code>Warren Buffett · Berkshire Hathaway</code><br><code>Li Lu · Himalaya Capital</code></td>
+            <td><code>沃伦·巴菲特 · 伯克希尔·哈撒韦</code><br><code>李录 · 喜马拉雅资本管理</code></td>
+            <td data-i18n-html="bi.r1.d">85 curated translations keyed by immutable Dataroma manager ID (<code>BRK</code>, <code>HC</code>, <code>HH</code>, <code>PSC</code>, …). Cross-language search works in either UI mode.</td>
+          </tr>
+          <tr>
+            <td><b data-i18n="bi.r2.k">Avatar Monogram</b></td>
+            <td><code>WB</code> · <code>LL</code> · <code>VG</code></td>
+            <td><code>沃伦</code> · <code>李录</code> · <code>维京</code></td>
+            <td data-i18n-html="bi.r2.d">Extracts two uppercase initials for Latin names or the first two Han characters before <code>·</code> for Chinese names.</td>
+          </tr>
+          <tr>
+            <td><b data-i18n="bi.r3.k">Stock Issuers</b></td>
+            <td><code>Taiwan Semiconductor Mfg.</code><br><code>Bank of America Corp.</code></td>
+            <td><code>台积电</code><br><code>美国银行</code></td>
+            <td data-i18n-html="bi.r3.d">200+ issuer translations matched by normalized company name rather than ticker symbol, because tickers can be reassigned over time.</td>
+          </tr>
+          <tr>
+            <td><b data-i18n="bi.r4.k">Sectors</b></td>
+            <td><code>Information Technology</code> · <code>Financials</code> · <code>Health Care</code></td>
+            <td><code>信息技术</code> · <code>金融</code> · <code>医疗保健</code></td>
+            <td data-i18n-html="bi.r4.d">27 sector mappings covering Dataroma’s sector taxonomy, with graceful fallback to the source string if a new category appears.</td>
+          </tr>
+          <tr>
+            <td><b data-i18n="bi.r5.k">Currency &amp; Quarters</b></td>
+            <td><code>$304.2B</code> · <code>Q3 2026</code> · <code>Sep 30, 2026</code></td>
+            <td><code>$3041.97亿</code> · <code>2026 年第 3 季度</code> · <code>2026年9月30日</code></td>
+            <td data-i18n-html="bi.r5.d">Scales USD amounts by <code>T / B / M / K</code> in English and <code>万亿 / 亿 / 万</code> in Chinese, with UTC-stable <code>Intl.DateTimeFormat</code> formatting.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 快速上手与验证 ══════════════ -->
+<section class="sec sec--alt" id="start">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="start.kicker">Quick Start</p>
+      <h2 data-i18n="start.title">Run or package HoldingScope locally</h2>
+      <p data-i18n="start.lede">Install Node.js, Rust, and the standard Tauri 2 system prerequisites for your platform, then run two commands from the repository root.</p>
+    </div>
+
+    <div class="duo">
+      <div class="rise">
+        <h3 style="margin:0 0 16px;font-size:19px" data-i18n="start.h3">Three steps from clone to desktop</h3>
+        <ol class="steps">
+          <li>
+            <div>
+              <b data-i18n="st1.t">Clone &amp; install frontend dependencies</b>
+              <p data-i18n-html="st1.d">Clone the repository and run <code>npm ci</code> to install React 19, Apache ECharts 6, Lucide icons, Vite 7, and the Tauri 2 CLI.</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <b data-i18n="st2.t">Launch in development mode</b>
+              <p data-i18n-html="st2.d">Run <code>npm run tauri dev</code>. Vite starts on <code>127.0.0.1:1420</code> while Cargo compiles the Rust backend and opens the native desktop window.</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <b data-i18n="st3.t">Package a native release bundle</b>
+              <p data-i18n-html="st3.d">Run <code>npm run tauri build</code> on your target OS. Release bundles are written to <code>src-tauri/target/release/bundle/</code> with local source paths stripped and remapped.</p>
+            </div>
+          </li>
+        </ol>
+
+        <div class="note">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8.2v.2M12 11.4v4.6"/></svg>
+          <div>
+            <p data-i18n-html="start.note"><b>Automated verification:</b> The Rust test suite includes offline unit tests for Latin-1 RSS decoding, malformed HTML table recovery, and SQLite snapshot preservation, plus an optional live test (<code>live_dataroma</code>) that validates real Dataroma endpoints end to end.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="rise">
+        <div class="codecard" style="margin-bottom:16px">
+          <div class="codecard__bar">
+            <span data-i18n="code.run.bar">Run &amp; Package</span>
+            <span class="tag">Node.js + Rust + Tauri 2</span>
+          </div>
+<pre id="cmdRun"><span class="p">$</span> git clone https://github.com/lpeixin/holdingscope.git
+<span class="p">$</span> cd holdingscope
+<span class="p">$</span> npm ci
+<span class="p">$</span> npm run tauri dev
+
+<span class="c"># Build native installer / app bundle for your OS</span>
+<span class="p">$</span> npm run tauri build</pre>
+          <button class="copybtn" type="button" id="copyRun" data-i18n="code.run.copy">Copy run commands</button>
+        </div>
+
+        <div class="codecard">
+          <div class="codecard__bar">
+            <span data-i18n="code.test.bar">Verify Build &amp; Live Dataroma Parser</span>
+            <span class="tag">Cargo Test</span>
+          </div>
+<pre id="cmdTest"><span class="p">$</span> npm run build
+<span class="p">$</span> cargo test --locked --manifest-path src-tauri/Cargo.toml
+
+<span class="c"># Optional: verify against live Dataroma endpoints</span>
+<span class="p">$</span> cargo test --locked --manifest-path src-tauri/Cargo.toml live_dataroma -- --ignored --nocapture</pre>
+          <button class="copybtn" type="button" id="copyTest" data-i18n="code.test.copy">Copy verification commands</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="rise" style="margin-top:40px">
+      <p class="kicker" style="margin-bottom:12px;font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--brand-hi)" data-i18n="stack.kicker">Technology Stack</p>
+      <ul class="stack">
+        <li>Rust (2021 Edition)</li>
+        <li>Tauri 2</li>
+        <li>React 19</li>
+        <li>TypeScript 5.9</li>
+        <li>Vite 7</li>
+        <li>Apache ECharts 6</li>
+        <li>rusqlite (Bundled + WAL)</li>
+        <li>reqwest (rustls)</li>
+        <li>scraper &amp; quick-xml</li>
+        <li>tokio</li>
+        <li>Lucide Icons</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ FAQ ══════════════ -->
+<section class="sec" id="faq">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="faq.kicker">FAQ</p>
+      <h2 data-i18n="faq.title">Frequently Asked Questions</h2>
+    </div>
+
+    <div class="faq rise">
+      <details>
+        <summary data-i18n="q1">Where does HoldingScope get its portfolio data?</summary>
+        <div class="faq__body">
+          <p data-i18n-html="a1">From public pages and feeds published by <a href="https://www.dataroma.com/m/managers.php" target="_blank" rel="noopener">Dataroma</a>, which tracks quarterly 13F filings and disclosed portfolio updates of prominent value investors and institutional managers. Every portfolio header also includes a <b>View on Dataroma</b> button to open the original source page directly in your browser.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary data-i18n="q2">Does it work offline? Where is my data stored?</summary>
+        <div class="faq__body">
+          <p data-i18n-html="a2">Yes. All downloaded directory metadata, holdings snapshots, quarterly activity, and portfolio value history are stored in a single SQLite file named <code>holdingscope.sqlite3</code> inside your operating system’s standard application data directory. On startup, HoldingScope loads saved data first before checking for updates, so any previously opened portfolio can be browsed completely offline.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary data-i18n="q3">Why do some historical comparisons show share changes while others only show weights?</summary>
+        <div class="faq__body">
+          <p data-i18n-html="a3">Dataroma’s historical overview page publishes the top 20 holdings by weight for past quarters, whereas its current-quarter holdings page publishes the full position list with exact share counts. As you use HoldingScope over multiple quarters, it saves complete local snapshots in SQLite. Whenever two quarters both have complete local snapshots, the History tab compares every holding and calculates exact share-count differences; otherwise, it compares weights using the historical top 20 and clearly labels the mode.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary data-i18n="q4">How does the bilingual language selection work?</summary>
+        <div class="faq__body">
+          <p data-i18n-html="a4">On first launch, HoldingScope defaults to <b>System default</b>: if your system WebView prefers Chinese (<code>zh*</code>), it renders Simplified Chinese; otherwise it renders English. You can manually switch between <b>System default</b>, <b>简体中文</b>, and <b>English</b> from the top toolbar at any time, and your choice is saved locally.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary data-i18n="q5">Does the app require any API key, account, or telemetry?</summary>
+        <div class="faq__body">
+          <p data-i18n="a5">No. There are no accounts, no API keys to configure, and no telemetry or analytics inside the desktop application. The frontend WebView is locked down with a strict Content Security Policy that only permits Tauri IPC communication.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary data-i18n="q6">Does this constitute investment advice?</summary>
+        <div class="faq__body">
+          <p data-i18n="a6">No. 13F filings and disclosed institutional holdings are backward-looking regulatory snapshots reported up to 45 days after a quarter ends, and they typically cover only US-listed long equity positions. HoldingScope is an open-source local research and visualization tool, not financial or investment advice.</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 收尾 CTA ══════════════ -->
+<section class="closer">
+  <div class="wrap">
+    <h2 class="rise" data-i18n="end.title">Explore superinvestor portfolios on your own desktop</h2>
+    <p class="rise" data-i18n="end.lede">Fast local SQLite cache, interactive ECharts visualizations, multi-quarter comparisons, and bilingual English &amp; Simplified Chinese support — open source under MIT.</p>
+    <div class="closer__btns rise">
+      <a class="btn btn--primary" href="https://github.com/lpeixin/holdingscope" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.93.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.5 9.5 0 0 1 5 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2.2Z"/></svg>
+        <span data-i18n="end.gh">Source on GitHub</span>
+      </a>
+      <a class="btn btn--ghost" href="#start">
+        <span data-i18n="end.start">Quick Start Guide</span>
+      </a>
+      <a class="btn btn--ghost" href="https://github.com/lpeixin/holdingscope/blob/main/README.zh-CN.md" target="_blank" rel="noopener">
+        <span data-i18n="end.readme">README (中文 / EN)</span>
+      </a>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ══════════════ 页脚 ══════════════ -->
+<footer class="ftr">
+  <div class="wrap ftr__in">
+    <span data-i18n="ftr.license">HoldingScope is open source under the MIT License · by Peixin Liu</span>
+    <span class="views" id="gcViews" title="GoatCounter" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 12s3.6-6.2 9.4-6.2 9.4 6.2 9.4 6.2-3.6 6.2-9.4 6.2S2.6 12 2.6 12Z"/><circle cx="12" cy="12" r="2.7"/></svg><b></b><span data-i18n="ftr.views">views</span></span>
+    <nav class="ftr__links" aria-label="Footer links" data-i18n-aria="a11y.foot">
+      <a href="https://github.com/lpeixin/holdingscope" target="_blank" rel="noopener" data-i18n="ftr.repo">Repository</a>
+      <a href="https://github.com/lpeixin/holdingscope/blob/main/README.md" target="_blank" rel="noopener" data-i18n="ftr.readmeEn">README (EN)</a>
+      <a href="https://github.com/lpeixin/holdingscope/blob/main/README.zh-CN.md" target="_blank" rel="noopener" data-i18n="ftr.readmeZh">README (中文)</a>
+      <a href="https://lpeixin.github.io/" data-i18n="ftr.home">Back to Home</a>
+    </nav>
+  </div>
+</footer>
+
+<!-- ══════════════ 截图灯箱 ══════════════ -->
+<div class="lb" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged screenshot" data-i18n-aria="a11y.lb">
+  <button class="lb__close" type="button" id="lbClose" aria-label="Close" data-i18n-aria="a11y.close">×</button>
+  <img id="lbImg" src="" alt="">
+</div>
+
+<script>
+/* ============================================================
+ * HoldingScope 介绍页双语切换与交互逻辑
+ * - 首次打开根据浏览器默认语言选择（默认中文 -> 中文，否则 -> 英文）
+ * - 支持页面顶栏手动点击切换语言，并持久化到 localStorage
+ * - 集成 GoatCounter 访问统计展示
+ * ============================================================ */
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'holdingscope-lang';
+
+  var I18N = {
+    en: {
+      'doc.title': 'HoldingScope — Local Desktop Tracker for Superinvestor Portfolios',
+      'doc.desc': 'HoldingScope is a local-first desktop app built with Rust, Tauri 2, React 19, and SQLite for following superinvestors tracked by Dataroma. Browse disclosed 13F holdings, allocation charts, quarterly activity, and multi-quarter comparisons offline in English or Simplified Chinese.',
+      'a11y.skip': 'Skip to main content',
+      'a11y.nav': 'Page navigation',
+      'a11y.foot': 'Footer links',
+      'a11y.zoom': 'Click to enlarge screenshot',
+      'a11y.lb': 'Enlarged screenshot',
+      'a11y.close': 'Close',
+
+      'brand.sub': 'Superinvestor Portfolio Tracker',
+      'nav.workbench': 'Workbench',
+      'nav.features': 'Features',
+      'nav.arch': 'Sync & SQLite',
+      'nav.bilingual': 'Bilingual',
+      'nav.start': 'Quick Start',
+      'nav.faq': 'FAQ',
+      'hdr.cta': 'GitHub Repo',
+
+      'hero.eyebrow': 'Local-First · 13F Portfolio Observer',
+      'hero.tag': 'Follow the institutional portfolios tracked by Dataroma — cached locally in SQLite and always ready offline.',
+      'hero.lead': 'Browse disclosed holdings, concentration weights, sector allocations, and quarter-over-quarter position changes for 80+ superinvestors. The Rust backend syncs public Dataroma filings into <code>holdingscope.sqlite3</code> on your machine, while React 19 and Apache ECharts render everything locally in English or Simplified Chinese.',
+      'hero.p1': 'Offline-first SQLite',
+      'hero.p2': '80+ Superinvestors',
+      'hero.p3': 'EN & 简体中文',
+      'hero.p4': 'Tauri 2 + Rust',
+      'hero.p5': 'MIT Licensed',
+      'hero.cta1': 'Run From Source',
+      'hero.cta2': 'View on GitHub',
+      'hero.m1': 'macOS · Windows · Linux',
+      'hero.m2': 'Rust + Tauri 2 + React 19',
+      'hero.m3': 'Apache ECharts 6 + Bundled SQLite',
+      'hero.win': 'HoldingScope · Warren Buffett (BRK)',
+      'hero.zoom': 'Click to zoom',
+
+      'kpi1.k': 'Tracked Managers',
+      'kpi1.v': '80+ Portfolios',
+      'kpi1.s': 'Buffett, Klarman, Li Lu, Duan Yongping, Ackman & more',
+      'kpi2.k': 'Workspace Views',
+      'kpi2.v': '4 Core Tabs',
+      'kpi2.s': 'Overview · Holdings · Quarterly Activity · History',
+      'kpi3.k': 'Built-in Dictionary',
+      'kpi3.v': '85 / 27 / 200+',
+      'kpi3.s': 'Localized managers, sectors & common stock issuers',
+      'kpi4.k': 'Persistence',
+      'kpi4.v': '1 SQLite File',
+      'kpi4.s': 'WAL mode · ETag cache · Works completely offline',
+
+      'wb.kicker': 'Inside The Workbench',
+      'wb.title': 'Four focused lenses on every superinvestor portfolio',
+      'wb.lede': 'Click through the four workspace tabs below to see how HoldingScope turns raw 13F tables into structured, searchable local views.',
+      'wb.t1': 'Overview',
+      'wb.t1s': 'KPIs, donut, value curve & sectors',
+      'wb.t2': 'Holdings',
+      'wb.t2s': 'Full position list, sorting & search',
+      'wb.t3': 'Activity',
+      'wb.t3s': 'Buys, adds, trims & exits by quarter',
+      'wb.t4': 'History',
+      'wb.t4s': 'Cross-quarter weight & share diffs',
+
+      'wb.p1.h': 'Portfolio pulse on a single screen',
+      'wb.p1.p': 'The Overview tab answers the first four questions you ask when opening a manager’s latest filing: how big is the portfolio, how concentrated is it, what changed this quarter, and how has total value evolved over time.',
+      'wb.p1.b1': '<b>Four summary cards:</b> Quarter-end portfolio value with QoQ change badge, total disclosed securities, Top 5 holdings concentration %, and current-quarter move count split into new/increased vs reduced/exited.',
+      'wb.p1.b2': '<b>Holdings &amp; sector charts:</b> An ECharts donut chart for the top 5 positions plus “Other holdings”, paired with a horizontal bar chart ranking every disclosed sector weight.',
+      'wb.p1.b3': '<b>Quarterly value trajectory:</b> Smooth area-line chart of historical portfolio value in USD with one-click window switching between <code>8 quarters</code>, <code>16 quarters</code>, and <code>All</code>.',
+
+      'wb.p2.h': 'Every disclosed position, automatically paginated and verified',
+      'wb.p2.p': 'Large portfolios on Dataroma span multiple HTML pages. HoldingScope automatically follows every pagination link in Rust and verifies that the distinct ticker count matches the filing header before committing the snapshot.',
+      'wb.p2.b1': '<b>Five-column sorting:</b> Sort ascending or descending by <b>Ticker</b>, <b>Weight</b> (with inline visual progress bar), <b>Shares</b>, <b>Quarter-end price</b>, or <b>Position value</b>.',
+      'wb.p2.b2': '<b>Bilingual security search:</b> Filter holdings by ticker symbol, English issuer name, or Chinese translation — typing <code>AAPL</code>, <code>Apple</code>, or <code>苹果</code> finds the exact same row.',
+      'wb.p2.b3': '<b>Saved quarter selector:</b> As you accumulate local snapshots across quarters, a dropdown lets you inspect any previously saved complete quarter snapshot offline.',
+
+      'wb.p3.h': 'Track new buys, adds, reductions, and full exits',
+      'wb.p3.p': 'See exactly where a manager put fresh capital to work or took chips off the table in any reporting quarter, with signed share changes and portfolio impact percentages.',
+      'wb.p3.b1': '<b>Interactive action filters:</b> Four summary cards break down the quarter into <b>New position (Buy)</b>, <b>Increased (Add)</b>, <b>Reduced (Reduce)</b>, and <b>Exited (Sell)</b>. Click any card to isolate that move type.',
+      'wb.p3.b2': '<b>Signed share &amp; impact metrics:</b> Reductions and exits are normalized to negative values (<code>-12.50%</code>, <code>-1,200</code> shares) so directionality is unmistakable.',
+      'wb.p3.b3': '<b>On-demand historical batches:</b> Need older quarters? Clicking <b>Load earlier activity</b> fetches the next 5 activity pages from Dataroma, deduplicates entries, and merges them into your local SQLite cache.',
+
+      'wb.p4.h': 'Compare any two quarters side by side',
+      'wb.p4.p': 'Pick any historical quarter from the dropdown to compare against the latest filing. HoldingScope automatically adapts its comparison depth based on what data is available locally.',
+      'wb.p4.b1': '<b>Full snapshot vs. Top-20 awareness:</b> When both quarters have complete local snapshots in SQLite, HoldingScope compares the entire holdings list and computes exact <b>share-count deltas</b>.',
+      'wb.p4.b2': '<b>Honest historical fallback:</b> For earlier quarters before you started caching full snapshots, it compares using Dataroma’s published top 20 holdings and distinguishes <code>Not held</code> from <code>Not listed</code>.',
+      'wb.p4.b3': '<b>Percentage-point diffs:</b> Weight changes are shown in signed percentage points (<code>+1.85</code> / <code>-2.40</code> pp) with instant search across all compared tickers.',
+
+      'mock.p1.title': 'Warren Buffett · Berkshire Hathaway',
+      'mock.p2.title': 'Disclosed Holdings · 30 Securities',
+      'mock.th.issuer': 'Issuer',
+      'mock.th.weight': 'Weight ↓',
+      'mock.th.act': 'Activity',
+      'mock.iss.aapl': 'Apple Inc.',
+      'mock.iss.axp': 'American Express',
+      'mock.iss.ko': 'Coca-Cola Co.',
+      'mock.iss.goog': 'Alphabet Inc.',
+      'mock.act.red': 'Reduced',
+      'mock.act.add': 'Increased',
+      'mock.p3.title': 'Quarterly Activity · Q3 2026',
+      'mock.p3.badge': '11 Changes',
+      'mock.act.new': '↗ New position',
+      'mock.act.add2': '↗ Increased',
+      'mock.act.red2': '↓ Reduced',
+      'mock.act.exit': '↓ Exited',
+      'mock.p4.title': 'Quarterly Weight Comparison',
+      'mock.th.diff': 'Weight Δ (pp)',
+
+      'feat.kicker': 'Capabilities',
+      'feat.title': 'Built for serious portfolio reading, not noisy alerts',
+      'feat.lede': 'Every detail in HoldingScope is designed to make quarterly institutional filings fast to browse, easy to compare, and reliable offline.',
+      'f1.t': 'Instant Investor Directory (⌘K / Ctrl+K)',
+      'f1.d': 'Press <code>⌘K</code> (or <code>Ctrl+K</code>) from anywhere to jump straight to the sidebar search. Search by English name, Chinese translation, firm name, or Dataroma ID, and sort by <b>Recently updated</b> or <b>By name</b>.',
+      'f2.t': 'Native Bilingual Experience',
+      'f2.d': 'Follows your system WebView language on first launch (Simplified Chinese for <code>zh</code> preferences, English otherwise), with a toolbar switcher that remembers your choice and reformats currencies (<code>$304.2B</code> vs <code>$3041.97亿</code>) and dates on the fly.',
+      'f3.t': 'Offline-First SQLite Storage',
+      'f3.d': 'Starts up immediately from <code>holdingscope.sqlite3</code> in your OS application data folder before checking Dataroma for updates. Every portfolio you open is saved locally and remains browsable without an internet connection.',
+      'f4.t': 'Smart Revision & Background Refresh',
+      'f4.d': 'Combines the directory, update list, and RSS feed to compute a revision fingerprint for each manager. When Dataroma posts a new filing for a portfolio you’ve cached, HoldingScope refreshes it automatically in the background.',
+      'f5.t': 'Local Canvas Charts via ECharts 6',
+      'f5.d': 'Position weight donuts, multi-year quarterly portfolio value curves, and horizontal sector allocation bars are rendered locally on HTML5 Canvas with ResizeObserver responsiveness and accessible ARIA summaries.',
+      'f6.t': 'Locked-Down WebView & Clean Binaries',
+      'f6.d': 'Strict Tauri 2 CSP (<code>connect-src ipc: http://ipc.localhost</code>) ensures the frontend never talks to the network directly. Release builds automatically remap local Cargo and home directory paths out of the executable.',
+
+      'band.cap': 'Official HoldingScope artwork from the project repository',
+      'ui.kicker': 'Bilingual Interface',
+      'ui.title': 'Same local database, two native interfaces',
+      'ui.lede': 'Both screenshots below come from the running desktop app reading the exact same SQLite snapshot. Click either image to inspect it full-screen.',
+      'ui.s1.bar': '简体中文 · 沃伦·巴菲特 (BRK)',
+      'ui.s1.t': 'Simplified Chinese UI',
+      'ui.s1.d': 'Investor names, firm names, Chinese monograms (沃伦, 维京, 特里), 亿/万亿 USD units, and localized sector names.',
+      'ui.s2.bar': 'English · Warren Buffett (BRK)',
+      'ui.s2.t': 'English UI',
+      'ui.s2.d': 'Original Dataroma manager & issuer names, two-letter initials (WB, VG, TS), B/T USD units, and standard quarter labels.',
+
+      'arch.kicker': 'Sync & Storage Engine',
+      'arch.title': 'How HoldingScope syncs, verifies, and caches data',
+      'arch.lede': 'All network requests and HTML/XML parsing live in the Rust backend. The React frontend only queries structured snapshots over Tauri commands.',
+      'pipe1.t': '3 Dataroma Endpoints',
+      'pipe1.d': 'Concurrently checks <code>managers.php</code> (directory), <code>home.php</code> (update dates), and the RSS feed (with automatic fallback from FeedBurner to <code>dataroma.com/m/rss.xml</code> and Latin-1 decoding).',
+      'pipe2.t': 'Conditional Fetch & Verify',
+      'pipe2.d': 'Uses a 4-slot semaphore, <code>ETag</code> / <code>If-Modified-Since</code> headers, and an 8 MB body guard. Automatically traverses multi-page holdings and asserts distinct ticker counts match header totals.',
+      'pipe3.t': 'Transactional Snapshots',
+      'pipe3.d': 'Persists into <code>holdingscope.sqlite3</code> across 5 tables (<code>managers</code>, <code>snapshots</code>, <code>details</code>, <code>documents</code>, <code>meta</code>). Preserves older quarterly snapshots as new quarters arrive.',
+      'pipe4.t': 'Zero-Network WebView',
+      'pipe4.d': 'Frontend reads cached data first on startup, then reconciles updates in the background. Cached portfolios refresh automatically whenever their <code>period|updated_on|rss</code> revision changes.',
+
+      'a1.t': 'Instant startup from local cache',
+      'a1.d': 'On launch, <code>list_managers</code> and <code>get_portfolio</code> read straight from SQLite so your last-viewed investor (defaulting to <code>BRK</code>) appears immediately while <code>sync_catalog</code> runs asynchronously.',
+      'a2.t': 'Smart cache TTL & partial-failure recovery',
+      'a2.d': 'A clean portfolio sync is cached for 7 days unless Dataroma publishes a newer revision. If an optional sub-page (like history or activity) fails temporarily, HoldingScope keeps your existing data, shows a non-blocking banner, and shortens retry TTL to 10 minutes.',
+      'a3.t': 'Bundled SQLite with WAL concurrency',
+      'a3.d': 'Compiled with <code>rusqlite</code>’s <code>bundled</code> feature and configured with <code>PRAGMA journal_mode = WAL</code> and a 5-second busy timeout — no external SQLite library required on the host OS.',
+      'a4.t': 'Privacy-preserving binary builds',
+      'a4.d': 'The custom <code>scripts/tauri.mjs</code> wrapper automatically injects <code>--remap-path-prefix</code> for your home directory, <code>CARGO_HOME</code>, <code>RUSTUP_HOME</code>, and workspace root during <code>tauri build</code>.',
+      'arch.code.title': 'Local Database Schema & IPC Commands',
+
+      'bi.kicker': 'Localization By Design',
+      'bi.title': 'One shared snapshot, localized down to issuers and units',
+      'bi.lede': 'Switching between English and Simplified Chinese never triggers a network re-fetch. Both languages share the same SQLite rows and format everything at render time.',
+      'bi.th1': 'Dimension',
+      'bi.th2': 'English (en)',
+      'bi.th3': 'Simplified Chinese (zh-CN)',
+      'bi.th4': 'How It Works Under The Hood',
+      'bi.r1.k': 'Investor & Firm',
+      'bi.r1.d': '85 curated translations keyed by immutable Dataroma manager ID (<code>BRK</code>, <code>HC</code>, <code>HH</code>, <code>PSC</code>, …). Cross-language search works in either UI mode.',
+      'bi.r2.k': 'Avatar Monogram',
+      'bi.r2.d': 'Extracts two uppercase initials for Latin names or the first two Han characters before <code>·</code> for Chinese names.',
+      'bi.r3.k': 'Stock Issuers',
+      'bi.r3.d': '200+ issuer translations matched by normalized company name rather than ticker symbol, because tickers can be reassigned over time.',
+      'bi.r4.k': 'Sectors',
+      'bi.r4.d': '27 sector mappings covering Dataroma’s sector taxonomy, with graceful fallback to the source string if a new category appears.',
+      'bi.r5.k': 'Currency & Quarters',
+      'bi.r5.d': 'Scales USD amounts by <code>T / B / M / K</code> in English and <code>万亿 / 亿 / 万</code> in Chinese, with UTC-stable <code>Intl.DateTimeFormat</code> formatting.',
+
+      'start.kicker': 'Quick Start',
+      'start.title': 'Run or package HoldingScope locally',
+      'start.lede': 'Install Node.js, Rust, and the standard Tauri 2 system prerequisites for your platform, then run two commands from the repository root.',
+      'start.h3': 'Three steps from clone to desktop',
+      'st1.t': 'Clone & install frontend dependencies',
+      'st1.d': 'Clone the repository and run <code>npm ci</code> to install React 19, Apache ECharts 6, Lucide icons, Vite 7, and the Tauri 2 CLI.',
+      'st2.t': 'Launch in development mode',
+      'st2.d': 'Run <code>npm run tauri dev</code>. Vite starts on <code>127.0.0.1:1420</code> while Cargo compiles the Rust backend and opens the native desktop window.',
+      'st3.t': 'Package a native release bundle',
+      'st3.d': 'Run <code>npm run tauri build</code> on your target OS. Release bundles are written to <code>src-tauri/target/release/bundle/</code> with local source paths stripped and remapped.',
+      'start.note': '<b>Automated verification:</b> The Rust test suite includes offline unit tests for Latin-1 RSS decoding, malformed HTML table recovery, and SQLite snapshot preservation, plus an optional live test (<code>live_dataroma</code>) that validates real Dataroma endpoints end to end.',
+      'code.run.bar': 'Run & Package',
+      'code.run.copy': 'Copy run commands',
+      'code.test.bar': 'Verify Build & Live Dataroma Parser',
+      'code.test.copy': 'Copy verification commands',
+      'copy.done': 'Copied ✓',
+      'stack.kicker': 'Technology Stack',
+
+      'faq.kicker': 'FAQ',
+      'faq.title': 'Frequently Asked Questions',
+      'q1': 'Where does HoldingScope get its portfolio data?',
+      'a1': 'From public pages and feeds published by <a href="https://www.dataroma.com/m/managers.php" target="_blank" rel="noopener">Dataroma</a>, which tracks quarterly 13F filings and disclosed portfolio updates of prominent value investors and institutional managers. Every portfolio header also includes a <b>View on Dataroma</b> button to open the original source page directly in your browser.',
+      'q2': 'Does it work offline? Where is my data stored?',
+      'a2': 'Yes. All downloaded directory metadata, holdings snapshots, quarterly activity, and portfolio value history are stored in a single SQLite file named <code>holdingscope.sqlite3</code> inside your operating system’s standard application data directory. On startup, HoldingScope loads saved data first before checking for updates, so any previously opened portfolio can be browsed completely offline.',
+      'q3': 'Why do some historical comparisons show share changes while others only show weights?',
+      'a3': 'Dataroma’s historical overview page publishes the top 20 holdings by weight for past quarters, whereas its current-quarter holdings page publishes the full position list with exact share counts. As you use HoldingScope over multiple quarters, it saves complete local snapshots in SQLite. Whenever two quarters both have complete local snapshots, the History tab compares every holding and calculates exact share-count differences; otherwise, it compares weights using the historical top 20 and clearly labels the mode.',
+      'q4': 'How does the bilingual language selection work?',
+      'a4': 'On first launch, HoldingScope defaults to <b>System default</b>: if your system WebView prefers Chinese (<code>zh*</code>), it renders Simplified Chinese; otherwise it renders English. You can manually switch between <b>System default</b>, <b>简体中文</b>, and <b>English</b> from the top toolbar at any time, and your choice is saved locally.',
+      'q5': 'Does the app require any API key, account, or telemetry?',
+      'a5': 'No. There are no accounts, no API keys to configure, and no telemetry or analytics inside the desktop application. The frontend WebView is locked down with a strict Content Security Policy that only permits Tauri IPC communication.',
+      'q6': 'Does this constitute investment advice?',
+      'a6': 'No. 13F filings and disclosed institutional holdings are backward-looking regulatory snapshots reported up to 45 days after a quarter ends, and they typically cover only US-listed long equity positions. HoldingScope is an open-source local research and visualization tool, not financial or investment advice.',
+
+      'end.title': 'Explore superinvestor portfolios on your own desktop',
+      'end.lede': 'Fast local SQLite cache, interactive ECharts visualizations, multi-quarter comparisons, and bilingual English & Simplified Chinese support — open source under MIT.',
+      'end.gh': 'Source on GitHub',
+      'end.start': 'Quick Start Guide',
+      'end.readme': 'README (中文 / EN)',
+
+      'ftr.license': 'HoldingScope is open source under the MIT License · by Peixin Liu',
+      'ftr.views': 'views',
+      'ftr.repo': 'Repository',
+      'ftr.readmeEn': 'README (EN)',
+      'ftr.readmeZh': 'README (中文)',
+      'ftr.home': 'Back to Home'
+    },
+
+    zh: {
+      'doc.title': 'HoldingScope —— 本地优先的投资名家与机构持仓观察台',
+      'doc.desc': 'HoldingScope 是一款基于 Rust、Tauri 2、React 19 与 SQLite 构建的本地桌面应用，用于追踪 Dataroma 收录的 80+ 位投资名家与机构组合。支持查看披露持仓、行业分布、季度增减持变动与跨季度对比，支持离线浏览与中英双语。',
+      'a11y.skip': '跳到主要内容',
+      'a11y.nav': '页面导航',
+      'a11y.foot': '页脚链接',
+      'a11y.zoom': '点击放大查看截图',
+      'a11y.lb': '放大查看截图',
+      'a11y.close': '关闭',
+
+      'brand.sub': '大户持仓观察台',
+      'nav.workbench': '四视图工作台',
+      'nav.features': '核心特性',
+      'nav.arch': '同步与本地库',
+      'nav.bilingual': '双语本地化',
+      'nav.start': '快速上手',
+      'nav.faq': '常见问题',
+      'hdr.cta': 'GitHub 源码',
+
+      'hero.eyebrow': '本地优先 · 13F 机构与名家持仓观察台',
+      'hero.tag': '追踪 Dataroma 收录的知名投资人与机构组合——本地 SQLite 缓存，随时离线查阅。',
+      'hero.lead': '浏览 80+ 位投资名家的已披露持仓、前五大集中度、行业配置权重以及各季度的建仓、增减持与清仓记录。Rust 后端将公开披露数据同步至本机 <code>holdingscope.sqlite3</code> 数据库，由 React 19 与 Apache ECharts 在本地绘制图表，原生支持简体中文与英文。',
+      'hero.p1': 'SQLite 离线优先',
+      'hero.p2': '80+ 位投资名家',
+      'hero.p3': '简体中文 & EN',
+      'hero.p4': 'Tauri 2 + Rust',
+      'hero.p5': 'MIT 开源',
+      'hero.cta1': '从源码运行',
+      'hero.cta2': '在 GitHub 上查看',
+      'hero.m1': 'macOS · Windows · Linux',
+      'hero.m2': 'Rust + Tauri 2 + React 19',
+      'hero.m3': 'Apache ECharts 6 + 内嵌 SQLite',
+      'hero.win': 'HoldingScope · 沃伦·巴菲特 (BRK)',
+      'hero.zoom': '点击放大',
+
+      'kpi1.k': '收录投资组合',
+      'kpi1.v': '80+ 位名家',
+      'kpi1.s': '巴菲特、卡拉曼、李录、段永平、阿克曼等',
+      'kpi2.k': '组合观察视角',
+      'kpi2.v': '4 大核心视图',
+      'kpi2.s': '组合概览 · 持仓明细 · 持仓变动 · 历史趋势',
+      'kpi3.k': '内置本地词表',
+      'kpi3.v': '85 / 27 / 200+',
+      'kpi3.s': '内置投资人、行业分类与常见美股发行人中文译名',
+      'kpi4.k': '本地持久化',
+      'kpi4.v': '1 个 SQLite 库',
+      'kpi4.s': 'WAL 模式 · ETag 缓存 · 已下载组合可完全离线查看',
+
+      'wb.kicker': '四视图工作台剖析',
+      'wb.title': '四个结构化视角，把每份季度持仓报告看透',
+      'wb.lede': '点击下方四个工作台标签，查看 HoldingScope 如何将原始披露表格转化为可搜索、可排序、可跨季对比的本地视图。',
+      'wb.t1': '组合概览',
+      'wb.t1s': '核心指标、持仓环形图、市值曲线与行业分布',
+      'wb.t2': '持仓明细',
+      'wb.t2s': '完整持仓表、五维排序与中英文搜索',
+      'wb.t3': '持仓变动',
+      'wb.t3s': '按季度筛选新建、增持、减持与清仓',
+      'wb.t4': '历史趋势',
+      'wb.t4s': '跨季度权重对比与完整快照股数差',
+
+      'wb.p1.h': '一屏看清组合规模、集中度与当季动向',
+      'wb.p1.p': '打开任意一位投资人的最新报告，「组合概览」首先回答四个核心问题：组合体量多大、持仓有多集中、本季度动了哪些仓位、长期市值走势如何。',
+      'wb.p1.b1': '<b>四张核心指标卡：</b>报告期末组合市值（含环比涨跌幅标签）、已披露证券总数、前 5 大持仓集中度占比，以及本季持仓变动总数（拆分为新建/增持与减持/清仓）。',
+      'wb.p1.b2': '<b>持仓与行业分布图：</b>左侧用 ECharts 环形图展示前 5 大重仓股与「其他持仓」占比（中心显示总持仓数）；底部用水平条形图按披露权重排列全部行业分布。',
+      'wb.p1.b3': '<b>季度组合市值趋势：</b>平滑面积折线图呈现历年季度市值轨迹，右上角支持一键切换 <code>8 季</code>、<code>16 季</code> 与 <code>全部</code> 时间窗口。',
+
+      'wb.p2.h': '自动抓取全部分页，严格校验持仓完整性',
+      'wb.p2.p': '规模较大的组合在 Dataroma 上会分成多页展示。HoldingScope 的 Rust 后端会自动遍历全部分页，并在落库前校验不重复证券代码数量是否与报告头部声明的总数严格一致。',
+      'wb.p2.b1': '<b>五列双向排序：</b>支持按<b>证券代码</b>、<b>组合权重</b>（配内联比例条）、<b>持有股数</b>、<b>期末价格</b>或<b>持仓市值</b>升序/降序排列。',
+      'wb.p2.b2': '<b>中英文跨语言检索：</b>搜索框同时匹配股票代码、英文原名与内置中文译名——输入 <code>AAPL</code>、<code>Apple</code> 或 <code>苹果</code> 都能立刻定位到同一行。',
+      'wb.p2.b3': '<b>本地历史快照切换：</b>随着你跨季度使用应用，本地会积累多个季度的完整快照，可通过下拉框随时回看任意已保存季度的完整持仓表。',
+
+      'wb.p3.h': '新建、增持、减持、清仓一目了然',
+      'wb.p3.p': '按季度梳理投资人的调仓轨迹，清晰列出每一笔变动的股数变化、股数变化率以及占组合市值的影响比例。',
+      'wb.p3.b1': '<b>交互式类型筛选卡：</b>顶部四张统计卡分别汇总当季<b>新建（Buy）</b>、<b>增持（Add）</b>、<b>减持（Reduce）</b>与<b>清仓（Sell）</b>笔数及占比条，点击任意卡片即可单独过滤该类操作。',
+      'wb.p3.b2': '<b>带符号方向标准化：</b>减持与清仓的股数变化、变化率与组合影响在解析时统一规范为负数（如 <code>-12.50%</code>、<code>-1,200</code> 股），红绿方向清晰直观。',
+      'wb.p3.b3': '<b>按需加载更早记录：</b>需要追溯更早季度的调仓？点击底部<b>「加载更早的变动」</b>即可按批抓取后续 5 页历史变动，自动去重并合并进本地 SQLite。',
+
+      'wb.p4.h': '任意两个季度并排对比，智能识别快照完整度',
+      'wb.p4.p': '从下拉框任选一个历史季度与最新报告期做对比。HoldingScope 会根据本地已有的数据深度自动切换对比模式，并在副标题中如实说明。',
+      'wb.p4.b1': '<b>双完整快照模式：</b>当最新季度与比较季度在本机 SQLite 中都有完整持仓快照时，表格会对比全量持仓，并额外计算出精确的<b>股数变化（Share change）</b>列。',
+      'wb.p4.b2': '<b>历史前 20 大持仓回退：</b>若比较的是更早的远程历史季度，则基于 Dataroma 公布的历史前 20 大重仓股对比权重，并严谨区分 <code>未持有（Not held）</code> 与 <code>未列入前 20（Not listed）</code>。',
+      'wb.p4.b3': '<b>百分点权重差：</b>直观展示两季之间的权重增减百分点（如 <code>+1.26</code> / <code>-1.15</code>），支持按证券代码或中英文发行人名称即时过滤。',
+
+      'mock.p1.title': '沃伦·巴菲特 · 伯克希尔·哈撒韦',
+      'mock.p2.title': '持仓明细 · 共 30 项证券',
+      'mock.th.issuer': '发行人',
+      'mock.th.weight': '组合权重 ↓',
+      'mock.th.act': '本季变动',
+      'mock.iss.aapl': '苹果',
+      'mock.iss.axp': '美国运通',
+      'mock.iss.ko': '可口可乐',
+      'mock.iss.goog': 'Alphabet（谷歌）',
+      'mock.act.red': '减持',
+      'mock.act.add': '增持',
+      'mock.p3.title': '持仓变动 · 2026 年第 3 季度',
+      'mock.p3.badge': '11 项变动',
+      'mock.act.new': '↗ 新建',
+      'mock.act.add2': '↗ 增持',
+      'mock.act.red2': '↓ 减持',
+      'mock.act.exit': '↓ 清仓',
+      'mock.p4.title': '季度权重对比',
+      'mock.th.diff': '权重差 (百分点)',
+
+      'feat.kicker': '核心特性',
+      'feat.title': '为沉下心读组合而生，不搞喧闹的行情推送',
+      'feat.lede': 'HoldingScope 的每一处细节都围绕「快速翻阅机构季报、跨季对比调仓、离线可靠保存」来打磨。',
+      'f1.t': '投资者目录秒搜 (⌘K / Ctrl+K)',
+      'f1.d': '在应用任意位置按 <code>⌘K</code>（或 <code>Ctrl+K</code>）即可聚焦侧栏搜索框。支持用英文原名、中文译名、机构名或 Dataroma ID 检索，并支持按<b>最近更新</b>或<b>按名称</b>排序。',
+      'f2.t': '原生中英双语体验',
+      'f2.d': '首次启动自动读取系统 WebView 首选语言（中文环境显示简体中文，其余显示英文），工具栏也可随时手动切换并记忆偏好；切换时自动转换金额单位（<code>$3041.97亿</code> vs <code>$304.2B</code>）与日期格式。',
+      'f3.t': 'SQLite 本地存储与离线访问',
+      'f3.d': '启动时第一时间从系统应用数据目录下的 <code>holdingscope.sqlite3</code> 渲染已存数据，再异步检查更新。所有打开过的组合都会保存在本地，断网也能完整查阅。',
+      'f4.t': '修订指纹与后台静默刷新',
+      'f4.d': '合并目录页、更新列表页与 RSS 订阅源生成每位投资人的修订指纹。当检测到已缓存的投资组合发布了新季报时，应用会在后台自动静默刷新。',
+      'f5.t': 'ECharts 6 本地 Canvas 图表',
+      'f5.d': '持仓分布环形图、多季度市值走势面积图、行业配置条形图均由 Apache ECharts 6 在本机 Canvas 绘制，配备 ResizeObserver 自适应缩放与无障碍读屏摘要。',
+      'f6.t': '严格 CSP 隔离与干净二进制构建',
+      'f6.d': 'Tauri 2 前端 WebView 配置严格 CSP（<code>connect-src ipc: http://ipc.localhost</code>），前端不发起任何外部网络请求。打包脚本自动重映射本机源码与 Cargo 路径，不泄露机器隐私。',
+
+      'band.cap': 'HoldingScope 官方品牌横幅（取自项目仓库）',
+      'ui.kicker': '双语界面展示',
+      'ui.title': '同一份本地 SQLite 快照，两套原生界面',
+      'ui.lede': '下方两张截图均取自真实运行中的桌面应用，读取的是同一份本地数据库快照。点击任意截图可全屏放大。',
+      'ui.s1.bar': '简体中文 · 沃伦·巴菲特 (BRK)',
+      'ui.s1.t': '简体中文界面',
+      'ui.s1.d': '内置投资人与机构中文译名、汉字双字徽标（沃伦、维京、特里）、亿/万亿市值单位与中文行业分类。',
+      'ui.s2.bar': 'English · Warren Buffett (BRK)',
+      'ui.s2.t': '英文界面 (English)',
+      'ui.s2.d': '保留 Dataroma 原始投资人与发行人名称、双字母缩写徽标（WB、VG、TS）、B/T 美元单位与英文季度格式。',
+
+      'arch.kicker': '同步与存储引擎',
+      'arch.title': '数据如何同步、校验并落入本地 SQLite',
+      'arch.lede': '所有网络请求与 HTML/XML 解析均在 Rust 后端完成，React 前端仅通过 Tauri IPC 查询结构化快照。',
+      'pipe1.t': '三源并发检查',
+      'pipe1.d': '并发拉取 <code>managers.php</code>（目录）、<code>home.php</code>（更新日期）与 RSS 订阅源（FeedBurner 失败时自动回退至 <code>dataroma.com/m/rss.xml</code>，并支持 Latin-1 编码解码）。',
+      'pipe2.t': '条件请求与分页校验',
+      'pipe2.d': '内置 4 并发信号量、<code>ETag</code> / <code>If-Modified-Since</code> 缓存头与 8 MB 响应上限；自动跟踪大组合的全部分页并校验不重复证券数与总数一致。',
+      'pipe3.t': 'SQLite WAL 事务落库',
+      'pipe3.d': '持久化至 <code>holdingscope.sqlite3</code> 的 5 张表（<code>managers</code>、<code>snapshots</code>、<code>details</code>、<code>documents</code>、<code>meta</code>），新季度到来时自动保留旧季度完整快照。',
+      'pipe4.t': '零外网前端 WebView',
+      'pipe4.d': '启动先读本地缓存秒开界面，随后在后台比对 <code>period|updated_on|rss</code> 修订号，仅对有更新的已缓存组合触发后台刷新。',
+
+      'a1.t': '启动即显，无需白屏等待网络',
+      'a1.d': '应用启动时 <code>list_managers</code> 与 <code>get_portfolio</code> 直接读取本地 SQLite，默认展示上次查看的投资人（首次默认 <code>BRK</code>），同时在后台异步执行 <code>sync_catalog</code>。',
+      'a2.t': '智能缓存 TTL 与部分失败容错',
+      'a2.d': '完整同步成功的数据默认缓存 7 天（除非远端修订号更新）。若历史或变动子页面临时不可用，应用会保留已有本地数据、显示非阻塞提示，并将重试间隔缩短为 10 分钟。',
+      'a3.t': '内嵌 SQLite 与 WAL 并发模式',
+      'a3.d': '使用 <code>rusqlite</code> 的 <code>bundled</code> 特性编译，默认开启 <code>PRAGMA journal_mode = WAL</code> 与 5 秒锁等待超时，宿主机无需额外安装 SQLite。',
+      'a4.t': '抹除本机路径的隐私保护构建',
+      'a4.d': '自定义 <code>scripts/tauri.mjs</code> 构建包装脚本会在 <code>tauri build</code> 时自动为家目录、<code>CARGO_HOME</code>、<code>RUSTUP_HOME</code> 与工作区注入 <code>--remap-path-prefix</code>。',
+      'arch.code.title': '本地数据库表结构与 Tauri IPC 命令',
+
+      'bi.kicker': '双语本地化设计',
+      'bi.title': '同一份快照数据，从机构名到金额单位全面本地化',
+      'bi.lede': '在简体中文与英文之间切换不会重新发起任何网络请求——两种语言共享同一份 SQLite 快照，所有翻译与数字格式化均在渲染层即时完成。',
+      'bi.th1': '本地化维度',
+      'bi.th2': '英文界面 (en)',
+      'bi.th3': '简体中文界面 (zh-CN)',
+      'bi.th4': '底层实现机制',
+      'bi.r1.k': '投资人与机构名',
+      'bi.r1.d': '按固定 Dataroma ID（如 <code>BRK</code>、<code>HC</code>、<code>HH</code>、<code>PSC</code>）内置 85 组中英对照译名；无论当前处于哪种界面语言，搜索框都同时支持中英文检索。',
+      'bi.r2.k': '侧栏头像徽标',
+      'bi.r2.d': '英文名自动提取前两个单词首字母大写；中文名自动提取 <code>·</code> 分隔符前的前两个汉字。',
+      'bi.r3.k': '股票发行人名称',
+      'bi.r3.d': '内置 200+ 家常见美股发行人中文译名；按规范化后的公司名（而非股票代码）匹配，避免历史代码复用导致张冠李戴。',
+      'bi.r4.k': '行业分类',
+      'bi.r4.d': '内置 27 个行业分类标准译名，若遇到未收录的新分类名称则平滑回退显示原文。',
+      'bi.r5.k': '市值金额与季度日期',
+      'bi.r5.d': '英文按 <code>T / B / M / K</code> 缩放，中文按 <code>万亿 / 亿 / 万</code> 缩放；日期与季度通过固定 UTC 时区的 <code>Intl.DateTimeFormat</code> 格式化。',
+
+      'start.kicker': '快速上手',
+      'start.title': '在本地运行或打包 HoldingScope',
+      'start.lede': '安装 Node.js、Rust 以及对应操作系统的 Tauri 2 系统依赖后，在仓库根目录执行两条命令即可启动。',
+      'start.h3': '三步从克隆代码到桌面运行',
+      'st1.t': '克隆仓库并安装前端依赖',
+      'st1.d': '克隆仓库后运行 <code>npm ci</code>，安装 React 19、Apache ECharts 6、Lucide 图标库、Vite 7 与 Tauri 2 CLI。',
+      'st2.t': '启动本地开发模式',
+      'st2.d': '运行 <code>npm run tauri dev</code>。Vite 会在 <code>127.0.0.1:1420</code> 启动开发服务，同时 Cargo 编译 Rust 后端并拉起原生桌面窗口。',
+      'st3.t': '打包当前系统的原生安装包',
+      'st3.d': '在目标操作系统上运行 <code>npm run tauri build</code>，安装包默认输出在 <code>src-tauri/target/release/bundle/</code>，并自动剥离本机源码路径。',
+      'start.note': '<b>自动化测试与在线验证：</b>Rust 测试套件包含针对 Latin-1 RSS 解码、非标准 HTML 表格容错以及 SQLite 跨季快照保留的离线单元测试，并提供可选的 <code>live_dataroma</code> 在线测试，直连 Dataroma 真实接口验证全链路解析。',
+      'code.run.bar': '本地运行与打包',
+      'code.run.copy': '复制运行命令',
+      'code.test.bar': '构建检查与 Dataroma 解析验证',
+      'code.test.copy': '复制验证命令',
+      'copy.done': '已复制 ✓',
+      'stack.kicker': '技术栈',
+
+      'faq.kicker': '常见问题',
+      'faq.title': '值得了解的几个问题',
+      'q1': 'HoldingScope 的持仓数据从哪里来？',
+      'a1': '来自 <a href="https://www.dataroma.com/m/managers.php" target="_blank" rel="noopener">Dataroma</a> 公开披露的页面与 RSS 订阅源。Dataroma 汇总了众多知名价值投资者与机构管理人的季度 13F 报告及持仓更新。应用内每个组合页右上角也提供<b>「Dataroma 原文」</b>按钮，可直接在浏览器打开对应来源页。',
+      'q2': '支持离线查看吗？数据存在本机哪里？',
+      'a2': '支持。所有下载过的投资者目录、持仓快照、季度变动和历史市值都保存在操作系统应用数据目录下的单个 SQLite 文件 <code>holdingscope.sqlite3</code> 中。应用启动时会先读取本地数据再检查远端变更，已下载过的组合在完全断网时也能正常翻阅。',
+      'q3': '为什么「历史趋势」里有的季度能对比持有股数，有的只对比权重？',
+      'a3': '因为 Dataroma 的历史概览页只公布各季度前 20 大持仓的权重，而当季持仓页才包含全部持仓的精确股数。随着你跨季度使用 HoldingScope，本地 SQLite 会把每个季度的完整快照都保存下来——只要两个季度都有本地完整快照，应用就会对比全量持仓并计算精确的股数增减；其余历史季度则使用前 20 大持仓对比权重，并在界面上明确标注。',
+      'q4': '应用内的中英双语切换是怎么工作的？',
+      'a4': '首次启动时默认选择<b>「跟随系统（System default）」</b>：若系统 WebView 首选语言为中文（<code>zh*</code>），界面显示简体中文；否则显示英文。你也可以随时在顶部工具栏手动切换为<b>简体中文</b>或 <b>English</b>，偏好会保存在本机。',
+      'q5': '需要配置 API Key、注册账号，或者有遥测上报吗？',
+      'a5': '都不需要。应用没有任何账号体系、无需配置任何密钥，也没有任何遥测或统计代码。前端 WebView 被严格的 CSP 策略限制为仅允许 Tauri IPC 通信。',
+      'q6': '这里的数据构成投资建议吗？',
+      'a6': '不构成。13F 等机构持仓披露属于滞后的监管快照（通常在季度结束最多 45 天后披露，且一般仅涵盖美股多头持仓）。HoldingScope 只是一个开源的本地持仓查阅与可视化工具，不提供任何投资建议。',
+
+      'end.title': '在自己的桌面上，安静读懂名家持仓',
+      'end.lede': '本地 SQLite 离线缓存、ECharts 交互图表、跨季度调仓对比与中英双语支持 —— MIT 许可证开源。',
+      'end.gh': 'GitHub 源码仓库',
+      'end.start': '查看快速上手',
+      'end.readme': '阅读 README 文档',
+
+      'ftr.license': 'HoldingScope 以 MIT 许可证开源 · 作者 Peixin Liu',
+      'ftr.views': '次浏览',
+      'ftr.repo': '源码仓库',
+      'ftr.readmeEn': 'README（英文）',
+      'ftr.readmeZh': 'README（中文）',
+      'ftr.home': '返回主页'
+    }
+  };
+
+  var root = document.documentElement;
+  var lang = root.dataset.lang === 'zh' ? 'zh' : 'en';
+
+  function t(key) {
+    var pack = I18N[lang] || I18N.en;
+    return (key in pack) ? pack[key] : (I18N.en[key] != null ? I18N.en[key] : null);
+  }
+
+  function apply(saveChoice) {
+    root.dataset.lang = lang;
+    root.lang = lang === 'zh' ? 'zh-Hans' : 'en';
+
+    var nodes = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < nodes.length; i++) {
+      var v = t(nodes[i].getAttribute('data-i18n'));
+      if (v != null) nodes[i].textContent = v;
+    }
+
+    var rich = document.querySelectorAll('[data-i18n-html]');
+    for (var r = 0; r < rich.length; r++) {
+      var rv = t(rich[r].getAttribute('data-i18n-html'));
+      if (rv != null) rich[r].innerHTML = rv;
+    }
+
+    var arias = document.querySelectorAll('[data-i18n-aria]');
+    for (var a = 0; a < arias.length; a++) {
+      var av = t(arias[a].getAttribute('data-i18n-aria'));
+      if (av != null) arias[a].setAttribute('aria-label', av);
+    }
+
+    var imgs = document.querySelectorAll('img[data-lang-src-' + lang + ']');
+    for (var j = 0; j < imgs.length; j++) {
+      var src = imgs[j].getAttribute('data-lang-src-' + lang);
+      if (src) imgs[j].setAttribute('src', src);
+    }
+
+    var alts = document.querySelectorAll('img[data-alt-en][data-alt-zh]');
+    for (var k = 0; k < alts.length; k++) {
+      alts[k].setAttribute('alt', alts[k].getAttribute('data-alt-' + lang));
+    }
+
+    document.title = t('doc.title');
+    var desc = document.querySelector('meta[name="description"]');
+    if (desc) desc.setAttribute('content', t('doc.desc'));
+
+    var optZh = document.getElementById('langOptZh');
+    var optEn = document.getElementById('langOptEn');
+    var btn = document.getElementById('langToggle');
+    if (optZh && optEn) {
+      optZh.classList.toggle('is-active', lang === 'zh');
+      optEn.classList.toggle('is-active', lang === 'en');
+    }
+    if (btn) {
+      btn.setAttribute('aria-label', lang === 'zh' ? 'Switch to English' : '切换到简体中文');
+    }
+
+    if (saveChoice) {
+      try {
+        localStorage.setItem(STORAGE_KEY, lang);
+      } catch (e) {}
+    }
+  }
+
+  /* ── 初始化语言：URL 参数 > 用户手动保存偏好 > 浏览器默认语言 ── */
+  (function initLang() {
+    var q = new URLSearchParams(location.search).get('lang');
+    var saved = null;
+    try { saved = localStorage.getItem(STORAGE_KEY); } catch (e) {}
+    var nav = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+    if (q === 'zh' || q === 'en') {
+      lang = q;
+    } else if (saved === 'zh' || saved === 'en') {
+      lang = saved;
+    } else {
+      lang = nav.toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+    }
+    apply(false);
+  })();
+
+  document.getElementById('langToggle').addEventListener('click', function () {
+    lang = lang === 'zh' ? 'en' : 'zh';
+    apply(true);
+  });
+
+  /* ── 顶栏滚动吸顶边框 ────────────────────────────────────── */
+  var hdr = document.getElementById('hdr');
+  function onScroll() {
+    if (hdr) hdr.classList.toggle('is-stuck', window.scrollY > 8);
+  }
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  /* ── 四视图工作台标签切换 ────────────────────────────────── */
+  var wbTabs = document.querySelectorAll('[data-wb-tab]');
+  var wbPanes = document.querySelectorAll('[data-wb-pane]');
+  for (var w = 0; w < wbTabs.length; w++) {
+    wbTabs[w].addEventListener('click', function () {
+      var target = this.getAttribute('data-wb-tab');
+      for (var i = 0; i < wbTabs.length; i++) {
+        var active = wbTabs[i].getAttribute('data-wb-tab') === target;
+        wbTabs[i].classList.toggle('is-active', active);
+        wbTabs[i].setAttribute('aria-selected', active ? 'true' : 'false');
+      }
+      for (var j = 0; j < wbPanes.length; j++) {
+        wbPanes[j].classList.toggle('is-active', wbPanes[j].getAttribute('data-wb-pane') === target);
+      }
+    });
+  }
+
+  /* ── 截图灯箱 ────────────────────────────────────────────── */
+  var lb = document.getElementById('lightbox');
+  var lbImg = document.getElementById('lbImg');
+  var lastFocus = null;
+
+  function openLb(src, alt) {
+    lastFocus = document.activeElement;
+    lbImg.src = src;
+    lbImg.alt = alt || '';
+    lb.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+    document.getElementById('lbClose').focus();
+  }
+
+  function closeLb() {
+    lb.classList.remove('is-open');
+    lbImg.removeAttribute('src');
+    document.body.style.overflow = '';
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  var zooms = document.querySelectorAll('[data-zoom]');
+  for (var z = 0; z < zooms.length; z++) {
+    zooms[z].addEventListener('click', function () {
+      var src = this.getAttribute('data-lang-src-' + lang) || this.getAttribute('data-zoom');
+      var img = this.parentNode.querySelector('img');
+      openLb(src, img ? img.getAttribute('alt') : '');
+    });
+  }
+  lb.addEventListener('click', function (e) { if (e.target === lb) closeLb(); });
+  document.getElementById('lbClose').addEventListener('click', closeLb);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && lb.classList.contains('is-open')) closeLb();
+  });
+
+  /* ── 复制命令按钮 ────────────────────────────────────────── */
+  function bindCopy(btnId, text, keyLabel) {
+    var btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      function done() {
+        btn.textContent = t('copy.done');
+        btn.classList.add('is-ok');
+        setTimeout(function () {
+          btn.textContent = t(keyLabel);
+          btn.classList.remove('is-ok');
+        }, 1800);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else {
+        fallback();
+      }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+    });
+  }
+
+  bindCopy(
+    'copyRun',
+    'git clone https://github.com/lpeixin/holdingscope.git\ncd holdingscope\nnpm ci\nnpm run tauri dev',
+    'code.run.copy'
+  );
+  bindCopy(
+    'copyTest',
+    'npm run build\ncargo test --locked --manifest-path src-tauri/Cargo.toml',
+    'code.test.copy'
+  );
+
+  /* ── 滚动显现动画 ────────────────────────────────────────── */
+  var items = document.querySelectorAll('.rise');
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduce && 'IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          en.target.classList.add('in');
+          io.unobserve(en.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    for (var n = 0; n < items.length; n++) io.observe(items[n]);
+  } else {
+    for (var m = 0; m < items.length; m++) items[m].classList.add('in');
+  }
+
+  /* ── 累计访问量：读 GoatCounter 的公开计数接口 ────────────── */
+  function loadViews(retry) {
+    var chip = document.getElementById('gcViews');
+    if (!chip || !window.fetch) return;
+    var path = location.pathname.replace(/index\.html$/i, '') || '/';
+    fetch('https://lpeixin.goatcounter.com/counter/' + encodeURIComponent(path) + '.json')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var n = d ? parseInt(d.count, 10) : NaN;
+        /* 第一次访问时本页的计数可能还没落库，稍后补一次；再拿不到就继续隐藏 */
+        if (!isFinite(n) || n < 1) {
+          if (!retry) setTimeout(function () { loadViews(true); }, 1500);
+          return;
+        }
+        chip.querySelector('b').textContent = window.Intl ? n.toLocaleString('en-US') : String(n);
+        chip.hidden = false;
+      })
+      .catch(function () { /* 离线或被拦截：不显示这一项 */ });
+  }
+  loadViews();
+})();
+</script>
+</body>
+</html>
