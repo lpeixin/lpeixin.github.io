@@ -141,6 +141,50 @@
     return section({ id: 'now', title: S.now.title, lede: S.now.lede, body: body });
   }
 
+  /* ── 应用展示 ───────────────────────────────────────────────────────────── */
+
+  function renderApps() {
+    var A = S.apps, u = UI();
+    if (!A || !A.items || !A.items.length) return '';
+
+    var cards = A.items.map(function (it) {
+      var rawUrl = it.url || '';
+      var external = /^https?:\/\//i.test(rawUrl) || /^mailto:/i.test(rawUrl);
+      var href = external ? rawUrl : (rawUrl + (rawUrl.indexOf('?') === -1 ? '?lang=' + state.lang : ''));
+      var target = external ? ' target="_blank" rel="noopener"' : '';
+      var thumb = pick(it.thumb);
+      var thumbAlt = pick(it.thumbAlt) || it.name;
+      var sub = pick(it.subtitle);
+
+      return '<a class="card app-card reveal" href="' + esc(href) + '"' + target + '>' +
+        (thumb
+          ? '<div class="app-card__thumb">' +
+              '<img src="' + esc(thumb) + '" alt="' + esc(thumbAlt) + '" loading="lazy">' +
+            '</div>'
+          : '') +
+        '<div class="card__top">' +
+          '<div class="app-card__title">' +
+            '<span class="card__name">' + esc(it.name) + '</span>' +
+            (sub ? '<span class="app-card__sub">' + esc(sub) + '</span>' : '') +
+          '</div>' +
+          '<span class="card__arrow">' + (external ? ICON.out : ICON.arrow) + '</span>' +
+        '</div>' +
+        '<p class="card__desc">' + esc(pick(it.desc)) + '</p>' +
+        (it.tags && it.tags.length
+          ? '<div class="tags">' + it.tags.map(function (t) {
+              return '<span class="tag">' + esc(t) + '</span>';
+            }).join('') + '</div>'
+          : '') +
+        '<div class="card__foot">' +
+          (it.platform ? '<span class="mono">' + esc(it.platform) + '</span>' : '') +
+          '<span class="app-card__cta">' + esc(u.appPageLabel) + '</span>' +
+        '</div>' +
+      '</a>';
+    }).join('');
+
+    return section({ id: 'apps', title: A.title, lede: A.lede, body: '<div class="grid-cards">' + cards + '</div>' });
+  }
+
   /* ── 代表项目 + 更多仓库 ────────────────────────────────────────────────── */
 
   function langDot(lang) {
@@ -360,6 +404,7 @@
     main.innerHTML =
       renderHero() +
       renderNow() +
+      renderApps() +
       renderProjects() +
       renderOss() +
       renderNotes() +

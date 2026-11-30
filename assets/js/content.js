@@ -41,12 +41,14 @@ window.SITE = {
       brandSub:     "软件工程师 / AI Agent",
       nav: [
         { id: "now",      label: "最近在做" },
+        { id: "apps",     label: "应用" },
         { id: "projects", label: "项目" },
         { id: "oss",      label: "开源" },
         { id: "notes",    label: "笔记" },
         { id: "skills",   label: "技能" },
         { id: "contact",  label: "联系" }
       ],
+      appPageLabel: "产品介绍页",
       btnGithub:    "GitHub",
       btnEmail:     "邮件联系",
       btnProjects:  "看项目",
@@ -70,12 +72,14 @@ window.SITE = {
       brandSub:     "Software Engineer / AI Agents",
       nav: [
         { id: "now",      label: "Now" },
+        { id: "apps",     label: "Apps" },
         { id: "projects", label: "Work" },
         { id: "oss",      label: "Open Source" },
         { id: "notes",    label: "Notes" },
         { id: "skills",   label: "Skills" },
         { id: "contact",  label: "Contact" }
       ],
+      appPageLabel: "Product page",
       btnGithub:    "GitHub",
       btnEmail:     "Email me",
       btnProjects:  "View work",
@@ -150,6 +154,85 @@ window.SITE = {
         desc: {
           zh: "把 EPUB 解析、本地电子书检索这类能力封装成符合 Agent Skills 规范的模块，让 Agent 按需装载，而不是把什么都塞进上下文。",
           en: "Packaging capabilities like EPUB parsing and local ebook retrieval into Agent Skills–compliant modules, so agents load them on demand instead of stuffing everything into context."
+        }
+      }
+    ]
+  },
+
+  /* ──────────────────────────────────────────────────────────────────────────
+   * apps showcase —— each card links to its dedicated landing page under apps/
+   * ──────────────────────────────────────────────────────────────────────── */
+  apps: {
+    title: { zh: "应用展示", en: "Apps" },
+    lede: {
+      zh: "几个打磨成独立产品的桌面应用，每个都有单独的介绍页面与截图展示，点击卡片即可查看详情。",
+      en: "Standalone local-first desktop apps with dedicated product pages and screenshots. Click any card to explore."
+    },
+    items: [
+      {
+        name: "Stock MCPilot",
+        subtitle: {
+          zh: "本地优先的股票研究驾驶舱",
+          en: "Local-first equity research cockpit"
+        },
+        url: "apps/stock-mcpilot/index.html",
+        thumb: {
+          zh: "apps/stock-mcpilot/assets/img/home-zh.png",
+          en: "apps/stock-mcpilot/assets/img/home-en.png"
+        },
+        thumbAlt: {
+          zh: "Stock MCPilot 个股研究界面截图",
+          en: "Stock MCPilot stock research interface screenshot"
+        },
+        platform: "macOS · Windows · Linux",
+        tags: ["Tauri 2", "React", "FastAPI", "AI Analysis"],
+        desc: {
+          zh: "美股、港股与 A 股的行情、可交互 K 线图表、财务数据、新闻与模型自选的 AI 解读，全部运行在你自己的机器上。",
+          en: "Quotes, interactive candlestick charts, financials, news, and model-agnostic AI analysis for US, HK, and A-share markets — running entirely on your machine."
+        }
+      },
+      {
+        name: "HoldingScope",
+        subtitle: {
+          zh: "大户持仓观察台",
+          en: "Superinvestor portfolio tracker"
+        },
+        url: "apps/holdingscope/index.html",
+        thumb: {
+          zh: "apps/holdingscope/assets/img/overview-zh-CN.jpg",
+          en: "apps/holdingscope/assets/img/overview-en.jpg"
+        },
+        thumbAlt: {
+          zh: "HoldingScope 投资组合概览界面截图",
+          en: "HoldingScope portfolio overview interface screenshot"
+        },
+        platform: "macOS · Windows · Linux",
+        tags: ["Rust", "Tauri 2", "React 19", "SQLite"],
+        desc: {
+          zh: "离线优先的 13F 持仓追踪桌面应用，本地 SQLite 缓存 80+ 位 Dataroma 机构与价值投资大户的持仓、行业配置与跨季变动。",
+          en: "Offline-first desktop tracker for 80+ Dataroma superinvestors. Browse disclosed 13F holdings, sector weights, quarterly moves, and multi-quarter diffs locally."
+        }
+      },
+      {
+        name: "AppPocket",
+        subtitle: {
+          zh: "本地优先的 macOS 应用启动器",
+          en: "Local-only macOS app launcher"
+        },
+        url: "apps/apppocket/index.html",
+        thumb: {
+          zh: "apps/apppocket/assets/img/screenshot-main-zh.jpg",
+          en: "apps/apppocket/assets/img/screenshot-main-en.jpg"
+        },
+        thumbAlt: {
+          zh: "AppPocket 应用启动器主界面截图",
+          en: "AppPocket launcher main interface screenshot"
+        },
+        platform: "macOS 14+",
+        tags: ["Swift", "SwiftUI", "macOS", "Local-only"],
+        desc: {
+          zh: "专为 macOS 26 打造的纯本地 SwiftUI 启动器：智能分组、自定义分类、拖拽归类与实时运行状态监控，不联网、无账号。",
+          en: "A fast, local-only SwiftUI launcher for macOS 26 with smart groups, custom categories, drag-and-drop organization, and live app monitoring."
         }
       }
     ]
