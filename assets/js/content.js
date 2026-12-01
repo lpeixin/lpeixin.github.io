@@ -234,6 +234,28 @@ window.SITE = {
           zh: "专为 macOS 26 打造的纯本地 SwiftUI 启动器：智能分组、自定义分类、拖拽归类与实时运行状态监控，不联网、无账号。",
           en: "A fast, local-only SwiftUI launcher for macOS 26 with smart groups, custom categories, drag-and-drop organization, and live app monitoring."
         }
+      },
+      {
+        name: "MarketPulse",
+        subtitle: {
+          zh: "多市场量化行情可视化终端",
+          en: "Multi-market quantitative visual terminal"
+        },
+        url: "apps/market-pulse/index.html",
+        thumb: {
+          zh: "apps/market-pulse/assets/img/screenshot_zh_main.png",
+          en: "apps/market-pulse/assets/img/screenshot_en_main.png"
+        },
+        thumbAlt: {
+          zh: "MarketPulse 多市场量化行情终端主界面截图",
+          en: "MarketPulse multi-market quantitative visual terminal screenshot"
+        },
+        platform: "macOS · Windows · Linux",
+        tags: ["Python", "FastAPI", "ECharts 5", "PyWebView"],
+        desc: {
+          zh: "覆盖美股、A 股、港股与 7×24 加密货币的本地桌面终端，提供市值热力图、涨跌幅龙虎榜、RVOL 异动雷达与 52 周水位表。",
+          en: "Cross-platform desktop terminal for US, China A-Shares, HK, and 24/7 Crypto with market-cap treemaps, gainers/losers butterfly charts, RVOL radars, and 52W drawdown tables."
+        }
       }
     ]
   },

@@ -1,0 +1,2785 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en" data-color-mode="us">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<title>MarketPulse — Cross-Platform Multi-Market Quantitative Visualization Terminal</title>
+<meta name="description" content="MarketPulse is a local cross-platform desktop financial terminal built with Python, FastAPI, Apache ECharts 5, PyWebView, and SQLite. Track US Equities, China A-Shares, Hong Kong Stocks, and 24/7 Crypto with Market Cap Treemaps, Gainers/Losers Butterfly Charts, RVOL Anomaly Radars, and 52W Drawdown Tables.">
+<meta name="author" content="Peixin Liu">
+<meta name="color-scheme" content="dark">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="MarketPulse — Multi-Market Quantitative Visualization Terminal">
+<meta property="og:description" content="US Equities, China A-Shares, Hong Kong Stocks & 24/7 Crypto in one local-first desktop terminal. Zero paid API keys, <2ms SQLite cache, modular Python analyzer plugins.">
+<meta property="og:url" content="https://lpeixin.github.io/apps/market-pulse/">
+<meta property="og:image" content="https://lpeixin.github.io/apps/market-pulse/assets/img/screenshot_en_main.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="canonical" href="https://lpeixin.github.io/apps/market-pulse/">
+<link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/img/icon.svg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "MarketPulse",
+  "operatingSystem": "macOS, Windows, Linux",
+  "applicationCategory": "FinanceApplication",
+  "softwareVersion": "1.2.0",
+  "url": "https://github.com/lpeixin/market-pulse",
+  "codeRepository": "https://github.com/lpeixin/market-pulse",
+  "image": "https://lpeixin.github.io/apps/market-pulse/assets/img/screenshot_en_main.png",
+  "description": "A cross-platform multi-market (US, China A-Shares, Hong Kong, Crypto) quantitative visualization terminal powered by Python, yfinance, pandas, SQLite, FastAPI, Apache ECharts 5, and PyWebView.",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "author": { "@type": "Person", "name": "Peixin Liu" },
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+
+<!-- 首屏防闪：URL ?lang=zh|en > localStorage > 浏览器默认语言（中文环境显示中文，否则英文） -->
+<script>
+(function () {
+  try {
+    var q = new URLSearchParams(location.search).get('lang');
+    var saved = localStorage.getItem('marketpulse-lang');
+    var nav = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+    var l = (q === 'zh' || q === 'en') ? q
+          : (saved === 'zh' || saved === 'en') ? saved
+          : (nav.toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en');
+    document.documentElement.dataset.lang = l;
+    document.documentElement.lang = l === 'zh' ? 'zh-Hans' : 'en';
+  } catch (e) {}
+})();
+</script>
+
+<style>
+/* ============================================================
+   MarketPulse 产品介绍页 —— 独立样式，取自终端自身暗黑机构配色
+   ============================================================ */
+:root,
+[data-color-mode="us"] {
+  --bg:         #070b12;
+  --bg-2:       #0b111c;
+  --surface:    #111827;
+  --surface-2:  #151e30;
+  --surface-3:  #1b253b;
+  --line:       rgba(148, 163, 184, .12);
+  --line-2:     rgba(148, 163, 184, .22);
+
+  --text:       #f1f5f9;
+  --text-2:     #94a3b8;
+  --text-3:     #64748b;
+
+  --brand:      #0ea5e9;
+  --brand-hi:   #38bdf8;
+  --brand-deep: #0284c7;
+  --brand-dim:  rgba(56, 189, 248, .13);
+  --brand-glow: rgba(14, 165, 233, .28);
+
+  --up:         #10b981;
+  --up-hi:      #34d399;
+  --up-dim:     rgba(16, 185, 129, .14);
+  --down:       #f43f5e;
+  --down-hi:    #fb7185;
+  --down-dim:   rgba(244, 63, 94, .14);
+
+  --amber:      #f59e0b;
+  --purple:     #a855f7;
+
+  --radius-lg:  18px;
+  --radius:     14px;
+  --radius-sm:  10px;
+  --wrap:       1180px;
+  --ease:       cubic-bezier(.22, .61, .36, 1);
+
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+          "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+[data-color-mode="cn"] {
+  --up:         #f43f5e;
+  --up-hi:      #fb7185;
+  --up-dim:     rgba(244, 63, 94, .14);
+  --down:       #10b981;
+  --down-hi:    #34d399;
+  --down-dim:   rgba(16, 185, 129, .14);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 80px;
+  -webkit-text-size-adjust: 100%;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+code, kbd { font-family: var(--mono); overflow-wrap: anywhere; }
+
+.wrap { width: 100%; max-width: var(--wrap); margin-inline: auto; padding-inline: 22px; }
+
+.skip-link {
+  position: absolute; left: -9999px; top: 0;
+  background: var(--brand); color: #04131f; padding: 10px 16px;
+  border-radius: 0 0 8px 0; font-weight: 700; z-index: 100;
+}
+.skip-link:focus { left: 0; }
+
+:where(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand-hi);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ── 顶栏 ─────────────────────────────────────────────────── */
+.hdr {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(7, 11, 18, .82);
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  border-bottom: 1px solid transparent;
+  transition: border-color .25s var(--ease), background .25s var(--ease);
+}
+.hdr.is-stuck {
+  border-bottom-color: var(--line);
+  background: rgba(7, 11, 18, .94);
+}
+.hdr__in {
+  display: flex; align-items: center; gap: 14px; min-height: 64px;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 11px;
+  text-decoration: none; flex: 0 0 auto;
+}
+.brand__icon {
+  width: 34px; height: 34px; border-radius: 9px;
+  box-shadow: 0 4px 16px rgba(14, 165, 233, .36);
+}
+.brand__text b {
+  display: block; font-size: 16px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15;
+}
+.brand__text span {
+  display: block; font-size: 11.5px; color: var(--text-3); font-weight: 500; line-height: 1.2;
+}
+
+.nav { display: flex; gap: 2px; margin-left: 16px; }
+.nav a {
+  text-decoration: none; color: var(--text-2); font-size: 13.8px; font-weight: 530;
+  padding: 7px 10px; border-radius: 8px; white-space: nowrap;
+  transition: color .18s, background .18s;
+}
+.nav a:hover { color: var(--text); background: rgba(56, 189, 248, .08); }
+
+.hdr__actions {
+  display: flex; align-items: center; gap: 8px; margin-left: auto; flex: 0 0 auto;
+}
+
+.colormode {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 6px 10px; border-radius: 9px;
+  border: 1px solid var(--line-2); background: rgba(255, 255, 255, .03);
+  color: var(--text-2); font-family: var(--mono); font-size: 11.8px; font-weight: 600;
+  cursor: pointer; transition: border-color .18s, color .18s;
+}
+.colormode:hover { border-color: var(--brand-hi); color: var(--text); }
+.colormode__dots { display: inline-flex; gap: 3px; }
+.colormode__dots i { width: 7px; height: 7px; border-radius: 50%; display: block; }
+.colormode__dots i:first-child { background: var(--up); }
+.colormode__dots i:last-child { background: var(--down); }
+
+.langswitch {
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 3px; border-radius: 9px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, .03);
+  cursor: pointer; font-family: inherit; color: var(--text-2);
+  transition: border-color .18s;
+}
+.langswitch:hover { border-color: var(--brand-hi); }
+.langswitch__opt {
+  font-size: 12.5px; font-weight: 650; padding: 4px 9px; border-radius: 6px;
+  color: var(--text-3); transition: color .16s, background .16s;
+}
+.langswitch__opt.is-active {
+  background: var(--brand); color: #fff;
+  box-shadow: 0 2px 8px rgba(14, 165, 233, .4);
+}
+
+.iconbtn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 9px;
+  border: 1px solid var(--line-2); background: rgba(255, 255, 255, .03);
+  color: var(--text-2); text-decoration: none;
+  transition: color .18s, border-color .18s, background .18s;
+}
+.iconbtn:hover { color: var(--text); border-color: var(--brand-hi); background: rgba(56, 189, 248, .08); }
+.iconbtn svg { width: 18px; height: 18px; fill: currentColor; }
+
+/* ── 按钮 ─────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: inherit; font-size: 14.5px; font-weight: 640; letter-spacing: -.01em;
+  text-decoration: none; cursor: pointer; white-space: nowrap;
+  padding: 11px 19px; border-radius: 10px; border: 1px solid transparent;
+  transition: transform .16s var(--ease), background .18s, border-color .18s, box-shadow .18s;
+}
+.btn svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.btn--primary {
+  background: linear-gradient(180deg, var(--brand-hi), var(--brand-deep));
+  color: #031525;
+  box-shadow: 0 8px 26px -8px rgba(14, 165, 233, .65), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.btn--primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 32px -8px rgba(56, 189, 248, .85), inset 0 1px 0 rgba(255, 255, 255, .42);
+}
+.btn--ghost {
+  background: rgba(255, 255, 255, .04);
+  color: var(--text);
+  border-color: var(--line-2);
+}
+.btn--ghost:hover {
+  background: rgba(56, 189, 248, .08);
+  border-color: var(--brand-hi);
+}
+.btn--sm { padding: 7px 13px; font-size: 13.5px; border-radius: 9px; }
+
+/* ── Hero ─────────────────────────────────────────────────── */
+.hero {
+  position: relative; overflow: hidden;
+  padding: clamp(46px, 6.8vw, 84px) 0 clamp(44px, 6vw, 76px);
+  background:
+    radial-gradient(940px 480px at 14% -8%, rgba(14, 165, 233, .20), transparent 62%),
+    radial-gradient(760px 420px at 90% 8%, rgba(16, 185, 129, .10), transparent 60%),
+    linear-gradient(180deg, var(--bg-2), var(--bg));
+}
+.hero::before {
+  content: ""; position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(56, 189, 248, .055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, .055) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse 82% 66% at 50% 16%, #000 12%, transparent 76%);
+          mask-image: radial-gradient(ellipse 82% 66% at 50% 16%, #000 12%, transparent 76%);
+  pointer-events: none;
+}
+
+.hero__top {
+  position: relative; z-index: 1;
+  display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr);
+  gap: clamp(32px, 4.5vw, 56px); align-items: center;
+}
+
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 9px;
+  font-family: var(--mono); font-size: 12px; font-weight: 600;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--brand-hi);
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--brand-dim); border: 1px solid rgba(56, 189, 248, .3);
+  margin: 0 0 18px;
+}
+.eyebrow i {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--up);
+  box-shadow: 0 0 9px var(--up);
+}
+
+.hero h1 {
+  margin: 0; font-size: clamp(42px, 6.2vw, 66px);
+  line-height: 1.03; letter-spacing: -.038em; font-weight: 780;
+}
+.hero h1 em {
+  font-style: normal;
+  background: linear-gradient(135deg, #ffffff 18%, var(--brand-hi) 68%, var(--up) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero h1 .ver {
+  display: inline-block; vertical-align: middle; margin-left: 12px;
+  font-family: var(--mono); font-size: 12.5px; font-weight: 650; letter-spacing: .04em;
+  color: var(--brand-hi); background: var(--brand-dim);
+  border: 1px solid rgba(56, 189, 248, .34); border-radius: 999px; padding: 4px 11px;
+}
+
+.hero__tag {
+  margin: 16px 0 0; font-size: clamp(18.5px, 2.2vw, 23px);
+  line-height: 1.42; letter-spacing: -.018em; font-weight: 620; color: var(--text);
+}
+.hero__lead {
+  margin: 14px 0 0; color: var(--text-2); font-size: 15.5px; max-width: 58ch;
+}
+.hero__lead code {
+  font-size: 13.5px; color: var(--brand-hi);
+  background: rgba(56, 189, 248, .11); padding: 1px 6px; border-radius: 5px;
+}
+
+.pills {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none;
+}
+.pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 12.8px; font-weight: 560; color: var(--text-2);
+  border: 1px solid var(--line-2); border-radius: 999px; padding: 5px 12px;
+  background: rgba(255, 255, 255, .03);
+}
+.pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--brand-hi); }
+
+.hero__cta { display: flex; flex-wrap: wrap; gap: 11px; margin: 26px 0 0; }
+
+.hero__meta {
+  display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 22px 0 0;
+  font-family: var(--mono); font-size: 12px; color: var(--text-3);
+}
+.hero__meta span { display: inline-flex; align-items: center; gap: 6px; }
+.hero__meta span::before { content: "◆"; font-size: 8px; color: var(--brand-hi); }
+
+/* ── 统计快览条 ───────────────────────────────────────────── */
+.kpi-strip {
+  position: relative; z-index: 1;
+  margin-top: clamp(36px, 5vw, 54px);
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.kpi-card {
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(21, 30, 48, .85), rgba(13, 19, 31, .95));
+  padding: 18px 20px;
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .75);
+}
+.kpi-card__top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-family: var(--mono); font-size: 11.5px; color: var(--text-3);
+  text-transform: uppercase; letter-spacing: .08em; margin-bottom: 6px;
+}
+.kpi-card__dot { width: 8px; height: 8px; border-radius: 50%; }
+.kpi-card__val {
+  font-size: clamp(22px, 2.5vw, 28px); font-weight: 740; letter-spacing: -.03em; line-height: 1.15;
+  color: var(--text); font-variant-numeric: tabular-nums;
+}
+.kpi-card__sub { margin-top: 5px; font-size: 13px; color: var(--text-2); }
+
+/* ── 窗口截图组件 ─────────────────────────────────────────── */
+.shot-wrap { position: relative; margin: 0; }
+.shot-glow {
+  position: absolute; inset: 10% -5% -10% -5%; z-index: 0;
+  background: radial-gradient(60% 60% at 50% 45%, var(--brand-glow), transparent 72%);
+  filter: blur(36px); pointer-events: none;
+}
+.window {
+  position: relative; z-index: 1;
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: var(--surface-2); overflow: hidden;
+  box-shadow: 0 32px 76px -22px rgba(0, 0, 0, .86), 0 0 0 1px rgba(56, 189, 248, .12);
+}
+.window__bar {
+  display: flex; align-items: center; gap: 7px; padding: 10px 14px;
+  background: linear-gradient(180deg, #1b263c, #131c2e);
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+.window__bar i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+.window__bar i:nth-child(1) { background: #f43f5e; }
+.window__bar i:nth-child(2) { background: #f59e0b; }
+.window__bar i:nth-child(3) { background: #10b981; }
+.window__bar em {
+  margin-left: auto; font-style: normal; font-family: var(--mono);
+  font-size: 11.5px; color: var(--text-3);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.window img { width: 100%; height: auto; display: block; }
+.shot__hint {
+  position: absolute; right: 12px; bottom: 12px; z-index: 2;
+  font-family: var(--mono); font-size: 11px; color: #fff;
+  background: rgba(7, 11, 18, .78); border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 7px; padding: 4px 10px; opacity: 0; transition: opacity .2s;
+  pointer-events: none;
+}
+.window:hover .shot__hint, .window:focus-within .shot__hint { opacity: 1; }
+.zoombtn {
+  position: absolute; inset: 0; z-index: 2; border: 0;
+  background: transparent; cursor: zoom-in;
+}
+
+/* ── 通用区块 ─────────────────────────────────────────────── */
+.sec { padding: clamp(56px, 7.8vw, 90px) 0; border-top: 1px solid var(--line); }
+.sec--alt { background: linear-gradient(180deg, var(--bg-2), var(--bg)); }
+
+.sec-head { max-width: 72ch; margin: 0 0 clamp(28px, 4vw, 44px); }
+.sec-head .kicker {
+  font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+  letter-spacing: .15em; text-transform: uppercase; color: var(--brand-hi);
+  margin: 0 0 10px;
+}
+.sec-head h2 {
+  margin: 0; font-size: clamp(26px, 3.5vw, 37px);
+  line-height: 1.18; letter-spacing: -.028em; font-weight: 700;
+}
+.sec-head p { margin: 12px 0 0; color: var(--text-2); font-size: 16px; }
+
+/* ── 四市场切换交互卡片 ───────────────────────────────────── */
+.markets-bar {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;
+}
+.mkt-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 13px; font-weight: 600;
+  padding: 9px 15px; border-radius: 10px;
+  border: 1px solid var(--line-2); background: var(--surface);
+  color: var(--text-2); cursor: pointer;
+  transition: border-color .18s, background .18s, color .18s;
+}
+.mkt-btn:hover { border-color: var(--brand-hi); color: var(--text); }
+.mkt-btn.is-active {
+  background: var(--brand-dim); border-color: var(--brand-hi); color: var(--brand-hi);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, .2);
+}
+.mkt-btn .mkt-badge {
+  font-size: 10.5px; padding: 1px 6px; border-radius: 5px;
+  background: rgba(255, 255, 255, .06); color: var(--text-3);
+}
+.mkt-btn.is-active .mkt-badge { background: rgba(56, 189, 248, .22); color: var(--brand-hi); }
+
+.mkt-panel {
+  display: none;
+  border: 1px solid var(--line-2); border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, var(--surface), rgba(13, 19, 31, .92));
+  padding: clamp(22px, 3.2vw, 32px);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: clamp(22px, 3vw, 36px); align-items: start;
+}
+.mkt-panel.is-active { display: grid; }
+.mkt-panel__meta {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;
+  font-family: var(--mono); font-size: 11.5px;
+}
+.mkt-tag {
+  padding: 3px 9px; border-radius: 6px;
+  border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text-2);
+}
+.mkt-tag--live {
+  border-color: rgba(16, 185, 129, .35); background: rgba(16, 185, 129, .12); color: #34d399;
+}
+.mkt-panel h3 { margin: 0 0 8px; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.mkt-panel p { margin: 0 0 16px; color: var(--text-2); font-size: 14.8px; }
+.mkt-indices { display: grid; gap: 8px; }
+.mkt-idx-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 9px 12px; border-radius: 9px;
+  border: 1px solid var(--line); background: rgba(7, 11, 18, .65);
+  font-size: 13px;
+}
+.mkt-idx-row code { font-size: 12px; color: var(--brand-hi); }
+.mkt-idx-row span { color: var(--text-2); }
+.mkt-univs { display: grid; gap: 10px; }
+.mkt-univ {
+  border: 1px solid var(--line); border-radius: 11px;
+  background: rgba(7, 11, 18, .55); padding: 13px 15px;
+}
+.mkt-univ__top {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 4px;
+}
+.mkt-univ__top b { font-size: 14.5px; font-weight: 640; color: var(--text); }
+.mkt-univ__cnt {
+  font-family: var(--mono); font-size: 11px; font-weight: 650;
+  color: var(--brand-hi); background: var(--brand-dim);
+  padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+}
+.mkt-univ span { display: block; font-size: 13px; color: var(--text-2); }
+
+/* ── 四大可视化组件交互工作台 ─────────────────────────────── */
+.workbench {
+  border: 1px solid var(--line-2); border-radius: var(--radius-lg);
+  background: var(--surface); overflow: hidden;
+  box-shadow: 0 28px 64px -28px rgba(0, 0, 0, .82);
+}
+.wb-tabs {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+  background: rgba(7, 11, 18, .55);
+}
+.wb-tab {
+  appearance: none; border: 0; border-right: 1px solid var(--line);
+  background: transparent; color: var(--text-2);
+  padding: 16px 18px; text-align: left; cursor: pointer;
+  font-family: inherit; transition: background .18s, color .18s;
+  position: relative;
+}
+.wb-tab:last-child { border-right: 0; }
+.wb-tab:hover { background: rgba(56, 189, 248, .05); color: var(--text); }
+.wb-tab.is-active { background: var(--surface); color: var(--text); }
+.wb-tab.is-active::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+  background: linear-gradient(90deg, var(--brand), var(--up));
+}
+.wb-tab__num {
+  display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 600;
+  color: var(--brand-hi); margin-bottom: 4px;
+}
+.wb-tab__title { display: block; font-size: 15.5px; font-weight: 660; letter-spacing: -.01em; }
+.wb-tab__sub { display: block; font-size: 12.5px; color: var(--text-3); margin-top: 2px; }
+
+.wb-pane {
+  display: none; padding: clamp(24px, 3.6vw, 38px);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: clamp(24px, 3.5vw, 44px); align-items: center;
+}
+.wb-pane.is-active { display: grid; }
+.wb-pane h3 { margin: 0 0 10px; font-size: 22px; font-weight: 680; letter-spacing: -.02em; }
+.wb-pane > div > p { margin: 0 0 18px; color: var(--text-2); font-size: 15px; }
+.wb-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.wb-points li {
+  display: grid; grid-template-columns: 20px 1fr; gap: 10px; align-items: start;
+  font-size: 14.5px; color: var(--text-2);
+}
+.wb-points svg {
+  width: 17px; height: 17px; margin-top: 3px;
+  fill: none; stroke: var(--brand-hi); stroke-width: 2.1;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.wb-points b { color: var(--text); font-weight: 620; }
+.wb-points code {
+  font-size: 12.5px; background: rgba(255, 255, 255, .06);
+  padding: 1.5px 6px; border-radius: 5px; color: var(--text);
+}
+
+/* 工作台右侧仿真可视化预览 */
+.mock-card {
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: #0a101b; padding: 18px; font-size: 13px;
+}
+.mock-card__hdr {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding-bottom: 11px; margin-bottom: 14px; border-bottom: 1px solid var(--line);
+  font-family: var(--mono); font-size: 11.5px; color: var(--text-3);
+}
+.mock-card__hdr strong { color: var(--text); font-family: var(--font); font-size: 14px; }
+.mock-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-family: var(--mono); font-size: 11px; font-weight: 650;
+  padding: 2px 8px; border-radius: 6px;
+}
+.mock-badge--up { background: var(--up-dim); color: var(--up-hi); }
+.mock-badge--down { background: var(--down-dim); color: var(--down-hi); }
+.mock-badge--brand { background: var(--brand-dim); color: var(--brand-hi); }
+
+/* Treemap 模拟预览 */
+.mock-treemap {
+  display: grid; grid-template-columns: 1.35fr 1fr; gap: 6px; height: 210px;
+}
+.mock-tm-col { display: grid; gap: 6px; }
+.mock-tm-row { display: grid; grid-template-columns: 1.2fr .8fr; gap: 6px; }
+.tm-cell {
+  border-radius: 6px; padding: 9px 10px; display: flex; flex-direction: column;
+  justify-content: space-between; font-family: var(--mono); border: 1px solid transparent;
+  transition: background .2s, border-color .2s;
+}
+.tm-cell b { font-size: 13px; color: #fff; }
+.tm-cell span { font-size: 11.5px; font-weight: 650; }
+.tm-cell em { font-style: normal; font-size: 10px; color: rgba(255, 255, 255, .65); }
+.tm-up { background: color-mix(in srgb, var(--up) 28%, #0a101b); border-color: color-mix(in srgb, var(--up) 55%, transparent); }
+.tm-up span { color: var(--up-hi); }
+.tm-dn { background: color-mix(in srgb, var(--down) 28%, #0a101b); border-color: color-mix(in srgb, var(--down) 55%, transparent); }
+.tm-dn span { color: var(--down-hi); }
+
+/* 龙虎榜双向柱状图模拟预览 */
+.mock-butterfly { display: grid; gap: 9px; font-family: var(--mono); font-size: 11.5px; }
+.bf-row { display: grid; grid-template-columns: 1fr 12px 1fr; align-items: center; gap: 6px; }
+.bf-left { display: flex; align-items: center; justify-content: flex-end; gap: 7px; }
+.bf-right { display: flex; align-items: center; justify-content: flex-start; gap: 7px; }
+.bf-axis { width: 1px; height: 18px; background: var(--line-2); margin-inline: auto; }
+.bf-bar-dn {
+  height: 10px; border-radius: 4px 0 0 4px;
+  background: linear-gradient(90deg, var(--down), color-mix(in srgb, var(--down) 50%, transparent));
+}
+.bf-bar-up {
+  height: 10px; border-radius: 0 4px 4px 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--up) 50%, transparent), var(--up));
+}
+
+/* RVOL 散点模拟预览 */
+.mock-radar {
+  position: relative; height: 210px; border: 1px solid var(--line); border-radius: 8px;
+  background: radial-gradient(circle at 75% 28%, rgba(16, 185, 129, .08), transparent 48%), #070b12;
+  overflow: hidden;
+}
+.mock-radar__line {
+  position: absolute; left: 0; right: 0; top: 42%; border-top: 1.5px dashed var(--amber);
+}
+.mock-radar__lbl {
+  position: absolute; right: 10px; top: calc(42% - 20px);
+  font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--amber);
+}
+.mock-radar__axis {
+  position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px solid var(--line);
+}
+.bubble {
+  position: absolute; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--mono); font-size: 9.5px; font-weight: 700; color: #fff;
+  transform: translate(-50%, -50%);
+}
+.bubble--up { background: color-mix(in srgb, var(--up) 32%, transparent); border: 1.5px solid var(--up-hi); }
+.bubble--dn { background: color-mix(in srgb, var(--down) 32%, transparent); border: 1.5px solid var(--down-hi); }
+.bubble--flat { background: rgba(56, 189, 248, .22); border: 1.5px solid var(--brand-hi); }
+
+/* 水位表模拟预览 */
+.mock-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.mock-table th, .mock-table td {
+  padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left;
+}
+.mock-table th { color: var(--text-3); font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; }
+.mock-table tr:last-child td { border-bottom: 0; }
+.mock-ticker {
+  font-family: var(--mono); font-weight: 700; color: var(--brand-hi);
+  background: var(--brand-dim); padding: 2px 6px; border-radius: 5px; font-size: 11px;
+}
+.pos-track {
+  position: relative; width: 90px; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, .08);
+}
+.pos-fill {
+  height: 100%; border-radius: 999px; background: var(--brand-hi);
+}
+.pos-dot {
+  position: absolute; top: -2px; width: 4px; height: 10px; border-radius: 2px; background: #fff;
+}
+
+/* ── 6 大特性卡片网格 ──────────────────────────────────────── */
+.grid {
+  display: grid; gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+}
+.feat {
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--surface), rgba(13, 19, 31, .65));
+  padding: 24px; transition: border-color .2s, transform .2s var(--ease);
+}
+.feat:hover { border-color: var(--line-2); transform: translateY(-2px); }
+.feat__ico {
+  width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center;
+  background: var(--brand-dim); border: 1px solid rgba(56, 189, 248, .28);
+  color: var(--brand-hi); margin-bottom: 15px;
+}
+.feat__ico svg {
+  width: 20px; height: 20px; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.feat h3 { margin: 0 0 8px; font-size: 17px; letter-spacing: -.015em; font-weight: 650; }
+.feat p { margin: 0; color: var(--text-2); font-size: 14.5px; line-height: 1.65; }
+.feat code {
+  font-size: 12.5px; background: rgba(255, 255, 255, .06);
+  padding: 1.5px 6px; border-radius: 5px; color: var(--text);
+}
+
+/* ── 官方横幅 + 四张多市场双语截图 ────────────────────────── */
+.band { padding: 0 0 clamp(46px, 6vw, 72px); }
+.band__fig {
+  margin: 0; border-radius: var(--radius); overflow: hidden;
+  border: 1px solid var(--line-2); background: var(--surface);
+  box-shadow: 0 26px 64px -26px rgba(0, 0, 0, .82);
+}
+.band__fig figcaption {
+  padding: 11px 16px; font-family: var(--mono); font-size: 12px;
+  color: var(--text-3); text-align: center;
+  background: var(--surface-2); border-top: 1px solid var(--line);
+}
+
+.shots-duo {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px; align-items: start;
+}
+.shot-card { margin: 0; }
+.shot-card .window { margin-bottom: 14px; }
+.shot-card h3 { margin: 0 0 5px; font-size: 17.5px; font-weight: 650; letter-spacing: -.015em; }
+.shot-card p { margin: 0; color: var(--text-2); font-size: 14.5px; }
+
+/* ── 量化指标公式卡片 ─────────────────────────────────────── */
+.formula-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px; margin-top: 28px;
+}
+.formula-card {
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: rgba(7, 11, 18, .75); padding: 18px 20px;
+}
+.formula-card__k {
+  font-family: var(--mono); font-size: 11.5px; font-weight: 650;
+  color: var(--brand-hi); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px;
+}
+.formula-card__eq {
+  font-family: var(--mono); font-size: 13.5px; color: var(--text);
+  background: rgba(255, 255, 255, .03); border: 1px solid var(--line);
+  border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: nowrap;
+}
+.formula-card p { margin: 9px 0 0; font-size: 13.5px; color: var(--text-2); }
+
+/* ── 数据同步与 SQLite 本地架构流水线 ─────────────────────── */
+.pipeline {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px; margin-bottom: 34px;
+}
+.pipe-step {
+  position: relative;
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: var(--surface); padding: 20px;
+}
+.pipe-step__tag {
+  display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 650;
+  color: var(--brand-hi); background: var(--brand-dim);
+  padding: 2px 8px; border-radius: 6px; margin-bottom: 10px;
+}
+.pipe-step h3 { margin: 0 0 7px; font-size: 16px; font-weight: 650; }
+.pipe-step p { margin: 0; font-size: 13.8px; color: var(--text-2); line-height: 1.6; }
+.pipe-step code {
+  font-size: 12px; color: var(--brand-hi);
+  background: rgba(255, 255, 255, .05); padding: 1px 5px; border-radius: 4px;
+}
+
+.duo {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(26px, 4vw, 48px); align-items: start;
+}
+
+.factlist { list-style: none; margin: 0; padding: 0; }
+.factlist li {
+  display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: start;
+  padding: 13px 0; border-bottom: 1px solid var(--line);
+}
+.factlist li:last-child { border-bottom: 0; }
+.factlist svg {
+  width: 17px; height: 17px; margin-top: 4px;
+  fill: none; stroke: var(--brand-hi); stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.factlist b { display: block; font-size: 15px; font-weight: 630; margin-bottom: 2px; }
+.factlist span { color: var(--text-2); font-size: 14px; line-height: 1.6; }
+.factlist code {
+  font-size: 12.5px; background: rgba(255, 255, 255, .06);
+  padding: 1px 5px; border-radius: 5px; color: var(--text);
+}
+
+/* ── 代码卡片 ─────────────────────────────────────────────── */
+.codecard {
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: #060910; overflow: hidden;
+}
+.codecard__bar {
+  display: flex; align-items: center; gap: 10px; padding: 10px 15px;
+  border-bottom: 1px solid var(--line); background: var(--surface-2);
+  font-family: var(--mono); font-size: 11.5px; color: var(--text-3);
+}
+.codecard__bar .tag { margin-left: auto; color: var(--brand-hi); }
+.codecard pre {
+  margin: 0; padding: 16px; overflow-x: auto;
+  font-family: var(--mono); font-size: 12.8px; line-height: 1.75; color: #dbeafe;
+}
+.codecard pre .c { color: #64748b; }
+.codecard pre .p { color: var(--brand-hi); }
+.codecard pre .s { color: var(--up-hi); }
+.codecard pre .k { color: var(--amber); }
+
+.copybtn {
+  display: block; width: 100%; text-align: left;
+  font-family: inherit; font-size: 12.5px; font-weight: 620;
+  color: var(--text-2); background: rgba(255, 255, 255, .02);
+  border: 0; border-top: 1px solid var(--line);
+  padding: 10px 16px; cursor: pointer; transition: color .18s, background .18s;
+}
+.copybtn:hover { color: var(--brand-hi); background: rgba(56, 189, 248, .08); }
+.copybtn.is-ok { color: var(--up-hi); }
+
+/* ── 步骤列表与提示框 ─────────────────────────────────────── */
+.steps { counter-reset: s; list-style: none; margin: 0; padding: 0; display: grid; gap: 15px; }
+.steps li {
+  counter-increment: s; display: grid; grid-template-columns: 34px 1fr;
+  gap: 14px; align-items: start;
+}
+.steps li::before {
+  content: counter(s); font-family: var(--mono); font-size: 13px; font-weight: 700;
+  color: var(--brand-hi); background: var(--brand-dim);
+  border: 1px solid rgba(56, 189, 248, .32); border-radius: 9px;
+  width: 34px; height: 34px; display: grid; place-items: center;
+}
+.steps li > div > b { display: block; font-size: 15.5px; font-weight: 630; margin-bottom: 3px; }
+.steps p { margin: 0; color: var(--text-2); font-size: 14.5px; }
+.steps code {
+  font-size: 12.5px; background: rgba(255, 255, 255, .07);
+  padding: 1.5px 6px; border-radius: 5px;
+}
+
+.note {
+  display: grid; grid-template-columns: 20px 1fr; gap: 12px; align-items: start;
+  border: 1px solid var(--line-2); border-left: 3px solid var(--brand);
+  border-radius: var(--radius-sm); background: rgba(255, 255, 255, .025);
+  padding: 16px 18px; margin-top: 18px;
+}
+.note svg {
+  width: 18px; height: 18px; margin-top: 3px;
+  fill: none; stroke: var(--brand-hi); stroke-width: 1.8; stroke-linecap: round;
+}
+.note p { margin: 0; font-size: 14.5px; color: var(--text-2); }
+.note code {
+  font-size: 12.5px; color: var(--text);
+  background: rgba(0, 0, 0, .4); border: 1px solid var(--line);
+  padding: 2px 6px; border-radius: 5px;
+}
+
+.stack {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none;
+}
+.stack li {
+  font-family: var(--mono); font-size: 12.5px; color: var(--text-2);
+  border: 1px solid var(--line-2); border-radius: 7px; padding: 5px 11px;
+  background: rgba(255, 255, 255, .025);
+}
+
+/* ── FAQ ──────────────────────────────────────────────────── */
+.faq { border-top: 1px solid var(--line); }
+.faq details { border-bottom: 1px solid var(--line); }
+.faq summary {
+  list-style: none; cursor: pointer; padding: 19px 40px 19px 0; position: relative;
+  font-size: 16.5px; font-weight: 620; letter-spacing: -.012em; transition: color .18s;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary:hover { color: var(--brand-hi); }
+.faq summary::after {
+  content: "+"; position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  font-family: var(--mono); font-size: 19px; color: var(--text-3);
+  transition: color .2s, transform .2s;
+}
+.faq details[open] summary::after {
+  color: var(--brand-hi); transform: translateY(-50%) rotate(45deg);
+}
+.faq__body { padding: 0 0 20px; color: var(--text-2); font-size: 15px; max-width: 78ch; }
+.faq__body p { margin: 0 0 10px; }
+.faq__body p:last-child { margin-bottom: 0; }
+.faq__body code {
+  font-size: 12.8px; background: rgba(255, 255, 255, .07);
+  padding: 1.5px 6px; border-radius: 5px; color: var(--text);
+}
+.faq__body a { color: var(--brand-hi); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── 收尾 CTA ─────────────────────────────────────────────── */
+.closer {
+  text-align: center; padding: clamp(56px, 8vw, 92px) 0;
+  background:
+    radial-gradient(720px 320px at 50% 0%, rgba(14, 165, 233, .17), transparent 70%),
+    var(--bg);
+  border-top: 1px solid var(--line);
+}
+.closer h2 {
+  margin: 0; font-size: clamp(26px, 3.8vw, 38px);
+  letter-spacing: -.03em; font-weight: 720;
+}
+.closer p {
+  margin: 12px auto 28px; color: var(--text-2); max-width: 58ch; font-size: 16px;
+}
+.closer__btns { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+
+/* ── 页脚 & GoatCounter 访问量 ────────────────────────────── */
+.ftr { border-top: 1px solid var(--line); padding: 30px 0 40px; background: var(--bg-2); }
+.ftr__in {
+  display: flex; flex-wrap: wrap; gap: 16px 26px;
+  align-items: center; font-size: 13.5px; color: var(--text-3);
+}
+.ftr__links { display: flex; flex-wrap: wrap; gap: 18px; margin-left: auto; }
+.ftr a { color: var(--text-3); text-decoration: none; transition: color .18s; }
+.ftr a:hover { color: var(--brand-hi); }
+
+.views {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); font-family: var(--mono); font-size: 11.5px; color: var(--text-3);
+}
+.views[hidden] { display: none; }
+.views b { color: var(--text-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+.views svg {
+  width: 13px; height: 13px; fill: none; stroke: currentColor;
+  stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ── 灯箱 ─────────────────────────────────────────────────── */
+.lb {
+  position: fixed; inset: 0; z-index: 90; display: none;
+  background: rgba(5, 7, 14, .93); backdrop-filter: blur(6px);
+  padding: 24px; place-items: center; cursor: zoom-out;
+}
+.lb.is-open { display: grid; }
+.lb img {
+  max-width: min(1440px, 96vw); max-height: 90vh; width: auto; height: auto;
+  border-radius: var(--radius); border: 1px solid var(--line-2);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .85);
+}
+.lb__close {
+  position: absolute; top: 18px; right: 18px; width: 42px; height: 42px;
+  border-radius: 10px; border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, .06); color: var(--text);
+  font-size: 21px; cursor: pointer; line-height: 1;
+}
+.lb__close:hover { border-color: var(--brand-hi); }
+
+/* ── 滚动显现动画 ─────────────────────────────────────────── */
+.rise {
+  opacity: 0; transform: translateY(16px);
+  transition: opacity .55s var(--ease), transform .55s var(--ease);
+}
+.rise.in { opacity: 1; transform: none; }
+
+/* ── 响应式断点 ───────────────────────────────────────────── */
+@media (max-width: 1040px) {
+  .hero__top, .duo, .wb-pane.is-active, .shots-duo, .mkt-panel.is-active, .formula-grid { grid-template-columns: 1fr; }
+  .kpi-strip, .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wb-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wb-tab:nth-child(2) { border-right: 0; }
+  .wb-tab:nth-child(1), .wb-tab:nth-child(2) { border-bottom: 1px solid var(--line); }
+}
+@media (max-width: 920px) {
+  .nav { display: none; }
+  .hdr__in { min-height: 58px; }
+  .brand__text span { display: none; }
+}
+@media (max-width: 620px) {
+  body { font-size: 15.5px; }
+  .wrap { padding-inline: 16px; }
+  .hero__cta .btn, .closer__btns .btn { flex: 1 1 100%; }
+  .kpi-strip, .pipeline, .wb-tabs { grid-template-columns: 1fr; }
+  .wb-tab { border-right: 0; border-bottom: 1px solid var(--line); }
+  .wb-tab:last-child { border-bottom: 0; }
+  .ftr__links { margin-left: 0; width: 100%; }
+  .hdr__actions .btn--primary, .colormode { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  .rise { opacity: 1; transform: none; }
+}
+</style>
+<noscript><style>.rise { opacity: 1; transform: none; }</style></noscript>
+
+<!-- GoatCounter 访问统计：async 加载，不阻塞首屏，也不影响样式 -->
+<script data-goatcounter="https://lpeixin.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+
+<body>
+<a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to main content</a>
+
+<!-- ══════════════ 顶部导航 ══════════════ -->
+<header class="hdr" id="hdr">
+  <div class="wrap hdr__in">
+    <a class="brand" href="#top" aria-label="MarketPulse">
+      <img class="brand__icon" src="assets/img/icon.svg" alt="" width="34" height="34">
+      <span class="brand__text">
+        <b>MarketPulse</b>
+        <span data-i18n="brand.sub">Multi-Market Visual Terminal</span>
+      </span>
+    </a>
+
+    <nav class="nav" aria-label="Page navigation" data-i18n-aria="a11y.nav">
+      <a href="#markets" data-i18n="nav.markets">Markets</a>
+      <a href="#widgets" data-i18n="nav.widgets">4 Widgets</a>
+      <a href="#features" data-i18n="nav.features">Features</a>
+      <a href="#interface" data-i18n="nav.interface">Screenshots</a>
+      <a href="#architecture" data-i18n="nav.arch">Architecture</a>
+      <a href="#start" data-i18n="nav.start">Quick Start</a>
+      <a href="#faq" data-i18n="nav.faq">FAQ</a>
+    </nav>
+
+    <div class="hdr__actions">
+      <button class="colormode" id="colorToggle" type="button" title="Toggle US / CN market color convention">
+        <span class="colormode__dots" aria-hidden="true"><i></i><i></i></span>
+        <span id="colorLabel" data-i18n="hdr.colorUs">US Color</span>
+      </button>
+      <button class="langswitch" id="langToggle" type="button" aria-label="切换语言 / Switch language">
+        <span class="langswitch__opt" id="langOptZh">中文</span>
+        <span class="langswitch__opt" id="langOptEn">EN</span>
+      </button>
+      <a class="iconbtn" href="https://github.com/lpeixin/market-pulse" target="_blank" rel="noopener" aria-label="GitHub">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.93.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.5 9.5 0 0 1 5 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2.2Z"/></svg>
+      </a>
+      <a class="btn btn--primary btn--sm" href="https://github.com/lpeixin/market-pulse" target="_blank" rel="noopener">
+        <span data-i18n="hdr.cta">GitHub Repo</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<span id="top"></span>
+
+<!-- ══════════════ Hero ══════════════ -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero__top">
+      <div>
+        <p class="eyebrow"><i aria-hidden="true"></i><span data-i18n="hero.eyebrow">Multi-Market · Quantitative Visual Terminal</span></p>
+        <h1><em>MarketPulse</em><span class="ver">v1.2.0</span></h1>
+        <p class="hero__tag" data-i18n="hero.tag">US Equities, China A-Shares, Hong Kong Stocks &amp; 24/7 Crypto — unified in one local desktop financial terminal.</p>
+        <p class="hero__lead" data-i18n-html="hero.lead">
+          Powered by <code>yfinance</code>, <code>pandas</code>, SQLite, FastAPI, Apache ECharts 5, and PyWebView, MarketPulse automatically detects active trading sessions across four global markets, caches snapshots locally in under 2ms, and renders four institutional-grade analytical widgets without paid API keys.
+        </p>
+
+        <ul class="pills">
+          <li class="pill"><i aria-hidden="true"></i><span data-i18n="hero.p1">4 Markets · 14 Universes</span></li>
+          <li class="pill"><i aria-hidden="true"></i><span data-i18n="hero.p2">&lt;2ms SQLite Cache</span></li>
+          <li class="pill"><i aria-hidden="true"></i><span data-i18n="hero.p3">EN &amp; 中文 · US / CN Colors</span></li>
+          <li class="pill"><i aria-hidden="true"></i><span data-i18n="hero.p4">Zero External CDN</span></li>
+          <li class="pill"><i aria-hidden="true"></i><span data-i18n="hero.p5">MIT Licensed</span></li>
+        </ul>
+
+        <div class="hero__cta">
+          <a class="btn btn--primary" href="#start">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <span data-i18n="hero.cta1">Quick Start</span>
+          </a>
+          <a class="btn btn--ghost" href="https://github.com/lpeixin/market-pulse" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.93.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.5 9.5 0 0 1 5 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2.2Z"/></svg>
+            <span data-i18n="hero.cta2">View on GitHub</span>
+          </a>
+        </div>
+
+        <p class="hero__meta">
+          <span data-i18n="hero.m1">macOS · Windows · Linux</span>
+          <span data-i18n="hero.m2">Python 3.9+ · FastAPI · PyWebView</span>
+          <span data-i18n="hero.m3">Bundled Apache ECharts 5.5 + SQLite 3</span>
+        </p>
+      </div>
+
+      <figure class="shot-wrap rise">
+        <div class="shot-glow" aria-hidden="true"></div>
+        <div class="window">
+          <div class="window__bar" aria-hidden="true">
+            <i></i><i></i><i></i><em data-i18n="hero.win">MarketPulse · US Equity Engine (S&amp;P 500 Core)</em>
+          </div>
+          <img src="assets/img/screenshot_en_main.png"
+               data-lang-src-en="assets/img/screenshot_en_main.png"
+               data-lang-src-zh="assets/img/screenshot_zh_main.png"
+               data-alt-en="MarketPulse English main terminal showing US market treemap, top gainers and losers, volume anomaly radar, and intraday 52W table"
+               data-alt-zh="MarketPulse 中文主终端界面，展示大盘市值热力图、多空涨跌幅龙虎榜、量价异动雷达与日内 52 周水位表"
+               width="1540" height="1180"
+               alt="MarketPulse main quantitative visualization terminal">
+          <button class="zoombtn" type="button"
+                  data-zoom="assets/img/screenshot_en_main.png"
+                  data-lang-src-en="assets/img/screenshot_en_main.png"
+                  data-lang-src-zh="assets/img/screenshot_zh_main.png"
+                  aria-label="Zoom screenshot" data-i18n-aria="a11y.zoom"></button>
+          <span class="shot__hint" data-i18n="hero.zoom">Click to zoom</span>
+        </div>
+      </figure>
+    </div>
+
+    <!-- 4 个核心数字指标条 -->
+    <div class="kpi-strip rise">
+      <div class="kpi-card">
+        <div class="kpi-card__top"><span data-i18n="kpi1.k">Global Coverage</span><span class="kpi-card__dot" style="background:var(--brand-hi)"></span></div>
+        <div class="kpi-card__val" data-i18n="kpi1.v">4 Markets</div>
+        <div class="kpi-card__sub" data-i18n="kpi1.s">US · China A-Shares · HK Stocks · 24/7 Crypto</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-card__top"><span data-i18n="kpi2.k">Built-in Pools</span><span class="kpi-card__dot" style="background:var(--up)"></span></div>
+        <div class="kpi-card__val" data-i18n="kpi2.v">14 Universes</div>
+        <div class="kpi-card__sub" data-i18n="kpi2.s">Preset blue-chip, tech &amp; Web3 pools + custom watchlists</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-card__top"><span data-i18n="kpi3.k">Plugin Architecture</span><span class="kpi-card__dot" style="background:var(--amber)"></span></div>
+        <div class="kpi-card__val" data-i18n="kpi3.v">5 Analyzers</div>
+        <div class="kpi-card__sub" data-i18n="kpi3.s">Overview Summary + 4 interactive ECharts 5 widgets</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-card__top"><span data-i18n="kpi4.k">Same-Day Cache</span><span class="kpi-card__dot" style="background:var(--purple)"></span></div>
+        <div class="kpi-card__val" data-i18n="kpi4.v">&lt; 2 ms Hit</div>
+        <div class="kpi-card__sub" data-i18n="kpi4.s">Local SQLite persistence eliminates Yahoo rate limits</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 四大市场与 14 个股票池 ══════════════ -->
+<section class="sec" id="markets">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="mkt.kicker">Multi-Market Engine</p>
+      <h2 data-i18n="mkt.title">Four global markets, 14 curated universes, one unified terminal</h2>
+      <p data-i18n="mkt.lede">Switch markets from the top bar and MarketPulse automatically switches timezone session logic, benchmark index ribbons, native currency symbols ($, ¥, HK$), and decimal precision.</p>
+    </div>
+
+    <div class="markets-bar rise" role="tablist" aria-label="Supported markets">
+      <button class="mkt-btn is-active" type="button" role="tab" aria-selected="true" data-mkt-tab="US">
+        <span data-i18n="mkt.t.us">US Market</span><span class="mkt-badge">$ USD · ET</span>
+      </button>
+      <button class="mkt-btn" type="button" role="tab" aria-selected="false" data-mkt-tab="CN">
+        <span data-i18n="mkt.t.cn">CN A-Shares</span><span class="mkt-badge">¥ CNY · CST</span>
+      </button>
+      <button class="mkt-btn" type="button" role="tab" aria-selected="false" data-mkt-tab="HK">
+        <span data-i18n="mkt.t.hk">HK Stocks</span><span class="mkt-badge">HK$ HKD · HKT</span>
+      </button>
+      <button class="mkt-btn" type="button" role="tab" aria-selected="false" data-mkt-tab="CRYPTO">
+        <span data-i18n="mkt.t.crypto">₿ Crypto</span><span class="mkt-badge">24/7 UTC</span>
+      </button>
+    </div>
+
+    <!-- US -->
+    <div class="mkt-panel is-active rise" data-mkt-pane="US" role="tabpanel">
+      <div>
+        <div class="mkt-panel__meta">
+          <span class="mkt-tag">America/New_York (ET)</span>
+          <span class="mkt-tag">Probe: ^GSPC</span>
+          <span class="mkt-tag">Currency: $ USD</span>
+        </div>
+        <h3 data-i18n="mkt.us.h">US Equities &amp; GICS 11-Sector Leaders</h3>
+        <p data-i18n="mkt.us.p">Automatically distinguishes Pre-Market, Live Intraday, After-Hours, Weekends, and US market holidays — rolling back cleanly to the most recent completed trading close.</p>
+        <div class="mkt-indices">
+          <div class="mkt-idx-row"><code>^GSPC · SPX</code><span data-i18n="idx.spx">S&amp;P 500</span></div>
+          <div class="mkt-idx-row"><code>^IXIC · IXIC</code><span data-i18n="idx.ixic">NASDAQ Composite</span></div>
+          <div class="mkt-idx-row"><code>^DJI · DJI</code><span data-i18n="idx.dji">Dow Jones Industrial Average</span></div>
+          <div class="mkt-idx-row"><code>^RUT · RUT</code><span data-i18n="idx.rut">Russell 2000</span></div>
+          <div class="mkt-idx-row"><code>^VIX · VIX</code><span data-i18n="idx.vix">CBOE Volatility Index</span></div>
+        </div>
+      </div>
+      <div class="mkt-univs">
+        <div class="mkt-univ">
+          <div class="mkt-univ__top"><b data-i18n="u.sp500.t">S&amp;P 500 Core Leaders (All 11 Sectors)</b><span class="mkt-univ__cnt" data-i18n="u.sp500.c">50 tickers</span></div>
+          <span data-i18n="u.sp500.d">Flagship cross-sector benchmark spanning AAPL, MSFT, NVDA, AMZN, JPM, LLY, XOM, and more.</span>
+        </div>
+        <div class="mkt-univ">
+          <div class="mkt-univ__top"><b data-i18n="u.ndx.t">NASDAQ-100 Core Tech &amp; Growth</b><span class="mkt-univ__cnt" data-i18n="u.ndx.c">22 tickers</span></div>
+          <span data-i18n="u.ndx.d">High-beta semiconductors, cloud software, and consumer internet leaders.</span>
+        </div>
+        <div class="mkt-univ">
+          <div class="mkt-univ__top"><b data-i18n="u.mega.t">Mega-Cap Tech (Mag-7 &amp; AI Infrastructure)</b><span class="mkt-univ__cnt" data-i18n="u.mega.c">16 tickers</span></div>
+          <span data-i18n="u.mega.d">Focused cockpit for Mag-7 plus TSM, AVGO, ARM, MU, PLTR, and AI data-center plays.</span>
+        </div>
+        <div class="mkt-univ">
+          <div class="mkt-univ__top"><b data-i18n="u.usw.t">Custom Watchlist (US Alpha Pool)</b><span class="mkt-univ__cnt" data-i18n="u.usw.c">15+ editable</span></div>
+          <span data-i18n="u.usw.d">Editable in-app via the Watchlist modal and persisted directly to SQLite app_meta.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CN -->
+    <div class="mkt-panel" data-mkt-pane="CN" role="tabpanel">
+      <div>
+        <div class="mkt-panel__meta">
+          <span class="mkt-tag">Asia/Shanghai (CST)</span>
+          <span class="mkt-tag">Probe: 000001.SS</span>
+          <span class="mkt-tag">Currency: ¥ CNY</span>
+        </div>
+        <h3 data-i18n="mkt.cn.h">China A-Shares (SSE / SZSE / STAR / ChiNext)</h3>
+        <p data-i18n="mkt.cn.p">Session detector recognizes Shanghai/Shenzhen morning &amp; afternoon sessions including the 11:30–13:00 Midday Break, and accepts both <code>.SS</code>/<code>.SZ</code> suffixes and plain 6-digit codes.</p>
+        <div class="mkt-indices">
+          <div class="mkt-idx-row"><code>000001.SS · SSE</code><span data-i18n="idx.sse">SSE Composite</span></div>
+          <div class="mkt-idx-row"><code>399001.SZ · SZSE</code><span data-i18n="idx.szse">SZSE Component</span></div>
+          <div class="mkt-idx-row"><code>510300.SS · CSI300</code><span data-i18n="idx.csi">CSI 300 ETF</span></div>
+          <div class="mkt-idx-row"><code>159915.SZ · CHINEXT</code><span data-i18n="idx.cyb">ChiNext ETF</span></div>
+          <div class="mkt-idx-row"><code>588000.SS · STAR50</code><span data-i18n="idx.kcb">STAR 50 ETF</span></div>
+        </div>
+      </div>
+      <div class="mkt-univs">
+        <div class="mkt-univ">
+          <div class="mkt-univ__top"><b data-i18n="u.csi300.t">CSI 300 Core Leaders (All 11 Sectors)</b><span class="mkt-univ__cnt" data-i18n="u.csi300.c">44 tickers</span></div>
+          <span data-i18n="u.csi300.d">Blue-chip leaders across Financials, Energy, Industrials, Tech, and Consumer Staples (e.g., 600519.SS, 300750.SZ).</span>
+        </div>
+        <div class="mkt-univ">
+          <div class="mkt-univ__top"><b data-i18n="u.cntech.t">A-Share Hard Tech &amp; New Energy Leaders</b><span class="mkt-univ__cnt" data-i18n="u.cntech.c">18 tickers</span></div>
+          <span data-i18n="u.cntech.d">Semiconductors, optical modules, industrial automation, EV batteries, and STAR/ChiNext growth names.</span>
+        </div>
+        <div class="mkt-univ">
+          <div class="mkt-univ__top"><b data-i18n="u.cnw.t">Custom Watchlist (A-Share Pool)</b><span class="mkt-univ__cnt" data-i18n="u.cnw.c">14+ editable</span></div>
+          <span data-i18n="u.cnw.d">Enter 6-digit codes (like <code>600519</code> or <code>000001</code>) and MarketPulse auto-normalizes exchange suffixes.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- HK -->
+    <div class="mkt-panel" data-mkt-pane="HK" role="tabpanel">
+      <div>
+        <div class="mkt-panel__meta">
+          <span class="mkt-tag">Asia/Hong_Kong (HKT)</span>
+          <span class="mkt-tag">Probe: ^HSI</span>
+          <span class="mkt-tag">Currency: HK$ HKD</span>
+        </div>
+        <h3 data-i18n="mkt.hk.h">Hong Kong Blue-Chips &amp; Hang Seng TECH</h3>
+        <p data-i18n="mkt.hk.p">Tracks HKEX continuous trading windows and midday breaks with localized Chinese/English company names and automatic 4-digit <code>.HK</code> normalization.</p>
+        <div class="mkt-indices">
+          <div class="mkt-idx-row"><code>^HSI · HSI</code><span data-i18n="idx.hsi">Hang Seng Index</span></div>
+          <div class="mkt-idx-row"><code>^HSCE · HSCEI</code><span data-i18n="idx.hsce">HS China Enterprises</span></div>
+          <div class="mkt-idx-row"><code>3033.HK · HSTECH</code><span data-i18n="idx.hstech">Hang Seng TECH ETF</span></div>
+          <div class="mkt-idx-row"><code>^HSCC · HSCCI</code><span data-i18n="idx.hscc">HS Red Chip Index</span></div>
+          <div class="mkt-idx-row"><code>2800.HK · 2800.HK</code><span data-i18n="idx.trf">Tracker Fund of HK</span></div>
+        </div>
+      </div>
+      <div class="mkt-univs">
+        <div class="mkt-univ">
+          <div class="mkt-univ__top"><b data-i18n="u.hsi.t">Hang Seng Core Blue-Chips (All 11 Sectors)</b><span class="mkt-univ__cnt" data-i18n="u.hsi.c">34 tickers</span></div>
+          <span data-i18n="u.hsi.d">Cross-sector HKEX bellwethers covering 0700.HK, 9988.HK, 0005.HK, 1299.HK, and 0941.HK.</span>
+        </div>
+        <div class="mkt-univ">
+          <div class="mkt-univ__top"><b data-i18n="u.hktech.t">Hang Seng TECH &amp; Internet Leaders</b><span class="mkt-univ__cnt" data-i18n="u.hktech.c">16 tickers</span></div>
+          <span data-i18n="u.hktech.d">Chinese internet platforms, smart EV makers, semiconductors, and consumer electronics.</span>
+        </div>
+        <div class="mkt-univ">
+          <div class="mkt-univ__top"><b data-i18n="u.hkw.t">Custom Watchlist (HK Alpha Pool)</b><span class="mkt-univ__cnt" data-i18n="u.hkw.c">14+ editable</span></div>
+          <span data-i18n="u.hkw.d">Supports shorthand 4-digit codes like <code>0700</code> or <code>9988</code> directly in the Watchlist editor.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CRYPTO -->
+    <div class="mkt-panel" data-mkt-pane="CRYPTO" role="tabpanel">
+      <div>
+        <div class="mkt-panel__meta">
+          <span class="mkt-tag mkt-tag--live" data-i18n="mkt.crypto.live">24/7 Continuous Trading (UTC)</span>
+          <span class="mkt-tag">Probe: BTC-USD</span>
+          <span class="mkt-tag">6–8 Decimal Precision</span>
+        </div>
+        <h3 data-i18n="mkt.cr.h">Crypto Tokens, Web3 Sectors &amp; Spot ETFs / Miners</h3>
+        <p data-i18n="mkt.cr.p">Dedicated 24/7 UTC engine with native Web3 sector taxonomy and smart SQLite fallback so continuous tokens and weekday-only crypto equities/ETFs coexist in one watchlist.</p>
+        <div class="mkt-indices">
+          <div class="mkt-idx-row"><code>BTC-USD · BTC</code><span data-i18n="idx.btc">Bitcoin (BTC)</span></div>
+          <div class="mkt-idx-row"><code>ETH-USD · ETH</code><span data-i18n="idx.eth">Ethereum (ETH)</span></div>
+          <div class="mkt-idx-row"><code>SOL-USD · SOL</code><span data-i18n="idx.sol">Solana (SOL)</span></div>
+          <div class="mkt-idx-row"><code>BNB-USD · BNB</code><span data-i18n="idx.bnb">BNB Chain (BNB)</span></div>
+          <div class="mkt-idx-row"><code>XRP-USD · XRP</code><span data-i18n="idx.xrp">XRP Ledger (XRP)</span></div>
+        </div>
+      </div>
+      <div class="mkt-univs">
+        <div class="mkt-univ">
+          <div class="mkt-univ__top"><b data-i18n="u.crtop.t">Crypto Top 35 Core Leaders (All Web3 Sectors)</b><span class="mkt-univ__cnt" data-i18n="u.crtop.c">35 tokens</span></div>
+          <span data-i18n="u.crtop.d">Covers Layer 1 / Smart Contracts, Payment &amp; Store of Value, DeFi &amp; DEX, Oracle &amp; Infra, Layer 2, and Meme.</span>
+        </div>
+        <div class="mkt-univ">
+          <div class="mkt-univ__top"><b data-i18n="u.crdefi.t">Smart Contracts, DeFi &amp; Web3 Infra Leaders</b><span class="mkt-univ__cnt" data-i18n="u.crdefi.c">22 tokens</span></div>
+          <span data-i18n="u.crdefi.d">Tracks ETH, SOL, SUI, UNI, AAVE, LINK, ARB, OP, and core decentralized protocol assets.</span>
+        </div>
+        <div class="mkt-univ">
+          <div class="mkt-univ__top"><b data-i18n="u.cretf.t">Crypto Equities, BTC Miners &amp; Spot ETFs</b><span class="mkt-univ__cnt" data-i18n="u.cretf.c">15 tickers</span></div>
+          <span data-i18n="u.cretf.d">Bridges IBIT, FBTC, ETHA, MSTR, COIN, MARA, RIOT, and CLSK in a single institutional view.</span>
+        </div>
+        <div class="mkt-univ">
+          <div class="mkt-univ__top"><b data-i18n="u.crw.t">Custom Watchlist (Crypto Alpha Pool)</b><span class="mkt-univ__cnt" data-i18n="u.crw.c">15+ editable</span></div>
+          <span data-i18n="u.crw.d">Enter shorthand symbols like <code>BTC</code>, <code>ETH</code>, <code>SOL</code>, <code>SUI</code>, or stock tickers like <code>IBIT</code>.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 四大核心可视化组件交互工作台 ══════════════ -->
+<section class="sec sec--alt" id="widgets">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="wb.kicker">4 Core Visual Widgets</p>
+      <h2 data-i18n="wb.title">Four institutional lenses, powered by modular Python analyzers</h2>
+      <p data-i18n="wb.lede">Each dashboard widget corresponds to an independent plugin under <code>analyzers/</code> and renders locally via Apache ECharts 5. Click the tabs below to inspect every analytical dimension.</p>
+    </div>
+
+    <div class="workbench rise">
+      <div class="wb-tabs" role="tablist" aria-label="Dashboard widgets">
+        <button class="wb-tab is-active" type="button" role="tab" aria-selected="true" data-wb-tab="treemap">
+          <span class="wb-tab__num">01 · TREEMAP</span>
+          <span class="wb-tab__title" data-i18n="wb.t1">Market Cap Treemap</span>
+          <span class="wb-tab__sub" data-i18n="wb.t1s">Sector hierarchy · Area = Cap · Color = Return</span>
+        </button>
+        <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb-tab="butterfly">
+          <span class="wb-tab__num">02 · EXTREMES</span>
+          <span class="wb-tab__title" data-i18n="wb.t2">Top Gainers &amp; Losers</span>
+          <span class="wb-tab__sub" data-i18n="wb.t2s">Bidirectional Butterfly vs Ranked Extremes</span>
+        </button>
+        <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb-tab="radar">
+          <span class="wb-tab__num">03 · RVOL RADAR</span>
+          <span class="wb-tab__title" data-i18n="wb.t3">Volume Anomaly Radar</span>
+          <span class="wb-tab__sub" data-i18n="wb.t3s">RVOL ≥ 1.5x threshold · Breakout &amp; Selloff</span>
+        </button>
+        <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb-tab="table">
+          <span class="wb-tab__num">04 · WATER-LEVEL</span>
+          <span class="wb-tab__title" data-i18n="wb.t4">Intraday &amp; 52W Table</span>
+          <span class="wb-tab__sub" data-i18n="wb.t4s">Low-Close-High bar · 52W Drawdown regime</span>
+        </button>
+      </div>
+
+      <!-- Pane 1: Treemap -->
+      <div class="wb-pane is-active" data-wb-pane="treemap" role="tabpanel">
+        <div>
+          <h3 data-i18n="wb.p1.h">Two-level Market Cap Treemap with drill-down modal</h3>
+          <p data-i18n="wb.p1.p"><code>MarketCapTreemapAnalyzer</code> groups every constituent under its GICS or Web3 sector so you can read capital concentration and daily breadth in one glance.</p>
+          <ul class="wb-points">
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p1.b1"><b>Strict market-cap proportionality:</b> Rectangle area maps directly to Market Cap while color intensity smoothly interpolates Daily Return across <code>[-5%, +5%]</code>.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p1.b2"><b>Sector isolation &amp; zoom:</b> Filter down to any single GICS or Web3 sector from the dropdown or reset view with one click.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p1.b3"><b>20-day price trend modal:</b> Click any block to open a detail modal showing the 20-session close line chart, RVOL, turnover, and 52-week drawdown.</span>
+            </li>
+          </ul>
+        </div>
+        <div class="mock-card" aria-hidden="true">
+          <div class="mock-card__hdr">
+            <strong data-i18n="mock.tm.title">Market Cap Treemap · US Core</strong>
+            <span class="mock-badge mock-badge--brand">[-5% ↔ +5%]</span>
+          </div>
+          <div class="mock-treemap">
+            <div class="mock-tm-col">
+              <div class="tm-cell tm-up" style="flex:1.4">
+                <b>AAPL</b>
+                <span>+2.14%</span>
+                <em>$5.03T · Info Tech</em>
+              </div>
+              <div class="mock-tm-row" style="flex:1">
+                <div class="tm-cell tm-dn"><b>NVDA</b><span>-4.22%</span><em>$4.94T</em></div>
+                <div class="tm-cell tm-up"><b>MSFT</b><span>+1.55%</span><em>$3.60T</em></div>
+              </div>
+            </div>
+            <div class="mock-tm-col">
+              <div class="tm-cell tm-up" style="flex:1"><b>AMZN</b><span>+1.84%</span><em>$2.67T</em></div>
+              <div class="tm-cell tm-dn" style="flex:.9"><b>TSLA</b><span>-3.48%</span><em>$1.37T</em></div>
+              <div class="tm-cell tm-up" style="flex:.75"><b>LLY</b><span>+1.12%</span><em>Health Care</em></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pane 2: Butterfly -->
+      <div class="wb-pane" data-wb-pane="butterfly" role="tabpanel">
+        <div>
+          <h3 data-i18n="wb.p2.h">Top 10 Gainers vs. Top 10 Losers Butterfly Chart</h3>
+          <p data-i18n="wb.p2.p"><code>TopGainersLosersAnalyzer</code> contrasts the strongest leaders and sharpest laggards on a symmetric center axis, with one-click switching between Butterfly View and Ranked Extremes.</p>
+          <ul class="wb-points">
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p2.b1"><b>Top-Bottom Spread readout:</b> Instantly measures cross-sectional dispersion between the #1 gainer and #1 loser in the active universe.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p2.b2"><b>Rich hover diagnostics:</b> Hovering any bar reveals <b>Intraday Amplitude (%)</b>, <b>Daily Turnover</b>, and <b>RVOL</b> without leaving the chart.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p2.b3"><b>Instant US / CN color swap:</b> Flip Green-Up/Red-Down and Red-Up/Green-Down at any time from the header toggle.</span>
+            </li>
+          </ul>
+        </div>
+        <div class="mock-card" aria-hidden="true">
+          <div class="mock-card__hdr">
+            <strong data-i18n="mock.bf.title">Butterfly View · Top Extremes</strong>
+            <span class="mock-badge mock-badge--brand">Spread: 16.85%</span>
+          </div>
+          <div class="mock-butterfly">
+            <div class="bf-row">
+              <div class="bf-left"><span style="color:var(--down-hi)">NVDA -14.0%</span><div class="bf-bar-dn" style="width:74px"></div></div>
+              <div class="bf-axis"></div>
+              <div class="bf-right"><div class="bf-bar-up" style="width:42px"></div><span style="color:var(--up-hi)">UNH +2.84%</span></div>
+            </div>
+            <div class="bf-row">
+              <div class="bf-left"><span style="color:var(--down-hi)">AMD -13.3%</span><div class="bf-bar-dn" style="width:68px"></div></div>
+              <div class="bf-axis"></div>
+              <div class="bf-right"><div class="bf-bar-up" style="width:32px"></div><span style="color:var(--up-hi)">TMUS +1.89%</span></div>
+            </div>
+            <div class="bf-row">
+              <div class="bf-left"><span style="color:var(--down-hi)">AVGO -12.2%</span><div class="bf-bar-dn" style="width:60px"></div></div>
+              <div class="bf-axis"></div>
+              <div class="bf-right"><div class="bf-bar-up" style="width:28px"></div><span style="color:var(--up-hi)">AMT +1.69%</span></div>
+            </div>
+            <div class="bf-row">
+              <div class="bf-left"><span style="color:var(--down-hi)">ORCL -8.48%</span><div class="bf-bar-dn" style="width:44px"></div></div>
+              <div class="bf-axis"></div>
+              <div class="bf-right"><div class="bf-bar-up" style="width:24px"></div><span style="color:var(--up-hi)">WMT +1.52%</span></div>
+            </div>
+            <div class="bf-row">
+              <div class="bf-left"><span style="color:var(--down-hi)">TSLA -7.64%</span><div class="bf-bar-dn" style="width:38px"></div></div>
+              <div class="bf-axis"></div>
+              <div class="bf-right"><div class="bf-bar-up" style="width:20px"></div><span style="color:var(--up-hi)">JNJ +1.25%</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pane 3: RVOL Radar -->
+      <div class="wb-pane" data-wb-pane="radar" role="tabpanel">
+        <div>
+          <h3 data-i18n="wb.p3.h">Volume Anomaly vs. Return Radar (RVOL ≥ 1.5x)</h3>
+          <p data-i18n="wb.p3.p"><code>VolumeAnomalyScatterAnalyzer</code> plots Daily Return (%) on X against Relative Volume (<code>Volume / 20D Avg</code>) on Y, with bubble radius scaled by Market Cap.</p>
+          <ul class="wb-points">
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p3.b1"><b>1.5x anomaly threshold line:</b> Visually separates normal turnover noise from institutional volume expansion.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p3.b2"><b>Quadrant quick filters:</b> Isolate <b>Anomalies (≥1.5x)</b>, <b>Breakout Surge</b> (positive return + RVOL ≥ 1.5x), or <b>Heavy Selloff</b> (negative return + RVOL ≥ 1.5x).</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p3.b3"><b>Click-through inspection:</b> Every scatter bubble opens the same 20-day price action and multi-metric detail modal.</span>
+            </li>
+          </ul>
+        </div>
+        <div class="mock-card" aria-hidden="true">
+          <div class="mock-card__hdr">
+            <strong data-i18n="mock.rd.title">RVOL vs. Return Scatter</strong>
+            <span class="mock-badge mock-badge--up">Breakout · Selloff</span>
+          </div>
+          <div class="mock-radar">
+            <div class="mock-radar__axis"></div>
+            <div class="mock-radar__line"></div>
+            <span class="mock-radar__lbl">RVOL = 1.5x</span>
+            <div class="bubble bubble--dn" style="left:22%;top:26%;width:38px;height:38px">NVDA</div>
+            <div class="bubble bubble--dn" style="left:33%;top:36%;width:32px;height:32px">AVGO</div>
+            <div class="bubble bubble--up" style="left:78%;top:28%;width:36px;height:36px">WMT</div>
+            <div class="bubble bubble--up" style="left:66%;top:35%;width:30px;height:30px">UNH</div>
+            <div class="bubble bubble--flat" style="left:55%;top:58%;width:34px;height:34px">AAPL</div>
+            <div class="bubble bubble--dn" style="left:41%;top:64%;width:28px;height:28px">MSFT</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pane 4: Intraday & 52W Table -->
+      <div class="wb-pane" data-wb-pane="table" role="tabpanel">
+        <div>
+          <h3 data-i18n="wb.p4.h">Intraday Range &amp; 52-Week High Drawdown Water-Level Table</h3>
+          <p data-i18n="wb.p4.p"><code>Intraday52WTableAnalyzer</code> turns every constituent into a searchable, multi-column sortable grid with inline microstructure and drawdown bars.</p>
+          <ul class="wb-points">
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p4.b1"><b>Intraday Position Bar (Low — Close — High):</b> Shows where the close sits inside the day’s range (0% = closed at session low, 100% = closed at session high) alongside intraday amplitude %.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p4.b2"><b>Four 52W drawdown regimes:</b> Automatically classifies tickers into <code>Near 52W High</code>, <code>Healthy Zone</code>, <code>Correction</code>, and <code>Deep Drawdown</code> with instant regime filtering.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n-html="wb.p4.b3"><b>Bilingual ticker &amp; sector search:</b> Filter by ticker symbol, English company name, Chinese translation, or sector name in real time.</span>
+            </li>
+          </ul>
+        </div>
+        <div class="mock-card" aria-hidden="true">
+          <div class="mock-card__hdr">
+            <strong data-i18n="mock.tb.title">Water-Level Diagnostics</strong>
+            <span class="mock-badge mock-badge--brand">Sortable · Searchable</span>
+          </div>
+          <table class="mock-table">
+            <thead>
+              <tr>
+                <th>Ticker</th>
+                <th data-i18n="mock.th.chg">Change</th>
+                <th>RVOL</th>
+                <th data-i18n="mock.th.pos">Intraday Pos</th>
+                <th data-i18n="mock.th.dd">52W DD</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="mock-ticker">AAPL</span></td>
+                <td><span class="mock-badge mock-badge--up">+2.14%</span></td>
+                <td>1.42x</td>
+                <td><div class="pos-track"><div class="pos-fill" style="width:82%"></div><div class="pos-dot" style="left:80%"></div></div></td>
+                <td style="color:var(--up-hi)">-3.2%</td>
+              </tr>
+              <tr>
+                <td><span class="mock-ticker">MSFT</span></td>
+                <td><span class="mock-badge mock-badge--up">+1.55%</span></td>
+                <td>1.18x</td>
+                <td><div class="pos-track"><div class="pos-fill" style="width:68%"></div><div class="pos-dot" style="left:66%"></div></div></td>
+                <td style="color:var(--brand-hi)">-9.8%</td>
+              </tr>
+              <tr>
+                <td><span class="mock-ticker">NVDA</span></td>
+                <td><span class="mock-badge mock-badge--down">-4.22%</span></td>
+                <td style="color:var(--amber);font-weight:700">2.41x</td>
+                <td><div class="pos-track"><div class="pos-fill" style="width:16%"></div><div class="pos-dot" style="left:14%"></div></div></td>
+                <td style="color:var(--down-hi)">-24.6%</td>
+              </tr>
+              <tr>
+                <td><span class="mock-ticker">BTC</span></td>
+                <td><span class="mock-badge mock-badge--up">+0.97%</span></td>
+                <td style="color:var(--amber);font-weight:700">1.55x</td>
+                <td><div class="pos-track"><div class="pos-fill" style="width:31%"></div><div class="pos-dot" style="left:29%"></div></div></td>
+                <td style="color:var(--down-hi)">-39.3%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 核心量化公式 -->
+    <div class="formula-grid rise">
+      <div class="formula-card">
+        <div class="formula-card__k" data-i18n="fm1.k">Daily Return &amp; Relative Volume (RVOL)</div>
+        <div class="formula-card__eq">Return = (Close_t − Close_{t-1}) / Close_{t-1} × 100% &nbsp;|&nbsp; RVOL = Vol_t / Mean(Vol_{t-20..t-1})</div>
+        <p data-i18n="fm1.d">Measures single-session price change against a 20-day rolling volume baseline to flag institutional surges (RVOL ≥ 1.5x).</p>
+      </div>
+      <div class="formula-card">
+        <div class="formula-card__k" data-i18n="fm2.k">Intraday Position &amp; 52W High Drawdown</div>
+        <div class="formula-card__eq">Pos = (Close_t − Low_t) / (High_t − Low_t) × 100% &nbsp;|&nbsp; 52W DD = (Close_t − High_252d) / High_252d × 100%</div>
+        <p data-i18n="fm2.d">Captures closing conviction inside the session bar and distance below the trailing 52-week peak.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 核心特性网格 ══════════════ -->
+<section class="sec" id="features">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="feat.kicker">Core Capabilities</p>
+      <h2 data-i18n="feat.title">Built for high-density market scanning without cloud lock-in</h2>
+      <p data-i18n="feat.lede">Every layer of MarketPulse — from trading-session detection to local chart rendering — runs on your own machine with no subscription keys.</p>
+    </div>
+
+    <div class="grid">
+      <article class="feat rise">
+        <div class="feat__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+        <h3 data-i18n="f1.t">Smart Session &amp; Holiday Rollback</h3>
+        <p data-i18n-html="f1.d">Probes market benchmarks across <code>America/New_York</code>, <code>Asia/Shanghai</code>, <code>Asia/Hong_Kong</code>, and <code>UTC</code> to detect Live Intraday, Midday Break, Pre/After-Hours, Weekends, Holidays, or 24/7 Crypto sessions.</p>
+      </article>
+
+      <article class="feat rise">
+        <div class="feat__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6"/><path d="M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg></div>
+        <h3 data-i18n="f2.t">&lt;2ms SQLite Local Cache</h3>
+        <p data-i18n-html="f2.d">Snapshots are keyed by <code>(trading_date, ticker)</code> in <code>data/market_cache.db</code>. Reopening the app or switching universes on the same day serves data from SQLite in under 2ms, avoiding Yahoo rate limits.</p>
+      </article>
+
+      <article class="feat rise">
+        <div class="feat__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg></div>
+        <h3 data-i18n="f3.t">Bilingual UI &amp; Dual Color Themes</h3>
+        <p data-i18n-html="f3.d">One-click toggle between <b>English</b> and <b>简体中文</b> (covering sectors, company names, tooltips, and modals), plus instant switching between <b>US Color (Green Up)</b> and <b>CN Color (Red Up)</b>.</p>
+      </article>
+
+      <article class="feat rise">
+        <div class="feat__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20h8M12 18v2"/></svg></div>
+        <h3 data-i18n="f4.t">PyWebView Native + Browser Modes</h3>
+        <p data-i18n-html="f4.d">Launches as a native <code>1540×960</code> PyWebView desktop window by default, or switch to <code>--browser</code> / <code>--server-only</code> to serve the FastAPI dashboard over HTTP on port <code>8765</code>.</p>
+      </article>
+
+      <article class="feat rise">
+        <div class="feat__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg></div>
+        <h3 data-i18n="f5.t">Modular Analyzer Plugin Registry</h3>
+        <p data-i18n-html="f5.d">Subclass <code>BaseAnalyzer</code>, decorate with <code>@AnalyzerRegistry.register</code>, and import in <code>analyzers/__init__.py</code> — your analyzer’s payload automatically appears in <code>/api/dashboard</code>.</p>
+      </article>
+
+      <article class="feat rise">
+        <div class="feat__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+        <h3 data-i18n="f6.t">Zero External CDN Dependency</h3>
+        <p data-i18n-html="f6.d">Apache ECharts 5 is bundled locally at <code>ui/static/vendor/echarts.min.js</code>, ensuring the terminal initializes cleanly even in restricted or offline viewing sessions.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 官方横幅 & 实机双语/多市场截图 ══════════════ -->
+<section class="sec sec--alt" id="interface">
+  <div class="wrap">
+    <div class="band">
+      <figure class="band__fig rise">
+        <img src="assets/img/banner.svg"
+             width="1280" height="340" loading="lazy"
+             data-alt-en="MarketPulse official banner showcasing treemap, RVOL anomaly radar, intraday bar, and tech stack badges"
+             data-alt-zh="MarketPulse 官方横幅：展示市值热力图、RVOL 异动雷达、日内水位条与技术栈徽章"
+             alt="MarketPulse official banner">
+        <figcaption data-i18n="band.cap">Official MarketPulse SVG banner from the project repository</figcaption>
+      </figure>
+    </div>
+
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="ui.kicker">Interface Gallery</p>
+      <h2 data-i18n="ui.title">Real screenshots across US, China A-Shares &amp; 24/7 Crypto</h2>
+      <p data-i18n="ui.lede">All four screenshots below come straight from running MarketPulse sessions. Click any window to inspect it full-screen.</p>
+    </div>
+
+    <div class="shots-duo">
+      <figure class="shot-card rise">
+        <div class="window">
+          <div class="window__bar" aria-hidden="true"><i></i><i></i><i></i><em data-i18n="ui.s1.bar">English · US Market (S&amp;P 500 Core) · US Color</em></div>
+          <img src="assets/img/screenshot_en_main.png"
+               width="1540" height="1180" loading="lazy"
+               data-alt-en="MarketPulse English UI showing S&amp;P 500 Core Leaders with Green-Up US color theme"
+               data-alt-zh="MarketPulse 英文界面：标普 500 核心池与美股绿涨红跌配色"
+               alt="MarketPulse English US Market terminal">
+          <button class="zoombtn" type="button" data-zoom="assets/img/screenshot_en_main.png" aria-label="Zoom US market screenshot" data-i18n-aria="a11y.zoom"></button>
+          <span class="shot__hint" data-i18n="hero.zoom">Click to zoom</span>
+        </div>
+        <h3 data-i18n="ui.s1.t">US Equities · English Terminal</h3>
+        <p data-i18n="ui.s1.d">Shows the 5 US benchmark indices, market breadth bar, GICS 11-sector treemap, Top 10 gainers/losers butterfly chart, RVOL radar, and 52W drawdown table.</p>
+      </figure>
+
+      <figure class="shot-card rise">
+        <div class="window">
+          <div class="window__bar" aria-hidden="true"><i></i><i></i><i></i><em data-i18n="ui.s2.bar">简体中文 · 中国 A 股 (沪深 300 核心) · 中式配色</em></div>
+          <img src="assets/img/screenshot_zh_main.png"
+               width="1540" height="1180" loading="lazy"
+               data-alt-en="MarketPulse Simplified Chinese UI showing CSI 300 Core Leaders with Red-Up CN color theme"
+               data-alt-zh="MarketPulse 简体中文界面：沪深 300 核心权重与红涨绿跌中式配色"
+               alt="MarketPulse Chinese A-Shares terminal">
+          <button class="zoombtn" type="button" data-zoom="assets/img/screenshot_zh_main.png" aria-label="Zoom China A-Shares screenshot" data-i18n-aria="a11y.zoom"></button>
+          <span class="shot__hint" data-i18n="hero.zoom">Click to zoom</span>
+        </div>
+        <h3 data-i18n="ui.s2.t">China A-Shares · 简体中文 + 红涨绿跌</h3>
+        <p data-i18n="ui.s2.d">One-click switch to CN A-Shares with SSE/SZSE/CSI300/ChiNext/STAR50 index cards, CNY formatting (¥29.29T), Chinese sector/company names, and Red-Up/Green-Down styling.</p>
+      </figure>
+
+      <figure class="shot-card rise">
+        <div class="window">
+          <div class="window__bar" aria-hidden="true"><i></i><i></i><i></i><em data-i18n="ui.s3.bar">English · ₿ Crypto 24/7 UTC (Top 35 Leaders)</em></div>
+          <img src="assets/img/screenshot_en_detail.png"
+               width="1540" height="1180" loading="lazy"
+               data-alt-en="MarketPulse 24/7 Crypto terminal showing BTC, ETH, SOL, BNB, XRP benchmarks and Web3 sector treemap"
+               data-alt-zh="MarketPulse 7×24 加密货币终端：展示 BTC/ETH/SOL/BNB/XRP 基准与 Web3 板块热力图"
+               alt="MarketPulse 24/7 Crypto terminal">
+          <button class="zoombtn" type="button" data-zoom="assets/img/screenshot_en_detail.png" aria-label="Zoom Crypto terminal screenshot" data-i18n-aria="a11y.zoom"></button>
+          <span class="shot__hint" data-i18n="hero.zoom">Click to zoom</span>
+        </div>
+        <h3 data-i18n="ui.s3.t">24/7 Crypto &amp; Web3 Sector View</h3>
+        <p data-i18n="ui.s3.d">Live UTC continuous tracking across Layer 1, Payment, DeFi, Oracle/Infra, Layer 2, and Meme sectors with sub-dollar precision up to 6–8 decimals.</p>
+      </figure>
+
+      <figure class="shot-card rise">
+        <div class="window">
+          <div class="window__bar" aria-hidden="true"><i></i><i></i><i></i><em data-i18n="ui.s4.bar">简体中文 · BTC 20日走势与多维指标弹窗</em></div>
+          <img src="assets/img/screenshot_zh_detail.png"
+               width="1540" height="1180" loading="lazy"
+               data-alt-en="MarketPulse 20-day close price action modal for Bitcoin showing RVOL, turnover, and 52-week drawdown"
+               data-alt-zh="MarketPulse 比特币 20 日收盘价走势与 RVOL/成交额/52周回撤详情弹窗"
+               alt="MarketPulse 20-day detail modal">
+          <button class="zoombtn" type="button" data-zoom="assets/img/screenshot_zh_detail.png" aria-label="Zoom 20-day detail modal screenshot" data-i18n-aria="a11y.zoom"></button>
+          <span class="shot__hint" data-i18n="hero.zoom">Click to zoom</span>
+        </div>
+        <h3 data-i18n="ui.s4.t">20-Day Trend &amp; Metric Modal</h3>
+        <p data-i18n="ui.s4.d">Clicking any ticker in the Treemap, RVOL Radar, or Water-Level Table pops open its 20-day closing trajectory alongside market cap, turnover, RVOL, and 52W drawdown.</p>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 系统架构与 SQLite 引擎 ══════════════ -->
+<section class="sec" id="architecture">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="arch.kicker">System Architecture</p>
+      <h2 data-i18n="arch.title">Clean separation between ingestion, SQLite cache, analyzer plugins, and UI</h2>
+      <p data-i18n="arch.lede">MarketPulse decouples market data fetching from quantitative analysis and ECharts rendering so new analytical widgets can be added without touching data plumbing.</p>
+    </div>
+
+    <div class="pipeline rise">
+      <div class="pipe-step">
+        <span class="pipe-step__tag">01 · UNIVERSE</span>
+        <h3 data-i18n="pipe1.t">config/universe.json</h3>
+        <p data-i18n-html="pipe1.d">Defines the 4 markets, 20 benchmark indices, GICS &amp; Web3 sector taxonomy, bilingual stock dictionaries, and 14 preset ticker pools.</p>
+      </div>
+      <div class="pipe-step">
+        <span class="pipe-step__tag">02 · ENGINE</span>
+        <h3 data-i18n="pipe2.t">MarketDataFetcher</h3>
+        <p data-i18n-html="pipe2.d">Detects active trading day &amp; session state per market timezone, fetches concurrent OHLCV histories via <code>yfinance</code>, and computes metrics with <code>pandas</code>.</p>
+      </div>
+      <div class="pipe-step">
+        <span class="pipe-step__tag">03 · SQLITE</span>
+        <h3 data-i18n="pipe3.t">data/market_cache.db</h3>
+        <p data-i18n-html="pipe3.d">Persists <code>equity_snapshots</code>, <code>index_snapshots</code>, and <code>app_meta</code> (custom watchlists) with same-day <code>&lt;2ms</code> reads and mixed 24/7 + equity fallback.</p>
+      </div>
+      <div class="pipe-step">
+        <span class="pipe-step__tag">04 · PLUGINS &amp; UI</span>
+        <h3 data-i18n="pipe4.t">FastAPI + PyWebView</h3>
+        <p data-i18n-html="pipe4.d"><code>AnalyzerRegistry.run_all()</code> emits widget payloads over <code>/api/dashboard</code> to the local ECharts 5 frontend inside PyWebView or your browser.</p>
+      </div>
+    </div>
+
+    <div class="duo">
+      <ul class="factlist rise">
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <div>
+            <b data-i18n="a1.t">Three HTTP endpoints powering the dashboard</b>
+            <span data-i18n-html="a1.d"><code>GET /api/health</code> reports active markets and loaded plugins; <code>GET /api/universes</code> lists markets and pools; <code>GET /api/dashboard</code> runs all analyzers; <code>POST /api/watchlist</code> saves custom tickers.</span>
+          </div>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <div>
+            <b data-i18n="a2.t">Mixed 24/7 Crypto &amp; weekday equity watchlists</b>
+            <span data-i18n-html="a2.d"><code>get_latest_equities_by_ticker()</code> in <code>core/cache.py</code> lets weekend 24/7 crypto tokens and weekday-only stocks like <code>IBIT</code> or <code>MSTR</code> share one watchlist seamlessly.</span>
+          </div>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <div>
+            <b data-i18n="a3.t">Automatic fallback if PyWebView is unavailable</b>
+            <span data-i18n-html="a3.d"><code>app.py</code> starts Uvicorn in a background daemon thread, probes <code>/api/health</code>, opens a <code>1540×960</code> native window, and falls back gracefully to your system browser if GUI bindings are absent.</span>
+          </div>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <div>
+            <b data-i18n="a4.t">Built-in automated verification suite</b>
+            <span data-i18n-html="a4.d">Run <code>python tests/verify_data_engine.py</code> to validate live market fetching, SQLite cache hits, and all five registered analyzers end to end.</span>
+          </div>
+        </li>
+      </ul>
+
+      <div class="codecard rise">
+        <div class="codecard__bar">
+          <span data-i18n="arch.code.title">Extending MarketPulse with @AnalyzerRegistry.register</span>
+          <span class="tag">analyzers/base.py</span>
+        </div>
+<pre id="codePlugin"><span class="k">from</span> typing <span class="k">import</span> Any, Dict, List
+<span class="k">import</span> pandas <span class="k">as</span> pd
+<span class="k">from</span> analyzers.base <span class="k">import</span> AnalyzerRegistry, BaseAnalyzer
+
+<span class="p">@AnalyzerRegistry.register</span>
+<span class="k">class</span> <span class="s">VolatilityRegimeAnalyzer</span>(BaseAnalyzer):
+    plugin_id = <span class="s">"volatility_regime"</span>
+    plugin_name_en = <span class="s">"Intraday Volatility Regime"</span>
+    plugin_name_zh = <span class="s">"日内波动率状态分析"</span>
+    version = <span class="s">"1.0.0"</span>
+
+    <span class="k">def</span> <span class="p">analyze</span>(self, df: pd.DataFrame, records: List[Dict[str, Any]]) -&gt; Dict[str, Any]:
+        <span class="k">return</span> {
+            <span class="s">"mean_amplitude_pct"</span>: round(float(df[<span class="s">"intraday_range_pct"</span>].mean()), 2),
+            <span class="s">"max_amplitude_ticker"</span>: df.loc[df[<span class="s">"intraday_range_pct"</span>].idxmax(), <span class="s">"ticker"</span>],
+        }</pre>
+        <button class="copybtn" type="button" id="copyPlugin" data-i18n="code.plugin.copy">Copy plugin template</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 快速上手 ══════════════ -->
+<section class="sec sec--alt" id="start">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="start.kicker">Quick Start</p>
+      <h2 data-i18n="start.title">Clone, verify, and launch MarketPulse locally</h2>
+      <p data-i18n="start.lede">Requires Python 3.9+ with no external API keys or paid data feeds. Supports native desktop mode, browser mode, and headless server mode.</p>
+    </div>
+
+    <div class="duo">
+      <div class="rise">
+        <h3 style="margin:0 0 16px;font-size:19px" data-i18n="start.h3">Three steps to your local terminal</h3>
+        <ol class="steps">
+          <li>
+            <div>
+              <b data-i18n="st1.t">Create a virtual environment &amp; install dependencies</b>
+              <p data-i18n-html="st1.d">Clone the repository, activate a Python 3.9+ virtual environment, and install <code>fastapi</code>, <code>uvicorn</code>, <code>yfinance</code>, <code>pandas</code>, <code>numpy</code>, and <code>pywebview</code> via <code>requirements.txt</code>.</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <b data-i18n="st2.t">Verify the data engine &amp; SQLite cache</b>
+              <p data-i18n-html="st2.d">Run <code>python tests/verify_data_engine.py</code> to confirm Yahoo Finance connectivity, local cache creation in <code>data/market_cache.db</code>, and analyzer outputs.</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <b data-i18n="st3.t">Choose your preferred launch mode</b>
+              <p data-i18n-html="st3.d">Run <code>python app.py</code> for the native PyWebView window, <code>python app.py --browser</code> to open in your browser, or <code>python app.py --server-only --port 8765</code> for headless serving.</p>
+            </div>
+          </li>
+        </ol>
+
+        <div class="note">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8.2v.2M12 11.4v4.6"/></svg>
+          <div>
+            <p data-i18n-html="start.note"><b>macOS Desktop Support:</b> <code>requirements.txt</code> pins compatible <code>pyobjc-*</code> bindings (&lt;11.0) on Darwin so PyWebView launches cleanly out of the box on macOS.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="rise">
+        <div class="codecard" style="margin-bottom:16px">
+          <div class="codecard__bar">
+            <span data-i18n="code.setup.bar">Setup &amp; Verify</span>
+            <span class="tag">Python 3.9+ · venv</span>
+          </div>
+<pre id="cmdSetup"><span class="p">$</span> git clone https://github.com/lpeixin/market-pulse.git
+<span class="p">$</span> cd market-pulse
+<span class="p">$</span> python3 -m venv .venv &amp;&amp; source .venv/bin/activate
+<span class="p">$</span> pip install --upgrade pip &amp;&amp; pip install -r requirements.txt
+<span class="p">$</span> python tests/verify_data_engine.py</pre>
+          <button class="copybtn" type="button" id="copySetup" data-i18n="code.setup.copy">Copy setup commands</button>
+        </div>
+
+        <div class="codecard">
+          <div class="codecard__bar">
+            <span data-i18n="code.launch.bar">Launch Modes</span>
+            <span class="tag">PyWebView / Browser / API</span>
+          </div>
+<pre id="cmdLaunch"><span class="c"># Mode 1 (Default): Native PyWebView Desktop Window</span>
+<span class="p">$</span> python app.py
+
+<span class="c"># Mode 2: Local Server + Default Browser (http://127.0.0.1:8765)</span>
+<span class="p">$</span> python app.py --browser
+
+<span class="c"># Mode 3: Headless FastAPI Server Only</span>
+<span class="p">$</span> python app.py --server-only --port 8765</pre>
+          <button class="copybtn" type="button" id="copyLaunch" data-i18n="code.launch.copy">Copy launch commands</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="rise" style="margin-top:40px">
+      <p class="kicker" style="margin-bottom:12px;font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--brand-hi)" data-i18n="stack.kicker">Technology Stack</p>
+      <ul class="stack">
+        <li>Python 3.9+</li>
+        <li>FastAPI</li>
+        <li>Uvicorn</li>
+        <li>PyWebView</li>
+        <li>Apache ECharts 5.5</li>
+        <li>yfinance</li>
+        <li>pandas &amp; NumPy</li>
+        <li>SQLite 3</li>
+        <li>Pydantic v2</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ FAQ ══════════════ -->
+<section class="sec" id="faq">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="faq.kicker">FAQ</p>
+      <h2 data-i18n="faq.title">Frequently Asked Questions</h2>
+    </div>
+
+    <div class="faq rise">
+      <details>
+        <summary data-i18n="q1">Do I need any paid market data API keys to run MarketPulse?</summary>
+        <div class="faq__body">
+          <p data-i18n-html="a1">No. MarketPulse fetches market prices, volumes, and constituent metadata concurrently via <code>yfinance</code> without requiring any paid API keys or account logins. Same-day snapshots are persisted in SQLite (<code>data/market_cache.db</code>) so repeated switches load in under 2ms.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary data-i18n="q2">How does MarketPulse handle weekends, holidays, and midday breaks?</summary>
+        <div class="faq__body">
+          <p data-i18n-html="a2">Each market defines a benchmark probe ticker (<code>^GSPC</code>, <code>000001.SS</code>, <code>^HSI</code>, <code>BTC-USD</code>) and timezone in <code>config/universe.json</code>. Equity markets automatically detect Live Intraday, Midday Break (CN/HK), Pre-Market, After-Hours, Weekend, or Holiday states and roll back to the latest completed trading day, while Crypto runs continuously 24/7 in UTC.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary data-i18n="q3">Can I customize the tickers in my own watchlist?</summary>
+        <div class="faq__body">
+          <p data-i18n-html="a3">Yes. Every market includes a dedicated Custom Watchlist pool editable from the top-bar Watchlist modal. You can type shorthand codes like <code>600519</code> (A-Shares), <code>0700</code> (HK), or <code>BTC</code> / <code>SOL</code> (Crypto), and changes persist locally via <code>POST /api/watchlist</code> into SQLite <code>app_meta</code>.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary data-i18n="q4">Does MarketPulse work in restricted or offline environments?</summary>
+        <div class="faq__body">
+          <p data-i18n-html="a4">Apache ECharts 5 is bundled locally under <code>ui/static/vendor/echarts.min.js</code> with zero external CDN requests, and previously fetched trading-day snapshots remain readable straight from <code>data/market_cache.db</code>. Live updates or clicking <b>Force Refresh</b> simply require network access to Yahoo Finance.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary data-i18n="q5">How do I add my own quantitative analyzer widget?</summary>
+        <div class="faq__body">
+          <p data-i18n-html="a5">Create a new module inside <code>analyzers/</code>, subclass <code>BaseAnalyzer</code>, decorate it with <code>@AnalyzerRegistry.register</code>, and import it in <code>analyzers/__init__.py</code>. Its output is automatically computed and returned under <code>widgets[plugin_id]</code> by <code>GET /api/dashboard</code>.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary data-i18n="q6">Does this constitute investment or trading advice?</summary>
+        <div class="faq__body">
+          <p data-i18n="a6">No. MarketPulse is an open-source multi-market data visualization and quantitative research terminal intended for informational and educational use only, not financial or investment advice.</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 收尾 CTA ══════════════ -->
+<section class="closer">
+  <div class="wrap">
+    <h2 class="rise" data-i18n="end.title">Scan US, A-Shares, HK &amp; Crypto from your own desktop</h2>
+    <p class="rise" data-i18n="end.lede">Four markets, 14 universes, &lt;2ms SQLite caching, local Apache ECharts 5 visualizations, and modular Python analyzers — open source under MIT.</p>
+    <div class="closer__btns rise">
+      <a class="btn btn--primary" href="https://github.com/lpeixin/market-pulse" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.93.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.5 9.5 0 0 1 5 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2.2Z"/></svg>
+        <span data-i18n="end.gh">Source on GitHub</span>
+      </a>
+      <a class="btn btn--ghost" href="#start">
+        <span data-i18n="end.start">Quick Start Guide</span>
+      </a>
+      <a class="btn btn--ghost" href="https://github.com/lpeixin/market-pulse/blob/main/README_CN.md" target="_blank" rel="noopener">
+        <span data-i18n="end.readme">README (中文 / EN)</span>
+      </a>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ══════════════ 页脚 ══════════════ -->
+<footer class="ftr">
+  <div class="wrap ftr__in">
+    <span data-i18n="ftr.license">MarketPulse is open source under the MIT License · by Peixin Liu</span>
+    <span class="views" id="gcViews" title="GoatCounter" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 12s3.6-6.2 9.4-6.2 9.4 6.2 9.4 6.2-3.6 6.2-9.4 6.2S2.6 12 2.6 12Z"/><circle cx="12" cy="12" r="2.7"/></svg><b></b><span data-i18n="ftr.views">views</span></span>
+    <nav class="ftr__links" aria-label="Footer links" data-i18n-aria="a11y.foot">
+      <a href="https://github.com/lpeixin/market-pulse" target="_blank" rel="noopener" data-i18n="ftr.repo">Repository</a>
+      <a href="https://github.com/lpeixin/market-pulse/blob/main/README.md" target="_blank" rel="noopener" data-i18n="ftr.readmeEn">README (EN)</a>
+      <a href="https://github.com/lpeixin/market-pulse/blob/main/README_CN.md" target="_blank" rel="noopener" data-i18n="ftr.readmeZh">README (中文)</a>
+      <a href="https://lpeixin.github.io/" data-i18n="ftr.home">Back to Home</a>
+    </nav>
+  </div>
+</footer>
+
+<!-- ══════════════ 截图灯箱 ══════════════ -->
+<div class="lb" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged screenshot" data-i18n-aria="a11y.lb">
+  <button class="lb__close" type="button" id="lbClose" aria-label="Close" data-i18n-aria="a11y.close">×</button>
+  <img id="lbImg" src="" alt="">
+</div>
+
+<script>
+/* ============================================================
+ * MarketPulse 介绍页双语切换与交互逻辑
+ * - 首次打开根据浏览器默认语言选择（默认中文 -> 中文，否则 -> 英文）
+ * - 支持页面顶栏手动切换语言与 US/CN 红绿配色预览
+ * - 集成 GoatCounter 访问统计展示
+ * ============================================================ */
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'marketpulse-lang';
+
+  var I18N = {
+    en: {
+      'doc.title': 'MarketPulse — Cross-Platform Multi-Market Quantitative Visualization Terminal',
+      'doc.desc': 'MarketPulse is a local cross-platform desktop financial terminal built with Python, FastAPI, Apache ECharts 5, PyWebView, and SQLite. Track US Equities, China A-Shares, Hong Kong Stocks, and 24/7 Crypto without paid API keys.',
+      'a11y.skip': 'Skip to main content',
+      'a11y.nav': 'Page navigation',
+      'a11y.foot': 'Footer links',
+      'a11y.zoom': 'Click to enlarge screenshot',
+      'a11y.lb': 'Enlarged screenshot',
+      'a11y.close': 'Close',
+
+      'brand.sub': 'Multi-Market Visual Terminal',
+      'nav.markets': 'Markets',
+      'nav.widgets': '4 Widgets',
+      'nav.features': 'Features',
+      'nav.interface': 'Screenshots',
+      'nav.arch': 'Architecture',
+      'nav.start': 'Quick Start',
+      'nav.faq': 'FAQ',
+      'hdr.colorUs': 'US Color',
+      'hdr.colorCn': 'CN Color',
+      'hdr.cta': 'GitHub Repo',
+
+      'hero.eyebrow': 'Multi-Market · Quantitative Visual Terminal',
+      'hero.tag': 'US Equities, China A-Shares, Hong Kong Stocks & 24/7 Crypto — unified in one local desktop financial terminal.',
+      'hero.lead': 'Powered by <code>yfinance</code>, <code>pandas</code>, SQLite, FastAPI, Apache ECharts 5, and PyWebView, MarketPulse automatically detects active trading sessions across four global markets, caches snapshots locally in under 2ms, and renders four institutional-grade analytical widgets without paid API keys.',
+      'hero.p1': '4 Markets · 14 Universes',
+      'hero.p2': '<2ms SQLite Cache',
+      'hero.p3': 'EN & 中文 · US / CN Colors',
+      'hero.p4': 'Zero External CDN',
+      'hero.p5': 'MIT Licensed',
+      'hero.cta1': 'Quick Start',
+      'hero.cta2': 'View on GitHub',
+      'hero.m1': 'macOS · Windows · Linux',
+      'hero.m2': 'Python 3.9+ · FastAPI · PyWebView',
+      'hero.m3': 'Bundled Apache ECharts 5.5 + SQLite 3',
+      'hero.win': 'MarketPulse · US Equity Engine (S&P 500 Core)',
+      'hero.zoom': 'Click to zoom',
+
+      'kpi1.k': 'Global Coverage',
+      'kpi1.v': '4 Markets',
+      'kpi1.s': 'US · China A-Shares · HK Stocks · 24/7 Crypto',
+      'kpi2.k': 'Built-in Pools',
+      'kpi2.v': '14 Universes',
+      'kpi2.s': 'Preset blue-chip, tech & Web3 pools + custom watchlists',
+      'kpi3.k': 'Plugin Architecture',
+      'kpi3.v': '5 Analyzers',
+      'kpi3.s': 'Overview Summary + 4 interactive ECharts 5 widgets',
+      'kpi4.k': 'Same-Day Cache',
+      'kpi4.v': '< 2 ms Hit',
+      'kpi4.s': 'Local SQLite persistence eliminates Yahoo rate limits',
+
+      'mkt.kicker': 'Multi-Market Engine',
+      'mkt.title': 'Four global markets, 14 curated universes, one unified terminal',
+      'mkt.lede': 'Switch markets from the top bar and MarketPulse automatically switches timezone session logic, benchmark index ribbons, native currency symbols ($, ¥, HK$), and decimal precision.',
+      'mkt.t.us': 'US Market',
+      'mkt.t.cn': 'CN A-Shares',
+      'mkt.t.hk': 'HK Stocks',
+      'mkt.t.crypto': '₿ Crypto',
+
+      'mkt.us.h': 'US Equities & GICS 11-Sector Leaders',
+      'mkt.us.p': 'Automatically distinguishes Pre-Market, Live Intraday, After-Hours, Weekends, and US market holidays — rolling back cleanly to the most recent completed trading close.',
+      'idx.spx': 'S&P 500',
+      'idx.ixic': 'NASDAQ Composite',
+      'idx.dji': 'Dow Jones Industrial Average',
+      'idx.rut': 'Russell 2000',
+      'idx.vix': 'CBOE Volatility Index',
+      'u.sp500.t': 'S&P 500 Core Leaders (All 11 Sectors)',
+      'u.sp500.c': '50 tickers',
+      'u.sp500.d': 'Flagship cross-sector benchmark spanning AAPL, MSFT, NVDA, AMZN, JPM, LLY, XOM, and more.',
+      'u.ndx.t': 'NASDAQ-100 Core Tech & Growth',
+      'u.ndx.c': '22 tickers',
+      'u.ndx.d': 'High-beta semiconductors, cloud software, and consumer internet leaders.',
+      'u.mega.t': 'Mega-Cap Tech (Mag-7 & AI Infrastructure)',
+      'u.mega.c': '16 tickers',
+      'u.mega.d': 'Focused cockpit for Mag-7 plus TSM, AVGO, ARM, MU, PLTR, and AI data-center plays.',
+      'u.usw.t': 'Custom Watchlist (US Alpha Pool)',
+      'u.usw.c': '15+ editable',
+      'u.usw.d': 'Editable in-app via the Watchlist modal and persisted directly to SQLite app_meta.',
+
+      'mkt.cn.h': 'China A-Shares (SSE / SZSE / STAR / ChiNext)',
+      'mkt.cn.p': 'Session detector recognizes Shanghai/Shenzhen morning & afternoon sessions including the 11:30–13:00 Midday Break, and accepts both <code>.SS</code>/<code>.SZ</code> suffixes and plain 6-digit codes.',
+      'idx.sse': 'SSE Composite',
+      'idx.szse': 'SZSE Component',
+      'idx.csi': 'CSI 300 ETF',
+      'idx.cyb': 'ChiNext ETF',
+      'idx.kcb': 'STAR 50 ETF',
+      'u.csi300.t': 'CSI 300 Core Leaders (All 11 Sectors)',
+      'u.csi300.c': '44 tickers',
+      'u.csi300.d': 'Blue-chip leaders across Financials, Energy, Industrials, Tech, and Consumer Staples (e.g., 600519.SS, 300750.SZ).',
+      'u.cntech.t': 'A-Share Hard Tech & New Energy Leaders',
+      'u.cntech.c': '18 tickers',
+      'u.cntech.d': 'Semiconductors, optical modules, industrial automation, EV batteries, and STAR/ChiNext growth names.',
+      'u.cnw.t': 'Custom Watchlist (A-Share Pool)',
+      'u.cnw.c': '14+ editable',
+      'u.cnw.d': 'Enter 6-digit codes (like <code>600519</code> or <code>000001</code>) and MarketPulse auto-normalizes exchange suffixes.',
+
+      'mkt.hk.h': 'Hong Kong Blue-Chips & Hang Seng TECH',
+      'mkt.hk.p': 'Tracks HKEX continuous trading windows and midday breaks with localized Chinese/English company names and automatic 4-digit <code>.HK</code> normalization.',
+      'idx.hsi': 'Hang Seng Index',
+      'idx.hsce': 'HS China Enterprises',
+      'idx.hstech': 'Hang Seng TECH ETF',
+      'idx.hscc': 'HS Red Chip Index',
+      'idx.trf': 'Tracker Fund of HK',
+      'u.hsi.t': 'Hang Seng Core Blue-Chips (All 11 Sectors)',
+      'u.hsi.c': '34 tickers',
+      'u.hsi.d': 'Cross-sector HKEX bellwethers covering 0700.HK, 9988.HK, 0005.HK, 1299.HK, and 0941.HK.',
+      'u.hktech.t': 'Hang Seng TECH & Internet Leaders',
+      'u.hktech.c': '16 tickers',
+      'u.hktech.d': 'Chinese internet platforms, smart EV makers, semiconductors, and consumer electronics.',
+      'u.hkw.t': 'Custom Watchlist (HK Alpha Pool)',
+      'u.hkw.c': '14+ editable',
+      'u.hkw.d': 'Supports shorthand 4-digit codes like <code>0700</code> or <code>9988</code> directly in the Watchlist editor.',
+
+      'mkt.crypto.live': '24/7 Continuous Trading (UTC)',
+      'mkt.cr.h': 'Crypto Tokens, Web3 Sectors & Spot ETFs / Miners',
+      'mkt.cr.p': 'Dedicated 24/7 UTC engine with native Web3 sector taxonomy and smart SQLite fallback so continuous tokens and weekday-only crypto equities/ETFs coexist in one watchlist.',
+      'idx.btc': 'Bitcoin (BTC)',
+      'idx.eth': 'Ethereum (ETH)',
+      'idx.sol': 'Solana (SOL)',
+      'idx.bnb': 'BNB Chain (BNB)',
+      'idx.xrp': 'XRP Ledger (XRP)',
+      'u.crtop.t': 'Crypto Top 35 Core Leaders (All Web3 Sectors)',
+      'u.crtop.c': '35 tokens',
+      'u.crtop.d': 'Covers Layer 1 / Smart Contracts, Payment & Store of Value, DeFi & DEX, Oracle & Infra, Layer 2, and Meme.',
+      'u.crdefi.t': 'Smart Contracts, DeFi & Web3 Infra Leaders',
+      'u.crdefi.c': '22 tokens',
+      'u.crdefi.d': 'Tracks ETH, SOL, SUI, UNI, AAVE, LINK, ARB, OP, and core decentralized protocol assets.',
+      'u.cretf.t': 'Crypto Equities, BTC Miners & Spot ETFs',
+      'u.cretf.c': '15 tickers',
+      'u.cretf.d': 'Bridges IBIT, FBTC, ETHA, MSTR, COIN, MARA, RIOT, and CLSK in a single institutional view.',
+      'u.crw.t': 'Custom Watchlist (Crypto Alpha Pool)',
+      'u.crw.c': '15+ editable',
+      'u.crw.d': 'Enter shorthand symbols like <code>BTC</code>, <code>ETH</code>, <code>SOL</code>, <code>SUI</code>, or stock tickers like <code>IBIT</code>.',
+
+      'wb.kicker': '4 Core Visual Widgets',
+      'wb.title': 'Four institutional lenses, powered by modular Python analyzers',
+      'wb.lede': 'Each dashboard widget corresponds to an independent plugin under <code>analyzers/</code> and renders locally via Apache ECharts 5. Click the tabs below to inspect every analytical dimension.',
+      'wb.t1': 'Market Cap Treemap',
+      'wb.t1s': 'Sector hierarchy · Area = Cap · Color = Return',
+      'wb.t2': 'Top Gainers & Losers',
+      'wb.t2s': 'Bidirectional Butterfly vs Ranked Extremes',
+      'wb.t3': 'Volume Anomaly Radar',
+      'wb.t3s': 'RVOL ≥ 1.5x threshold · Breakout & Selloff',
+      'wb.t4': 'Intraday & 52W Table',
+      'wb.t4s': 'Low-Close-High bar · 52W Drawdown regime',
+
+      'wb.p1.h': 'Two-level Market Cap Treemap with drill-down modal',
+      'wb.p1.p': '<code>MarketCapTreemapAnalyzer</code> groups every constituent under its GICS or Web3 sector so you can read capital concentration and daily breadth in one glance.',
+      'wb.p1.b1': '<b>Strict market-cap proportionality:</b> Rectangle area maps directly to Market Cap while color intensity smoothly interpolates Daily Return across <code>[-5%, +5%]</code>.',
+      'wb.p1.b2': '<b>Sector isolation &amp; zoom:</b> Filter down to any single GICS or Web3 sector from the dropdown or reset view with one click.',
+      'wb.p1.b3': '<b>20-day price trend modal:</b> Click any block to open a detail modal showing the 20-session close line chart, RVOL, turnover, and 52-week drawdown.',
+
+      'wb.p2.h': 'Top 10 Gainers vs. Top 10 Losers Butterfly Chart',
+      'wb.p2.p': '<code>TopGainersLosersAnalyzer</code> contrasts the strongest leaders and sharpest laggards on a symmetric center axis, with one-click switching between Butterfly View and Ranked Extremes.',
+      'wb.p2.b1': '<b>Top-Bottom Spread readout:</b> Instantly measures cross-sectional dispersion between the #1 gainer and #1 loser in the active universe.',
+      'wb.p2.b2': '<b>Rich hover diagnostics:</b> Hovering any bar reveals <b>Intraday Amplitude (%)</b>, <b>Daily Turnover</b>, and <b>RVOL</b> without leaving the chart.',
+      'wb.p2.b3': '<b>Instant US / CN color swap:</b> Flip Green-Up/Red-Down and Red-Up/Green-Down at any time from the header toggle.',
+
+      'wb.p3.h': 'Volume Anomaly vs. Return Radar (RVOL ≥ 1.5x)',
+      'wb.p3.p': '<code>VolumeAnomalyScatterAnalyzer</code> plots Daily Return (%) on X against Relative Volume (<code>Volume / 20D Avg</code>) on Y, with bubble radius scaled by Market Cap.',
+      'wb.p3.b1': '<b>1.5x anomaly threshold line:</b> Visually separates normal turnover noise from institutional volume expansion.',
+      'wb.p3.b2': '<b>Quadrant quick filters:</b> Isolate <b>Anomalies (≥1.5x)</b>, <b>Breakout Surge</b> (positive return + RVOL ≥ 1.5x), or <b>Heavy Selloff</b> (negative return + RVOL ≥ 1.5x).',
+      'wb.p3.b3': '<b>Click-through inspection:</b> Every scatter bubble opens the same 20-day price action and multi-metric detail modal.',
+
+      'wb.p4.h': 'Intraday Range & 52-Week High Drawdown Water-Level Table',
+      'wb.p4.p': '<code>Intraday52WTableAnalyzer</code> turns every constituent into a searchable, multi-column sortable grid with inline microstructure and drawdown bars.',
+      'wb.p4.b1': '<b>Intraday Position Bar (Low — Close — High):</b> Shows where the close sits inside the day’s range (0% = closed at session low, 100% = closed at session high) alongside intraday amplitude %.',
+      'wb.p4.b2': '<b>Four 52W drawdown regimes:</b> Automatically classifies tickers into <code>Near 52W High</code>, <code>Healthy Zone</code>, <code>Correction</code>, and <code>Deep Drawdown</code> with instant regime filtering.',
+      'wb.p4.b3': '<b>Bilingual ticker &amp; sector search:</b> Filter by ticker symbol, English company name, Chinese translation, or sector name in real time.',
+
+      'mock.tm.title': 'Market Cap Treemap · US Core',
+      'mock.bf.title': 'Butterfly View · Top Extremes',
+      'mock.rd.title': 'RVOL vs. Return Scatter',
+      'mock.tb.title': 'Water-Level Diagnostics',
+      'mock.th.chg': 'Change',
+      'mock.th.pos': 'Intraday Pos',
+      'mock.th.dd': '52W DD',
+
+      'fm1.k': 'Daily Return & Relative Volume (RVOL)',
+      'fm1.d': 'Measures single-session price change against a 20-day rolling volume baseline to flag institutional surges (RVOL ≥ 1.5x).',
+      'fm2.k': 'Intraday Position & 52W High Drawdown',
+      'fm2.d': 'Captures closing conviction inside the session bar and distance below the trailing 52-week peak.',
+
+      'feat.kicker': 'Core Capabilities',
+      'feat.title': 'Built for high-density market scanning without cloud lock-in',
+      'feat.lede': 'Every layer of MarketPulse — from trading-session detection to local chart rendering — runs on your own machine with no subscription keys.',
+      'f1.t': 'Smart Session & Holiday Rollback',
+      'f1.d': 'Probes market benchmarks across <code>America/New_York</code>, <code>Asia/Shanghai</code>, <code>Asia/Hong_Kong</code>, and <code>UTC</code> to detect Live Intraday, Midday Break, Pre/After-Hours, Weekends, Holidays, or 24/7 Crypto sessions.',
+      'f2.t': '<2ms SQLite Local Cache',
+      'f2.d': 'Snapshots are keyed by <code>(trading_date, ticker)</code> in <code>data/market_cache.db</code>. Reopening the app or switching universes on the same day serves data from SQLite in under 2ms, avoiding Yahoo rate limits.',
+      'f3.t': 'Bilingual UI & Dual Color Themes',
+      'f3.d': 'One-click toggle between <b>English</b> and <b>简体中文</b> (covering sectors, company names, tooltips, and modals), plus instant switching between <b>US Color (Green Up)</b> and <b>CN Color (Red Up)</b>.',
+      'f4.t': 'PyWebView Native + Browser Modes',
+      'f4.d': 'Launches as a native <code>1540×960</code> PyWebView desktop window by default, or switch to <code>--browser</code> / <code>--server-only</code> to serve the FastAPI dashboard over HTTP on port <code>8765</code>.',
+      'f5.t': 'Modular Analyzer Plugin Registry',
+      'f5.d': 'Subclass <code>BaseAnalyzer</code>, decorate with <code>@AnalyzerRegistry.register</code>, and import in <code>analyzers/__init__.py</code> — your analyzer’s payload automatically appears in <code>/api/dashboard</code>.',
+      'f6.t': 'Zero External CDN Dependency',
+      'f6.d': 'Apache ECharts 5 is bundled locally at <code>ui/static/vendor/echarts.min.js</code>, ensuring the terminal initializes cleanly even in restricted or offline viewing sessions.',
+
+      'band.cap': 'Official MarketPulse SVG banner from the project repository',
+      'ui.kicker': 'Interface Gallery',
+      'ui.title': 'Real screenshots across US, China A-Shares & 24/7 Crypto',
+      'ui.lede': 'All four screenshots below come straight from running MarketPulse sessions. Click any window to inspect it full-screen.',
+      'ui.s1.bar': 'English · US Market (S&P 500 Core) · US Color',
+      'ui.s1.t': 'US Equities · English Terminal',
+      'ui.s1.d': 'Shows the 5 US benchmark indices, market breadth bar, GICS 11-sector treemap, Top 10 gainers/losers butterfly chart, RVOL radar, and 52W drawdown table.',
+      'ui.s2.bar': '简体中文 · 中国 A 股 (沪深 300 核心) · 中式配色',
+      'ui.s2.t': 'China A-Shares · 简体中文 + 红涨绿跌',
+      'ui.s2.d': 'One-click switch to CN A-Shares with SSE/SZSE/CSI300/ChiNext/STAR50 index cards, CNY formatting (¥29.29T), Chinese sector/company names, and Red-Up/Green-Down styling.',
+      'ui.s3.bar': 'English · ₿ Crypto 24/7 UTC (Top 35 Leaders)',
+      'ui.s3.t': '24/7 Crypto & Web3 Sector View',
+      'ui.s3.d': 'Live UTC continuous tracking across Layer 1, Payment, DeFi, Oracle/Infra, Layer 2, and Meme sectors with sub-dollar precision up to 6–8 decimals.',
+      'ui.s4.bar': '简体中文 · BTC 20日走势与多维指标弹窗',
+      'ui.s4.t': '20-Day Trend & Metric Modal',
+      'ui.s4.d': 'Clicking any ticker in the Treemap, RVOL Radar, or Water-Level Table pops open its 20-day closing trajectory alongside market cap, turnover, RVOL, and 52W drawdown.',
+
+      'arch.kicker': 'System Architecture',
+      'arch.title': 'Clean separation between ingestion, SQLite cache, analyzer plugins, and UI',
+      'arch.lede': 'MarketPulse decouples market data fetching from quantitative analysis and ECharts rendering so new analytical widgets can be added without touching data plumbing.',
+      'pipe1.t': 'config/universe.json',
+      'pipe1.d': 'Defines the 4 markets, 20 benchmark indices, GICS &amp; Web3 sector taxonomy, bilingual stock dictionaries, and 14 preset ticker pools.',
+      'pipe2.t': 'MarketDataFetcher',
+      'pipe2.d': 'Detects active trading day &amp; session state per market timezone, fetches concurrent OHLCV histories via <code>yfinance</code>, and computes metrics with <code>pandas</code>.',
+      'pipe3.t': 'data/market_cache.db',
+      'pipe3.d': 'Persists <code>equity_snapshots</code>, <code>index_snapshots</code>, and <code>app_meta</code> (custom watchlists) with same-day <code>&lt;2ms</code> reads and mixed 24/7 + equity fallback.',
+      'pipe4.t': 'FastAPI + PyWebView',
+      'pipe4.d': '<code>AnalyzerRegistry.run_all()</code> emits widget payloads over <code>/api/dashboard</code> to the local ECharts 5 frontend inside PyWebView or your browser.',
+      'a1.t': 'Three HTTP endpoints powering the dashboard',
+      'a1.d': '<code>GET /api/health</code> reports active markets and loaded plugins; <code>GET /api/universes</code> lists markets and pools; <code>GET /api/dashboard</code> runs all analyzers; <code>POST /api/watchlist</code> saves custom tickers.',
+      'a2.t': 'Mixed 24/7 Crypto & weekday equity watchlists',
+      'a2.d': '<code>get_latest_equities_by_ticker()</code> in <code>core/cache.py</code> lets weekend 24/7 crypto tokens and weekday-only stocks like <code>IBIT</code> or <code>MSTR</code> share one watchlist seamlessly.',
+      'a3.t': 'Automatic fallback if PyWebView is unavailable',
+      'a3.d': '<code>app.py</code> starts Uvicorn in a background daemon thread, probes <code>/api/health</code>, opens a <code>1540×960</code> native window, and falls back gracefully to your system browser if GUI bindings are absent.',
+      'a4.t': 'Built-in automated verification suite',
+      'a4.d': 'Run <code>python tests/verify_data_engine.py</code> to validate live market fetching, SQLite cache hits, and all five registered analyzers end to end.',
+      'arch.code.title': 'Extending MarketPulse with @AnalyzerRegistry.register',
+      'code.plugin.copy': 'Copy plugin template',
+
+      'start.kicker': 'Quick Start',
+      'start.title': 'Clone, verify, and launch MarketPulse locally',
+      'start.lede': 'Requires Python 3.9+ with no external API keys or paid data feeds. Supports native desktop mode, browser mode, and headless server mode.',
+      'start.h3': 'Three steps to your local terminal',
+      'st1.t': 'Create a virtual environment & install dependencies',
+      'st1.d': 'Clone the repository, activate a Python 3.9+ virtual environment, and install <code>fastapi</code>, <code>uvicorn</code>, <code>yfinance</code>, <code>pandas</code>, <code>numpy</code>, and <code>pywebview</code> via <code>requirements.txt</code>.',
+      'st2.t': 'Verify the data engine & SQLite cache',
+      'st2.d': 'Run <code>python tests/verify_data_engine.py</code> to confirm Yahoo Finance connectivity, local cache creation in <code>data/market_cache.db</code>, and analyzer outputs.',
+      'st3.t': 'Choose your preferred launch mode',
+      'st3.d': 'Run <code>python app.py</code> for the native PyWebView window, <code>python app.py --browser</code> to open in your browser, or <code>python app.py --server-only --port 8765</code> for headless serving.',
+      'start.note': '<b>macOS Desktop Support:</b> <code>requirements.txt</code> pins compatible <code>pyobjc-*</code> bindings (&lt;11.0) on Darwin so PyWebView launches cleanly out of the box on macOS.',
+      'code.setup.bar': 'Setup & Verify',
+      'code.setup.copy': 'Copy setup commands',
+      'code.launch.bar': 'Launch Modes',
+      'code.launch.copy': 'Copy launch commands',
+      'copy.done': 'Copied ✓',
+      'stack.kicker': 'Technology Stack',
+
+      'faq.kicker': 'FAQ',
+      'faq.title': 'Frequently Asked Questions',
+      'q1': 'Do I need any paid market data API keys to run MarketPulse?',
+      'a1': 'No. MarketPulse fetches market prices, volumes, and constituent metadata concurrently via <code>yfinance</code> without requiring any paid API keys or account logins. Same-day snapshots are persisted in SQLite (<code>data/market_cache.db</code>) so repeated switches load in under 2ms.',
+      'q2': 'How does MarketPulse handle weekends, holidays, and midday breaks?',
+      'a2': 'Each market defines a benchmark probe ticker (<code>^GSPC</code>, <code>000001.SS</code>, <code>^HSI</code>, <code>BTC-USD</code>) and timezone in <code>config/universe.json</code>. Equity markets automatically detect Live Intraday, Midday Break (CN/HK), Pre-Market, After-Hours, Weekend, or Holiday states and roll back to the latest completed trading day, while Crypto runs continuously 24/7 in UTC.',
+      'q3': 'Can I customize the tickers in my own watchlist?',
+      'a3': 'Yes. Every market includes a dedicated Custom Watchlist pool editable from the top-bar Watchlist modal. You can type shorthand codes like <code>600519</code> (A-Shares), <code>0700</code> (HK), or <code>BTC</code> / <code>SOL</code> (Crypto), and changes persist locally via <code>POST /api/watchlist</code> into SQLite <code>app_meta</code>.',
+      'q4': 'Does MarketPulse work in restricted or offline environments?',
+      'a4': 'Apache ECharts 5 is bundled locally under <code>ui/static/vendor/echarts.min.js</code> with zero external CDN requests, and previously fetched trading-day snapshots remain readable straight from <code>data/market_cache.db</code>. Live updates or clicking <b>Force Refresh</b> simply require network access to Yahoo Finance.',
+      'q5': 'How do I add my own quantitative analyzer widget?',
+      'a5': 'Create a new module inside <code>analyzers/</code>, subclass <code>BaseAnalyzer</code>, decorate it with <code>@AnalyzerRegistry.register</code>, and import it in <code>analyzers/__init__.py</code>. Its output is automatically computed and returned under <code>widgets[plugin_id]</code> by <code>GET /api/dashboard</code>.',
+      'q6': 'Does this constitute investment or trading advice?',
+      'a6': 'No. MarketPulse is an open-source multi-market data visualization and quantitative research terminal intended for informational and educational use only, not financial or investment advice.',
+
+      'end.title': 'Scan US, A-Shares, HK & Crypto from your own desktop',
+      'end.lede': 'Four markets, 14 universes, <2ms SQLite caching, local Apache ECharts 5 visualizations, and modular Python analyzers — open source under MIT.',
+      'end.gh': 'Source on GitHub',
+      'end.start': 'Quick Start Guide',
+      'end.readme': 'README (中文 / EN)',
+
+      'ftr.license': 'MarketPulse is open source under the MIT License · by Peixin Liu',
+      'ftr.views': 'views',
+      'ftr.repo': 'Repository',
+      'ftr.readmeEn': 'README (EN)',
+      'ftr.readmeZh': 'README (中文)',
+      'ftr.home': 'Back to Home'
+    },
+
+    zh: {
+      'doc.title': 'MarketPulse —— 跨平台多市场多维量化行情可视化终端',
+      'doc.desc': 'MarketPulse 是一款基于 Python、FastAPI、Apache ECharts 5、PyWebView 与 SQLite 构建的跨平台本地金融可视化终端，覆盖美股、中国 A 股、港股与 7×24 加密货币市场，提供大盘市值热力图、涨跌幅龙虎榜、量价异动雷达与 52 周水位表，无需付费 API Key。',
+      'a11y.skip': '跳到主要内容',
+      'a11y.nav': '页面导航',
+      'a11y.foot': '页脚链接',
+      'a11y.zoom': '点击放大查看截图',
+      'a11y.lb': '放大查看截图',
+      'a11y.close': '关闭',
+
+      'brand.sub': '多市场量化行情终端',
+      'nav.markets': '四大市场',
+      'nav.widgets': '四大图表',
+      'nav.features': '核心特性',
+      'nav.interface': '界面实拍',
+      'nav.arch': '系统架构',
+      'nav.start': '快速启动',
+      'nav.faq': '常见问题',
+      'hdr.colorUs': '美式配色',
+      'hdr.colorCn': '中式配色',
+      'hdr.cta': 'GitHub 源码',
+
+      'hero.eyebrow': '多市场 · 跨平台量化行情可视化终端',
+      'hero.tag': '美股、中国 A 股、港股与 7×24 加密货币——整合在同一个本地桌面金融终端里。',
+      'hero.lead': '基于 <code>yfinance</code>、<code>pandas</code>、SQLite、FastAPI、Apache ECharts 5 与 PyWebView 构建，自动识别四大市场交易时段与节假日休市状态，本地 SQLite 缓存 2ms 内秒级加载，无需付费 API Key 即可运行机构级四大分析视图。',
+      'hero.p1': '4 大市场 · 14 个股票池',
+      'hero.p2': '<2ms SQLite 本地缓存',
+      'hero.p3': '中英双语 · 美式/中式红绿配色',
+      'hero.p4': '零外部 CDN 依赖',
+      'hero.p5': 'MIT 开源',
+      'hero.cta1': '快速启动',
+      'hero.cta2': '在 GitHub 上查看',
+      'hero.m1': 'macOS · Windows · Linux',
+      'hero.m2': 'Python 3.9+ · FastAPI · PyWebView',
+      'hero.m3': '内嵌 Apache ECharts 5.5 + SQLite 3',
+      'hero.win': 'MarketPulse · 美股量化终端 (标普 500 核心)',
+      'hero.zoom': '点击放大',
+
+      'kpi1.k': '跨市场覆盖',
+      'kpi1.v': '4 大市场',
+      'kpi1.s': '美股 · 中国 A 股 · 香港港股 · 7×24 加密货币',
+      'kpi2.k': '预设标的池',
+      'kpi2.v': '14 个股票池',
+      'kpi2.s': '覆盖蓝筹、硬科技、Web3 公链与自定义自选池',
+      'kpi3.k': '插件化分析器',
+      'kpi3.v': '5 大分析模块',
+      'kpi3.s': '全市场宽度摘要 + 4 大交互式 ECharts 5 图表',
+      'kpi4.k': '同日缓存读取',
+      'kpi4.v': '< 2 ms 命中',
+      'kpi4.s': 'SQLite 持久化消除 Yahoo Finance 限流烦恼',
+
+      'mkt.kicker': '多市场引擎',
+      'mkt.title': '四大全球市场、14 个预设股票池，一站切换',
+      'mkt.lede': '点击顶部市场切换栏，MarketPulse 会自动同步对应市场的时区交易日判定、核心指数走势栏、原生货币符号（$、¥、HK$）及小数位精度。',
+      'mkt.t.us': 'US 美股',
+      'mkt.t.cn': 'CN A 股',
+      'mkt.t.hk': 'HK 港股',
+      'mkt.t.crypto': '₿ 加密货币',
+
+      'mkt.us.h': '美股市场与 GICS 11 行业龙头',
+      'mkt.us.p': '智能识别盘前、盘中交易、盘后、周末与美股节假日休市状态，休市时自动回溯至最近一个已收盘交易日。',
+      'idx.spx': '标普 500',
+      'idx.ixic': '纳斯达克综合',
+      'idx.dji': '道琼斯工业',
+      'idx.rut': '罗素 2000',
+      'idx.vix': 'VIX 恐慌指数',
+      'u.sp500.t': 'S&P 500 核心权重（全行业 50 标杆）',
+      'u.sp500.c': '50 只标的',
+      'u.sp500.d': '覆盖 AAPL、MSFT、NVDA、AMZN、JPM、LLY、XOM 等全 11 个 GICS 行业核心标杆。',
+      'u.ndx.t': '纳指核心（NASDAQ-100 科技与成长）',
+      'u.ndx.c': '22 只标的',
+      'u.ndx.d': '聚焦高弹性半导体、云软件与消费互联网巨头。',
+      'u.mega.t': '核心科技巨头（Mag-7 & AI 算力核心）',
+      'u.mega.c': '16 只标的',
+      'u.mega.d': '汇集 Mag-7 与 TSM、AVGO、ARM、MU、PLTR 等 AI 基础设施标的。',
+      'u.usw.t': '美股自定义观察池（US Custom Pool）',
+      'u.usw.c': '15+ 可编辑',
+      'u.usw.d': '可在页面内通过自选弹窗随时增删代码，并写入本地 SQLite app_meta 持久化保存。',
+
+      'mkt.cn.h': '中国 A 股（上证 / 深证 / 创业板 / 科创板）',
+      'mkt.cn.p': '自动识别沪深早午盘与 11:30–13:00 午间休市状态，输入 <code>600519</code> 等 6 位代码时会自动补全 <code>.SS</code> / <code>.SZ</code> 后缀。',
+      'idx.sse': '上证综指',
+      'idx.szse': '深证成指',
+      'idx.csi': '沪深 300 ETF',
+      'idx.cyb': '创业板 ETF',
+      'idx.kcb': '科创 50 ETF',
+      'u.csi300.t': '沪深 300 核心权重（全行业 44 龙头）',
+      'u.csi300.c': '44 只标的',
+      'u.csi300.d': '囊括贵州茅台、宁德时代、工商银行、中芯国际、中国石油等各行业白马龙头。',
+      'u.cntech.t': 'A 股硬科技与新能源核心（科创 / 创业板龙头）',
+      'u.cntech.c': '18 只标的',
+      'u.cntech.d': '跟踪半导体设备、光模块、工业自动化与新能源电池产业链核心公司。',
+      'u.cnw.t': 'A 股自定义观察池（CN Custom Pool）',
+      'u.cnw.c': '14+ 可编辑',
+      'u.cnw.d': '直接输入 6 位股票代码（如 <code>600519</code>、<code>000001</code>），引擎自动识别沪深交易所。',
+
+      'mkt.hk.h': '香港港股蓝筹与恒生科技指数',
+      'mkt.hk.p': '精准追踪港交所交易时段与午间休市，内置全部标的中英文名称，并支持 4 位数字代码自动补全 <code>.HK</code> 后缀。',
+      'idx.hsi': '恒生指数',
+      'idx.hsce': '国企指数',
+      'idx.hstech': '恒生科技 ETF',
+      'idx.hscc': '红筹指数',
+      'idx.trf': '盈富基金',
+      'u.hsi.t': '恒生核心蓝筹权重（全行业 34 龙头）',
+      'u.hsi.c': '34 只标的',
+      'u.hsi.d': '涵盖腾讯（0700.HK）、阿里巴巴（9988.HK）、汇丰控股（0005.HK）等全行业权重。',
+      'u.hktech.t': '恒生科技核心龙头（科网与智能车 16 标杆）',
+      'u.hktech.c': '16 只标的',
+      'u.hktech.d': '聚焦港股互联网平台、造车新势力、芯片与消费电子。',
+      'u.hkw.t': '港股自定义观察池（HK Custom Pool）',
+      'u.hkw.c': '14+ 可编辑',
+      'u.hkw.d': '支持在自选编辑框直接输入 <code>0700</code>、<code>9988</code> 等 4 位港股代码。',
+
+      'mkt.crypto.live': '7×24 全天候连续交易 (UTC)',
+      'mkt.cr.h': '区块链主流代币、Web3 赛道与美股加密概念/ETF',
+      'mkt.cr.p': '专属 7×24 UTC 交易引擎与 Web3 原生行业分类；内置跨周末 SQLite 智能回退，让全天候代币与仅工作日交易的加密股/现货 ETF 在同一自选池无缝共存。',
+      'idx.btc': '比特币 (BTC)',
+      'idx.eth': '以太坊 (ETH)',
+      'idx.sol': '索拉纳 (SOL)',
+      'idx.bnb': '币安币 (BNB)',
+      'idx.xrp': '瑞波币 (XRP)',
+      'u.crtop.t': '加密货币核心市值 Top 35（全赛道）',
+      'u.crtop.c': '35 枚代币',
+      'u.crtop.d': '覆盖 Layer 1 公链、价值存储支付、DeFi & DEX、预言机基建、Layer 2 与 Meme 赛道。',
+      'u.crdefi.t': '智能合约公链、DeFi 与 Web3 基建核心',
+      'u.crdefi.c': '22 枚代币',
+      'u.crdefi.d': '跟踪 ETH、SOL、SUI、UNI、AAVE、LINK、ARB、OP 等核心协议资产。',
+      'u.cretf.t': '区块链概念股、矿企与现货 ETF 核心池',
+      'u.cretf.c': '15 只标的',
+      'u.cretf.d': '将 IBIT、FBTC、ETHA、MSTR、COIN、MARA、RIOT 与 CLSK 整合在同一看板。',
+      'u.crw.t': '加密货币自定义观察池（Crypto Custom Pool）',
+      'u.crw.c': '15+ 可编辑',
+      'u.crw.d': '支持简写代币符号（如 <code>BTC</code>、<code>ETH</code>、<code>SOL</code>、<code>SUI</code>）与概念股代码混排。',
+
+      'wb.kicker': '四大核心可视化组件',
+      'wb.title': '四个高密度量化视图，由模块化 Python 分析器驱动',
+      'wb.lede': '每个图表组件都对应 <code>analyzers/</code> 目录下的独立分析器插件，并由本地 Apache ECharts 5 渲染。点击下方标签查看各个视图的设计细节。',
+      'wb.t1': '大盘市值热力图',
+      'wb.t1s': '行业两级嵌套 · 面积=市值 · 颜色=涨跌幅',
+      'wb.t2': '多空涨跌幅龙虎榜',
+      'wb.t2s': '双向蝴蝶对比 vs 首尾极值排序',
+      'wb.t3': '量价异动雷达',
+      'wb.t3s': 'RVOL ≥ 1.5x 阈值线 · 放量突破/杀跌',
+      'wb.t4': '日内与 52 周水位表',
+      'wb.t4s': '日内价格位置条 · 52 周回撤区间分档',
+
+      'wb.p1.h': '行业与个股两级嵌套热力图，支持下钻 20 日走势弹窗',
+      'wb.p1.p': '<code>MarketCapTreemapAnalyzer</code> 按 GICS 或 Web3 赛道组织全市场标的，一屏看清资金权重集中度与当日板块强弱。',
+      'wb.p1.b1': '<b>严格市值比例映射：</b>方块面积严格对应总市值，颜色深浅在 <code>[-5%, +5%]</code> 区间平滑插值映射当日涨跌幅。',
+      'wb.p1.b2': '<b>行业板块快速过滤：</b>支持从左上角下拉框一键聚焦单一行业或重置全局视角。',
+      'wb.p1.b3': '<b>20 日收盘走势下钻：</b>点击热力图中任意个股/代币方块，即可弹出过去 20 个交易日收盘价折线图与核心量化指标。',
+
+      'wb.p2.h': '涨幅 Top 10 与跌幅 Top 10 双向蝴蝶龙虎榜',
+      'wb.p2.p': '<code>TopGainersLosersAnalyzer</code> 将领涨与领跌标的置于同一中心轴左右对称对比，并支持在「双向对称视图」与「首尾极值排序」间一键切换。',
+      'wb.p2.b1': '<b>首尾极差实时测算：</b>顶部直观展示当前股票池第 1 名领涨股与第 1 名领跌股之间的首尾极差（Spread）。',
+      'wb.p2.b2': '<b>悬停透视微观指标：</b>鼠标悬停任意条形图即可查看该标的当日<b>日内振幅 (%)</b>、<b>成交额</b>与<b>相对量比 (RVOL)</b>。',
+      'wb.p2.b3': '<b>美股/中式红绿一键切换：</b>可点击页头配色按钮实时体验红涨绿跌或绿涨红跌的视觉联动。',
+
+      'wb.p3.h': '量价异动雷达（RVOL vs. Return 气泡散点图）',
+      'wb.p3.p': '<code>VolumeAnomalyScatterAnalyzer</code> 以当日涨跌幅为 X 轴、相对成交量比率（<code>成交量 / 20日均量</code>）为 Y 轴、总市值为气泡大小绘制散点雷达。',
+      'wb.p3.b1': '<b>RVOL = 1.5x 虚线警戒线：</b>一眼区分常规缩量震荡与机构级放量异动标的。',
+      'wb.p3.b2': '<b>象限快捷过滤按钮：</b>支持一键筛选<b>异动 (RVOL ≥ 1.5x)</b>、<b>放量突破</b>（上涨且放量）与<b>放量杀跌</b>（下跌且放量）。',
+      'wb.p3.b3': '<b>点击气泡下钻详情：</b>点击任意气泡同样可呼出 20 日收盘价曲线与 52 周回撤明细弹窗。',
+
+      'wb.p4.h': '日内多空博弈与 52 周高点回撤水位表',
+      'wb.p4.p': '<code>Intraday52WTableAnalyzer</code> 将全池标的汇总为可实时搜索、多列排序的高密度诊断表格，内嵌双重微观进度条。',
+      'wb.p4.b1': '<b>日内价格位置条（Low — Close — High）：</b>直观标注收盘价在当日最低至最高区间所处百分比（0% 贴近最低价，100% 贴近最高价）及日内振幅。',
+      'wb.p4.b2': '<b>四大 52 周回撤水位分档：</b>自动划分为<code>逼近新高</code>、<code>强势区间</code>、<code>回调区间</code>与<code>深度回撤</code>四档，支持下拉按水位筛选。',
+      'wb.p4.b3': '<b>中英文跨字段即时检索：</b>输入代码、中文名称、英文原名或所属行业即可毫秒级过滤行记录。',
+
+      'mock.tm.title': '大盘市值热力图 · 美股核心',
+      'mock.bf.title': '双向对称龙虎榜 · 多空极值',
+      'mock.rd.title': '量价异动雷达 · RVOL 散点',
+      'mock.tb.title': '日内位置与 52 周水位诊断',
+      'mock.th.chg': '涨跌幅',
+      'mock.th.pos': '日内位置',
+      'mock.th.dd': '52周回撤',
+
+      'fm1.k': '当日涨跌幅与相对成交量比率 (RVOL)',
+      'fm1.d': '将单日价格波动与过去 20 个交易日滚动均量做对比，精准捕捉 RVOL ≥ 1.5x 的放量异动。',
+      'fm2.k': '日内价格位置与 52 周高点回撤深度',
+      'fm2.d': '同时刻画收盘价在日内博弈区间中的强弱位置，以及距离过去 252 个交易日高点的回撤幅度。',
+
+      'feat.kicker': '核心特性',
+      'feat.title': '为沉下心扫描多市场行情而生，摆脱云端与付费订阅束缚',
+      'feat.lede': '从交易日状态探测到图表绘制，MarketPulse 全部运行在你自己的机器上，无需任何外部付费 API Key。',
+      'f1.t': '智能交易时段探测与休市回溯',
+      'f1.d': '通过探测 <code>America/New_York</code>、<code>Asia/Shanghai</code>、<code>Asia/Hong_Kong</code> 与 <code>UTC</code> 基准指数，自动识别盘中、午休、盘前/盘后、周末、节假日休市及 7×24 加密货币状态。',
+      'f2.t': '2ms 级 SQLite 本地缓存',
+      'f2.d': '所有快照按 <code>(trading_date, ticker)</code> 索引落库于 <code>data/market_cache.db</code>。同一交易日内切换市场/股票池或重启应用均在 2ms 内从本地读取，彻底告别接口限流。',
+      'f3.t': '中英双语与美式/中式红绿双主题',
+      'f3.d': '一键切换<b>简体中文</b>与 <b>English</b>（含行业、公司名、提示框与弹窗），并支持一键切换<b>绿涨红跌（美式）</b>与<b>红涨绿跌（中式）</b>，全图表即时重绘。',
+      'f4.t': 'PyWebView 原生窗口 + 浏览器多模式',
+      'f4.d': '默认以 <code>1540×960</code> PyWebView 原生跨平台桌面窗口运行，也可通过 <code>--browser</code> 或 <code>--server-only</code> 在 <code>8765</code> 端口以浏览器或纯服务端模式调试。',
+      'f5.t': '可扩展的模块化分析器插件体系',
+      'f5.d': '只需继承 <code>BaseAnalyzer</code> 并使用 <code>@AnalyzerRegistry.register</code> 装饰器注册，再于 <code>analyzers/__init__.py</code> 导入，结果便会自动注入 <code>/api/dashboard</code> 接口。',
+      'f6.t': '内嵌 ECharts 5，零外部 CDN 依赖',
+      'f6.d': 'Apache ECharts 5 完整打包在 <code>ui/static/vendor/echarts.min.js</code> 中，即便在弱网或受限网络下也能秒开终端界面。',
+
+      'band.cap': 'MarketPulse 官方 SVG 品牌横幅（取自项目仓库）',
+      'ui.kicker': '实机界面展示',
+      'ui.title': '覆盖美股、中国 A 股与 7×24 加密货币的真实终端截图',
+      'ui.lede': '下方四张截图均来自真实运行中的 MarketPulse 终端，点击任意窗口可放大全屏查看细节。',
+      'ui.s1.bar': 'English · US Market (S&P 500 Core) · US Color',
+      'ui.s1.t': '美股市场 · 英文终端界面',
+      'ui.s1.d': '完整呈现美股五大基准指数、市场涨跌宽度条、GICS 11 行业市值热力图、多空龙虎榜、RVOL 异动雷达与 52 周水位表。',
+      'ui.s2.bar': '简体中文 · 中国 A 股 (沪深 300 核心) · 中式配色',
+      'ui.s2.t': '中国 A 股 · 简体中文 + 红涨绿跌',
+      'ui.s2.d': '一键切换至 A 股市场，自动呈现上证/深证/沪深300/创业板/科创50 指数卡片、人民币市值格式（¥29.29T）、中文行业/公司名及红涨绿跌配色。',
+      'ui.s3.bar': 'English · ₿ Crypto 24/7 UTC (Top 35 Leaders)',
+      'ui.s3.t': '7×24 加密货币与 Web3 赛道视图',
+      'ui.s3.d': '基于 UTC 7×24 连续交易引擎，按 Layer 1、支付存储、DeFi、预言机基建、Layer 2 与 Meme 划分赛道，支持低价代币 6–8 位小数精度。',
+      'ui.s4.bar': '简体中文 · BTC 20日走势与多维指标弹窗',
+      'ui.s4.t': '20 日价格走势与指标详情弹窗',
+      'ui.s4.d': '在热力图、RVOL 雷达或水位表中点击任意标的，即可弹窗查看过去 20 日收盘价走势、总市值、成交额、RVOL 与 52 周高点回撤。',
+
+      'arch.kicker': '系统架构设计',
+      'arch.title': '数据引擎、SQLite 缓存、分析器插件与前端渲染清晰解耦',
+      'arch.lede': 'MarketPulse 将行情抓取、本地持久化、量化计算与 ECharts 可视化分层解耦，新增指标或图表无需改动底层数据管道。',
+      'pipe1.t': 'config/universe.json',
+      'pipe1.d': '集中定义 4 大市场、20 个基准指数、GICS 与 Web3 行业分类、中英文标的名称词典及 14 个预设股票池。',
+      'pipe2.t': 'MarketDataFetcher',
+      'pipe2.d': '按各市场时区识别交易日与盘中/休市状态，使用 <code>yfinance</code> 并发拉取历史 OHLCV，并用 <code>pandas</code> 计算量化指标。',
+      'pipe3.t': 'data/market_cache.db',
+      'pipe3.d': '持久化保存 <code>equity_snapshots</code>、<code>index_snapshots</code> 与 <code>app_meta</code>（自定义自选池），同日命中 <code>&lt;2ms</code> 并支持 7×24 代币与美股混排回退。',
+      'pipe4.t': 'FastAPI + PyWebView',
+      'pipe4.d': '<code>AnalyzerRegistry.run_all()</code> 汇总插件结果并通过 <code>/api/dashboard</code> 返回给本地 ECharts 5 前端窗口或浏览器。',
+      'a1.t': '四大简洁清晰的本地 HTTP API 接口',
+      'a1.d': '<code>GET /api/health</code> 返回运行状态与插件数；<code>GET /api/universes</code> 返回市场与股票池清单；<code>GET /api/dashboard</code> 执行全部分析器；<code>POST /api/watchlist</code> 保存自定义观察池。',
+      'a2.t': '7×24 加密货币与工作日美股无缝混排',
+      'a2.d': '<code>core/cache.py</code> 中的 <code>get_latest_equities_by_ticker()</code> 支持周末与节假日期间将全天候加密代币与 <code>IBIT</code>、<code>MSTR</code> 等股票安全合并展示。',
+      'a3.t': '桌面窗口不可用时自动优雅降级为浏览器',
+      'a3.d': '<code>app.py</code> 在守护线程启动 Uvicorn 并探测 <code>/api/health</code> 就绪后拉起 <code>1540×960</code> 原生窗口；若环境缺少 GUI 依赖则自动在系统默认浏览器打开。',
+      'a4.t': '内置端到端自动化验证脚本',
+      'a4.d': '执行 <code>python tests/verify_data_engine.py</code> 即可一站验证实盘数据拉取、SQLite 本地缓存命中以及全部 5 个分析器插件输出。',
+      'arch.code.title': '通过 @AnalyzerRegistry.register 扩展新分析器',
+      'code.plugin.copy': '复制插件模板代码',
+
+      'start.kicker': '快速上手',
+      'start.title': '克隆仓库、验证数据引擎并在本地启动 MarketPulse',
+      'start.lede': '仅需 Python 3.9+，无需配置任何付费 API Key。支持原生桌面窗口、浏览器调试与无头 API 服务三种运行方式。',
+      'start.h3': '三步在本地跑起你的多市场终端',
+      'st1.t': '创建虚拟环境并安装依赖',
+      'st1.d': '克隆仓库并激活 Python 3.9+ 虚拟环境，通过 <code>requirements.txt</code> 安装 <code>fastapi</code>、<code>uvicorn</code>、<code>yfinance</code>、<code>pandas</code>、<code>numpy</code> 与 <code>pywebview</code>。',
+      'st2.t': '运行数据引擎与缓存验证脚本',
+      'st2.d': '执行 <code>python tests/verify_data_engine.py</code> 验证 Yahoo Finance 连通性、<code>data/market_cache.db</code> 落库及分析器计算结果。',
+      'st3.t': '按需选择三种启动方式之一',
+      'st3.d': '默认 <code>python app.py</code> 打开 PyWebView 原生窗口；<code>python app.py --browser</code> 在浏览器打开；<code>python app.py --server-only --port 8765</code> 仅启动后台服务。',
+      'start.note': '<b>macOS 桌面支持提示：</b><code>requirements.txt</code> 已在 Darwin 平台锁定兼容的 <code>pyobjc-*</code>（&lt;11.0）版本依赖，macOS 下开箱即用。',
+      'code.setup.bar': '环境安装与引擎验证',
+      'code.setup.copy': '复制安装验证命令',
+      'code.launch.bar': '三种启动方式',
+      'code.launch.copy': '复制启动命令',
+      'copy.done': '已复制 ✓',
+      'stack.kicker': '技术栈',
+
+      'faq.kicker': '常见问题',
+      'faq.title': '值得了解的几个问题',
+      'q1': '运行 MarketPulse 需要付费行情 API Key 或注册账号吗？',
+      'a1': '不需要。MarketPulse 通过 <code>yfinance</code> 并发拉取公开行情与成交量数据，无需任何付费密钥或账号登录。同一交易日快照会自动缓存在本地 SQLite（<code>data/market_cache.db</code>）中，切换池子 2ms 内即开。',
+      'q2': '周末、节假日或 A 股/港股午间休市时怎么处理？',
+      'a2': '<code>config/universe.json</code> 为每个市场配置了基准探测代码（<code>^GSPC</code>、<code>000001.SS</code>、<code>^HSI</code>、<code>BTC-USD</code>）与对应时区。股票市场会自动识别盘中、午间休市、盘前/盘后、周末或节假日并回溯至最近一个已收盘交易日，加密货币则按 UTC 7×24 小时实时运行。',
+      'q3': '可以自定义自己关注的股票或代币列表吗？',
+      'a3': '可以。每个市场都内置专属的自定义观察池，可在顶部工具栏弹窗编辑。支持简写代码，如 A 股输入 <code>600519</code>、港股输入 <code>0700</code>、加密输入 <code>BTC</code> / <code>SOL</code>，保存后通过 <code>POST /api/watchlist</code> 持久化在本地 SQLite <code>app_meta</code> 表中。',
+      'q4': '在弱网或离线环境下能正常打开吗？',
+      'a4': 'Apache ECharts 5 已完整内嵌在 <code>ui/static/vendor/echarts.min.js</code>，不请求任何外部 CDN；已缓存过的数据在离线状态下也能直接从 <code>data/market_cache.db</code> 秒开读取，仅在拉取新交易日或点击<b>强制刷新数据</b>时需要访问 Yahoo Finance。',
+      'q5': '如何扩展新的量化分析指标或图表插件？',
+      'a5': '在 <code>analyzers/</code> 下新建文件并继承 <code>BaseAnalyzer</code>，加上 <code>@AnalyzerRegistry.register</code> 装饰器并在 <code>analyzers/__init__.py</code> 导入，你的计算结果就会自动出现在 <code>GET /api/dashboard</code> 的 <code>widgets[plugin_id]</code> 字段中。',
+      'q6': '这里的图表与指标构成投资建议吗？',
+      'a6': '不构成。MarketPulse 是一个开源的多市场行情可视化与量化研究桌面终端，仅用于信息展示与研究分析，不提供任何投资或交易建议。',
+
+      'end.title': '在自己的桌面上，一站洞察美股、A 股、港股与加密市场',
+      'end.lede': '4 大市场、14 个预设标的池、2ms 级 SQLite 缓存、本地 ECharts 5 多维可视化与模块化分析器插件 —— MIT 许可证开源。',
+      'end.gh': 'GitHub 源码仓库',
+      'end.start': '查看快速上手',
+      'end.readme': '阅读中文 / 英文 README',
+
+      'ftr.license': 'MarketPulse 以 MIT 许可证开源 · 作者 Peixin Liu',
+      'ftr.views': '次浏览',
+      'ftr.repo': '源码仓库',
+      'ftr.readmeEn': 'README（英文）',
+      'ftr.readmeZh': 'README（中文）',
+      'ftr.home': '返回主页'
+    }
+  };
+
+  var root = document.documentElement;
+  var lang = root.dataset.lang === 'zh' ? 'zh' : 'en';
+  var colorMode = 'us';
+
+  function t(key) {
+    var pack = I18N[lang] || I18N.en;
+    return (key in pack) ? pack[key] : (I18N.en[key] != null ? I18N.en[key] : null);
+  }
+
+  function updateColorButton() {
+    var lbl = document.getElementById('colorLabel');
+    if (lbl) {
+      lbl.textContent = t(colorMode === 'us' ? 'hdr.colorUs' : 'hdr.colorCn');
+    }
+  }
+
+  function apply(saveChoice) {
+    root.dataset.lang = lang;
+    root.lang = lang === 'zh' ? 'zh-Hans' : 'en';
+
+    var nodes = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < nodes.length; i++) {
+      var v = t(nodes[i].getAttribute('data-i18n'));
+      if (v != null) nodes[i].textContent = v;
+    }
+
+    var rich = document.querySelectorAll('[data-i18n-html]');
+    for (var r = 0; r < rich.length; r++) {
+      var rv = t(rich[r].getAttribute('data-i18n-html'));
+      if (rv != null) rich[r].innerHTML = rv;
+    }
+
+    var arias = document.querySelectorAll('[data-i18n-aria]');
+    for (var a = 0; a < arias.length; a++) {
+      var av = t(arias[a].getAttribute('data-i18n-aria'));
+      if (av != null) arias[a].setAttribute('aria-label', av);
+    }
+
+    var imgs = document.querySelectorAll('img[data-lang-src-' + lang + ']');
+    for (var j = 0; j < imgs.length; j++) {
+      var src = imgs[j].getAttribute('data-lang-src-' + lang);
+      if (src) imgs[j].setAttribute('src', src);
+    }
+
+    var alts = document.querySelectorAll('img[data-alt-en][data-alt-zh]');
+    for (var k = 0; k < alts.length; k++) {
+      alts[k].setAttribute('alt', alts[k].getAttribute('data-alt-' + lang));
+    }
+
+    document.title = t('doc.title');
+    var desc = document.querySelector('meta[name="description"]');
+    if (desc) desc.setAttribute('content', t('doc.desc'));
+
+    var optZh = document.getElementById('langOptZh');
+    var optEn = document.getElementById('langOptEn');
+    var btn = document.getElementById('langToggle');
+    if (optZh && optEn) {
+      optZh.classList.toggle('is-active', lang === 'zh');
+      optEn.classList.toggle('is-active', lang === 'en');
+    }
+    if (btn) {
+      btn.setAttribute('aria-label', lang === 'zh' ? 'Switch to English' : '切换到简体中文');
+    }
+    updateColorButton();
+
+    if (saveChoice) {
+      try { localStorage.setItem(STORAGE_KEY, lang); } catch (e) {}
+    }
+  }
+
+  /* ── 初始化语言：URL 参数 > 用户手动保存偏好 > 浏览器默认语言 ── */
+  (function initLang() {
+    var q = new URLSearchParams(location.search).get('lang');
+    var saved = null;
+    try { saved = localStorage.getItem(STORAGE_KEY); } catch (e) {}
+    var nav = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+    if (q === 'zh' || q === 'en') {
+      lang = q;
+    } else if (saved === 'zh' || saved === 'en') {
+      lang = saved;
+    } else {
+      lang = nav.toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+    }
+    apply(false);
+  })();
+
+  document.getElementById('langToggle').addEventListener('click', function () {
+    lang = lang === 'zh' ? 'en' : 'zh';
+    apply(true);
+  });
+
+  /* ── 美式/中式红绿配色切换预览 ───────────────────────────── */
+  var colorToggle = document.getElementById('colorToggle');
+  if (colorToggle) {
+    colorToggle.addEventListener('click', function () {
+      colorMode = colorMode === 'us' ? 'cn' : 'us';
+      root.dataset.colorMode = colorMode;
+      updateColorButton();
+    });
+  }
+
+  /* ── 顶栏吸顶边框 ────────────────────────────────────────── */
+  var hdr = document.getElementById('hdr');
+  function onScroll() {
+    if (hdr) hdr.classList.toggle('is-stuck', window.scrollY > 8);
+  }
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  /* ── 通用 Tab 切换绑定（四大市场 + 四大图表工作台） ──────── */
+  function bindTabs(tabAttr, paneAttr) {
+    var tabs = document.querySelectorAll('[' + tabAttr + ']');
+    var panes = document.querySelectorAll('[' + paneAttr + ']');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].addEventListener('click', function () {
+        var target = this.getAttribute(tabAttr);
+        for (var j = 0; j < tabs.length; j++) {
+          var active = tabs[j].getAttribute(tabAttr) === target;
+          tabs[j].classList.toggle('is-active', active);
+          tabs[j].setAttribute('aria-selected', active ? 'true' : 'false');
+        }
+        for (var k = 0; k < panes.length; k++) {
+          panes[k].classList.toggle('is-active', panes[k].getAttribute(paneAttr) === target);
+        }
+      });
+    }
+  }
+  bindTabs('data-mkt-tab', 'data-mkt-pane');
+  bindTabs('data-wb-tab', 'data-wb-pane');
+
+  /* ── 截图灯箱 ────────────────────────────────────────────── */
+  var lb = document.getElementById('lightbox');
+  var lbImg = document.getElementById('lbImg');
+  var lastFocus = null;
+
+  function openLb(src, alt) {
+    lastFocus = document.activeElement;
+    lbImg.src = src;
+    lbImg.alt = alt || '';
+    lb.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+    document.getElementById('lbClose').focus();
+  }
+
+  function closeLb() {
+    lb.classList.remove('is-open');
+    lbImg.removeAttribute('src');
+    document.body.style.overflow = '';
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  var zooms = document.querySelectorAll('[data-zoom]');
+  for (var z = 0; z < zooms.length; z++) {
+    zooms[z].addEventListener('click', function () {
+      var src = this.getAttribute('data-lang-src-' + lang) || this.getAttribute('data-zoom');
+      var img = this.parentNode.querySelector('img');
+      openLb(src, img ? img.getAttribute('alt') : '');
+    });
+  }
+  lb.addEventListener('click', function (e) { if (e.target === lb) closeLb(); });
+  document.getElementById('lbClose').addEventListener('click', closeLb);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && lb.classList.contains('is-open')) closeLb();
+  });
+
+  /* ── 复制命令按钮 ────────────────────────────────────────── */
+  function bindCopy(btnId, text, keyLabel) {
+    var btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      function done() {
+        btn.textContent = t('copy.done');
+        btn.classList.add('is-ok');
+        setTimeout(function () {
+          btn.textContent = t(keyLabel);
+          btn.classList.remove('is-ok');
+        }, 1800);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else {
+        fallback();
+      }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+    });
+  }
+
+  bindCopy(
+    'copySetup',
+    'git clone https://github.com/lpeixin/market-pulse.git\ncd market-pulse\npython3 -m venv .venv && source .venv/bin/activate\npip install --upgrade pip && pip install -r requirements.txt\npython tests/verify_data_engine.py',
+    'code.setup.copy'
+  );
+  bindCopy(
+    'copyLaunch',
+    'python app.py\npython app.py --browser\npython app.py --server-only --port 8765',
+    'code.launch.copy'
+  );
+  bindCopy(
+    'copyPlugin',
+    document.getElementById('codePlugin').textContent,
+    'code.plugin.copy'
+  );
+
+  /* ── 滚动显现动画 ────────────────────────────────────────── */
+  var items = document.querySelectorAll('.rise');
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduce && 'IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          en.target.classList.add('in');
+          io.unobserve(en.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    for (var n = 0; n < items.length; n++) io.observe(items[n]);
+  } else {
+    for (var m = 0; m < items.length; m++) items[m].classList.add('in');
+  }
+
+  /* ── 累计访问量：读 GoatCounter 的公开计数接口 ────────────── */
+  function loadViews(retry) {
+    var chip = document.getElementById('gcViews');
+    if (!chip || !window.fetch) return;
+    var path = location.pathname.replace(/index\.html$/i, '') || '/';
+    fetch('https://lpeixin.goatcounter.com/counter/' + encodeURIComponent(path) + '.json')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var n = d ? parseInt(d.count, 10) : NaN;
+        if (!isFinite(n) || n < 1) {
+          if (!retry) setTimeout(function () { loadViews(true); }, 1500);
+          return;
+        }
+        chip.querySelector('b').textContent = window.Intl ? n.toLocaleString('en-US') : String(n);
+        chip.hidden = false;
+      })
+      .catch(function () { /* 离线或被拦截：不显示这一项 */ });
+  }
+  loadViews();
+})();
+</script>
+</body>
+</html>
