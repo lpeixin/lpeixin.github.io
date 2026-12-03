@@ -605,6 +605,9 @@ svg.ico {
   transition: background 0.2s var(--ease);
 }
 .now__item:hover { background: var(--surface-2); }
+.now__item--link { display: block; }
+.now__item--link:hover { color: inherit; }
+.now__item--link:hover .now__t { color: var(--accent-text); }
 
 .now__tag {
   display: inline-block;
@@ -775,6 +778,7 @@ svg.ico {
 .langdot[data-lang="TypeScript"] i { background: #3178c6; }
 .langdot[data-lang="Java"] i       { background: var(--lang-java); }
 .langdot[data-lang="HTML"] i       { background: #e34c26; }
+.langdot[data-lang="Rust"] i       { background: #dea584; }
 
 .card__stat {
   display: inline-flex;

@@ -25,12 +25,12 @@ window.SITE = {
     avatar:    "https://avatars.githubusercontent.com/u/1281563?v=4",
     since:     "2011",                      // joined GitHub in the year
     location:  { zh: "加拿大", en: "Canada" }, // location
-    updated:   "2026-09-28",                // last updated date, update it when making changes
+    updated:   "2026-12-02",                // last updated date, update it when making changes
 
     /* 首屏三个数字。开着 liveStats 时，页面加载后会尝试用 GitHub API 覆盖前两个；
        请求失败（限流 / 离线）就静静保留下面的兜底值，不会报错也不会留空。 */
     liveStats:     true,
-    fallbackStats: { repos: 24, followers: 14 }
+    fallbackStats: { repos: 25, followers: 18 }
   },
 
   /* ──────────────────────────────────────────────────────────────────────────
@@ -134,26 +134,29 @@ window.SITE = {
     items: [
       {
         tag: "Shipping",
-        title: "StockMCPilot",
+        title: "QualityForge (dsh-qualityforge)",
+        url: "https://github.com/lpeixin/dsh-qualityforge",
         desc: {
-          zh: "面向美股、港股和 A 股市场的本地优先 AI 辅助股票研究桌面应用，提供交互式图表、财务数据、新闻，以及本地/云端 LLM 分析。",
-          en: "Local-first AI-assisted stock research desktop app for US, HK, and A-share markets, with interactive charts, financial data, news, and local/cloud LLM analysis."
+          zh: "面向 DeepSeek Harness 的系统性 QA 插件：覆盖 45 个测试域与 1,363 项可验证检查，自动产出 P0–P3 严重度分级、可逐条勾选的测试报告与质量门禁。",
+          en: "A DeepSeek Harness QA plugin for finished projects: runs systematic checks across 45 domains and 1,363 verifiable cases, producing P0–P3 checkable reports and quality gates."
         }
       },
       {
-        tag: "Building",
-        title: "KnowMemo",
+        tag: "Shipping",
+        title: "Project Compass (dsh-project-compass)",
+        url: "https://github.com/lpeixin/dsh-project-compass",
         desc: {
-          zh: "面向个人对话与知识的私有 AI 记忆系统——数据留在本地，记忆可以被检索、被追溯。",
-          en: "A private AI memory system for conversations and personal knowledge. Data stays local, memories stay searchable and traceable."
+          zh: "面向 DeepSeek Harness 的代码库侦察与带引用问答插件：零依赖静态扫描仓库，离线生成架构、模块地图与上手指南并支持本地追问。",
+          en: "A zero-dependency DeepSeek Harness plugin for codebase reconnaissance: statically scans repositories to generate evidence-cited architecture and onboarding docs plus offline Q&A."
         }
       },
       {
-        tag: "Exploring",
-        title: "Agent Skills",
+        tag: "Iterating",
+        title: "HoldingScope",
+        url: "https://github.com/lpeixin/holdingscope",
         desc: {
-          zh: "把 EPUB 解析、本地电子书检索这类能力封装成符合 Agent Skills 规范的模块，让 Agent 按需装载，而不是把什么都塞进上下文。",
-          en: "Packaging capabilities like EPUB parsing and local ebook retrieval into Agent Skills–compliant modules, so agents load them on demand instead of stuffing everything into context."
+          zh: "离线优先的 13F 机构持仓追踪桌面应用：本地 SQLite 缓存 80+ 位 Dataroma 价值投资大户持仓、行业配置、季度调仓与跨季对比。",
+          en: "An offline-first 13F superinvestor tracker desktop app: caches 80+ Dataroma portfolios in local SQLite with sector weights, quarterly moves, and multi-quarter diffs."
         }
       }
     ]
@@ -271,69 +274,69 @@ window.SITE = {
     },
     items: [
       {
-        name: "stock-mcpilot",
-        url:  "https://github.com/lpeixin/stock-mcpilot",
+        name: "market-pulse",
+        url:  "https://github.com/lpeixin/market-pulse",
         lang: "Python",
-        stars: 0,
-        tags: ["Tauri 2", "React", "TypeScript", "FastAPI", "Multi-Provider AI", "SQLite"],
+        stars: 3,
+        tags: ["FastAPI", "ECharts 5", "PyWebView", "SQLite", "Quant"],
         desc: {
-          zh: "面向美股、港股和 A 股市场的本地优先 AI 辅助股票研究桌面应用，提供交互式图表、财务数据、新闻，以及本地/云端 LLM 分析。",
-          en: "Local-first AI-assisted stock research desktop app for US, HK, and A-share markets, with interactive charts, financial data, news, and local/cloud LLM analysis."
+          zh: "跨平台多市场量化行情可视化桌面终端，覆盖美股、A 股、港股与 7×24 加密货币，提供市值热力图、涨跌幅龙虎榜、RVOL 异动雷达与 52 周回撤表。",
+          en: "Cross-platform multi-market quantitative visualization desktop terminal for US, China A-Shares, HK, and 24/7 Crypto — with market-cap treemaps, gainers/losers charts, RVOL radars, and 52W drawdown tables."
         }
       },
       {
         name: "app-pocket",
         url:  "https://github.com/lpeixin/app-pocket",
         lang: "Swift",
-        stars: 1,
-        tags: ["SwiftUI", "macOS"],
+        stars: 4,
+        tags: ["SwiftUI", "macOS", "Local-only"],
         desc: {
-          zh: "macOS 上的高密度 SwiftUI 启动器：智能分类、拖拽整理与实时应用监控。",
-          en: "A fast, high-density SwiftUI launcher for macOS with smart categories, drag-and-drop and live app monitoring."
+          zh: "macOS 上的高密度纯本地 SwiftUI 启动器：智能分类、拖拽整理与实时应用状态监控。",
+          en: "A fast, high-density, local-only SwiftUI launcher for macOS with smart categories, drag-and-drop, and live app monitoring."
         }
       },
       {
-        name: "knowmemo",
-        url:  "https://github.com/lpeixin/knowmemo",
-        lang: "Python",
-        stars: 0,
-        tags: ["RAG", "Local-first", "Memory"],
-        desc: {
-          zh: "私有的 AI 记忆系统，为你自己的对话与个人知识建立可检索的记忆层。",
-          en: "A private AI memory system for your conversations and personal knowledge."
-        }
-      },
-      {
-        name: "cats-perilous-adventure",
-        url:  "https://github.com/lpeixin/cats-perilous-adventure",
+        name: "dsh-qualityforge",
+        url:  "https://github.com/lpeixin/dsh-qualityforge",
         lang: "JavaScript",
-        stars: 0,
-        tags: ["Phaser 3", "Game"],
+        stars: 6,
+        tags: ["DSH Plugin", "QA Automation", "Node.js", "Quality Gate"],
         desc: {
-          zh: "一个刁钻的横版平台跳跃游戏：看似踏实的地面处处是陷阱，会塌的假平台和不讲道理的设计。基于 Phaser 3。",
-          en: "A devilishly tricky platformer where nothing is as it seems — hidden traps, fake platforms and cruel surprises. Built with Phaser 3."
+          zh: "面向 DeepSeek Harness 的系统性 QA 插件：覆盖 45 个测试域与 1,363 项可验证检查，自动产出 P0–P3 严重度分级、可逐条勾选的测试报告与质量门禁。",
+          en: "An enterprise-grade DeepSeek Harness QA plugin covering 45 domains and 1,363 verifiable checks, producing P0–P3 severity-rated, checkable reports and quality gates."
         }
       },
       {
-        name: "epub-agent-skill",
-        url:  "https://github.com/lpeixin/epub-agent-skill",
+        name: "dsh-project-compass",
+        url:  "https://github.com/lpeixin/dsh-project-compass",
+        lang: "JavaScript",
+        stars: 6,
+        tags: ["DSH Plugin", "Codebase Analysis", "Static Scan", "Offline Q&A"],
+        desc: {
+          zh: "零依赖的 DeepSeek Harness 代码库侦察插件：静态扫描仓库，离线生成带证据引用的架构、模块与上手文档，并提供可追问的本地问答。",
+          en: "A zero-dependency DeepSeek Harness plugin that statically scans codebases to generate evidence-cited architecture and onboarding docs, plus offline extractive Q&A."
+        }
+      },
+      {
+        name: "holdingscope",
+        url:  "https://github.com/lpeixin/holdingscope",
+        lang: "TypeScript",
+        stars: 3,
+        tags: ["Rust", "Tauri 2", "React 19", "SQLite"],
+        desc: {
+          zh: "离线优先的 13F 机构持仓追踪桌面应用，本地 SQLite 缓存 80+ 位 Dataroma 价值投资大户持仓、行业配置、季度调仓与跨季对比。",
+          en: "Offline-first desktop tracker for 80+ Dataroma superinvestors, browsing disclosed 13F holdings, sector weights, quarterly activity, and multi-quarter diffs locally."
+        }
+      },
+      {
+        name: "stock-mcpilot",
+        url:  "https://github.com/lpeixin/stock-mcpilot",
         lang: "Python",
-        stars: 0,
-        tags: ["Agent Skills", "LLM Pipeline"],
+        stars: 3,
+        tags: ["Tauri 2", "React", "TypeScript", "FastAPI", "Multi-Provider AI", "SQLite"],
         desc: {
-          zh: "符合 Agent Skills 规范的模块：用可扩展的 LLM 流水线从 EPUB 中抽取结构化大纲与章节摘要。",
-          en: "An Agent Skills–compliant module that extracts structured outlines and chapter summaries from EPUB books using scalable LLM-driven pipelines."
-        }
-      },
-      {
-        name: "market-anomaly-agent",
-        url:  "https://github.com/lpeixin/market-anomaly-agent",
-        lang: "Java",
-        stars: 0,
-        tags: ["Agent", "Quant"],
-        desc: {
-          zh: "AI 驱动的市场异动检测 Agent：识别异常模式，并给出可执行的交易洞察。",
-          en: "An AI-powered market anomaly detection agent that spots unusual patterns and turns them into actionable trading insight."
+          zh: "面向美股、港股和 A 股市场的本地优先 AI 辅助股票研究桌面应用，提供交互式图表、财务数据、新闻，以及本地/云端 LLM 分析。",
+          en: "Local-first AI-assisted stock research desktop app for US, HK, and A-share markets, with interactive charts, financial data, news, and local/cloud LLM analysis."
         }
       }
     ],
@@ -343,28 +346,40 @@ window.SITE = {
       title: { zh: "更多仓库", en: "More repositories" },
       items: [
         {
+          name: "codebench", url: "https://github.com/lpeixin/codebench",
+          lang: "Rust", stars: 0,
+          desc: { zh: "跨平台离线刷题练习桌面应用：本地 LLM 生成测试用例并在本地沙箱评测解法。",
+                  en: "Cross-platform offline LeetCode-style practice app that generates test cases with a local LLM and judges solutions locally." }
+        },
+        {
+          name: "dsh-xiangqi-mate", url: "https://github.com/lpeixin/dsh-xiangqi-mate",
+          lang: "JavaScript", stars: 2,
+          desc: { zh: "运行在 DeepSeek Harness 中的中国象棋人机对弈插件，执红对阵会话配置的 AI 模型。",
+                  en: "A human-vs-AI Chinese Chess (Xiangqi) plugin for DeepSeek Harness — play Red against your session's AI model." }
+        },
+        {
+          name: "cats-perilous-adventure", url: "https://github.com/lpeixin/cats-perilous-adventure",
+          lang: "JavaScript", stars: 2,
+          desc: { zh: "基于 Phaser 3 的高难度横版平台跳跃游戏：隐藏陷阱、会塌的假平台与反套路关卡设计。",
+                  en: "A devilishly tricky Phaser 3 platformer packed with hidden traps, fake platforms, and cruel surprises." }
+        },
+        {
+          name: "epub-agent-skill", url: "https://github.com/lpeixin/epub-agent-skill",
+          lang: "Python", stars: 0,
+          desc: { zh: "符合 Agent Skills 规范的模块：用可扩展的 LLM 流水线从 EPUB 中抽取结构化大纲与章节摘要。",
+                  en: "An Agent Skills–compliant module that extracts structured outlines and chapter summaries from EPUB books via LLM pipelines." }
+        },
+        {
+          name: "knowmemo", url: "https://github.com/lpeixin/knowmemo",
+          lang: "Python", stars: 0,
+          desc: { zh: "私有的 AI 记忆系统，为你自己的对话与个人知识建立可检索的记忆层。",
+                  en: "A private AI memory system for your conversations and personal knowledge." }
+        },
+        {
           name: "stock-k-line-prediction", url: "https://github.com/lpeixin/stock-k-line-prediction",
           lang: "Python", stars: 2,
           desc: { zh: "基于 K 线历史、由 Kronos 模型驱动的股价预测工具。",
                   en: "Tools for stock price prediction based on k-line history, powered by Kronos models." }
-        },
-        {
-          name: "image-toolbox", url: "https://github.com/lpeixin/image-toolbox",
-          lang: "Python", stars: 0,
-          desc: { zh: "图像处理、格式转换、压缩优化与自动化脚本合集。",
-                  en: "Scripts and utilities for image processing, conversion, optimization and automation." }
-        },
-        {
-          name: "batch-file-renamer", url: "https://github.com/lpeixin/batch-file-renamer",
-          lang: "Python", stars: 0,
-          desc: { zh: "按自定义规则批量重命名文件的轻量脚本。",
-                  en: "A lightweight script for batch renaming files using customizable rules." }
-        },
-        {
-          name: "stock-data-crawler", url: "https://github.com/lpeixin/stock-data-crawler",
-          lang: "Python", stars: 0,
-          desc: { zh: "抓取股票历史数据的工具。",
-                  en: "Tools for fetching historical stock data." }
         }
       ]
     }
@@ -380,6 +395,16 @@ window.SITE = {
       en: "Upstream projects I've worked with and kept following. The repositories below are forks, kept for tracking and local work."
     },
     items: [
+      {
+        name: "awesome-dsh-plugin",
+        label: "Awesome DSH Plugin",
+        url: "https://github.com/lpeixin/awesome-dsh-plugin",
+        badge: { zh: "Fork", en: "Fork" },
+        desc: {
+          zh: "DeepSeek Harness (dsh) 插件精选列表与插件市场索引。",
+          en: "A curated list of plugins and market index for DeepSeek Harness (dsh)."
+        }
+      },
       {
         name: "microsoft-authentication-library-for-android",
         label: "MSAL for Android",

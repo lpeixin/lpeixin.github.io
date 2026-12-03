@@ -131,11 +131,14 @@
 
   function renderNow() {
     var body = '<div class="now">' + S.now.items.map(function (it) {
-      return '<article class="now__item reveal">' +
+      var inner =
         '<span class="now__tag">' + esc(it.tag) + '</span>' +
         '<h3 class="now__t">' + esc(it.title) + '</h3>' +
-        '<p class="now__d">' + esc(pick(it.desc)) + '</p>' +
-      '</article>';
+        '<p class="now__d">' + esc(pick(it.desc)) + '</p>';
+      if (it.url) {
+        return '<a class="now__item now__item--link reveal" href="' + esc(it.url) + '" target="_blank" rel="noopener">' + inner + '</a>';
+      }
+      return '<article class="now__item reveal">' + inner + '</article>';
     }).join('') + '</div>';
 
     return section({ id: 'now', title: S.now.title, lede: S.now.lede, body: body });
