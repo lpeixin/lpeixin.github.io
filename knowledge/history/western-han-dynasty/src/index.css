@@ -1,0 +1,110 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --han-bg: #f6f1e7;
+  --han-surface: #efe8d8;
+  --han-card: #faf6ed;
+  --han-elevated: #e5dcc9;
+  --han-ink: #211c17;
+  --han-muted: #6b6054;
+  --han-vermilion: #a63022;
+  --han-gold: #a97d19;
+  --han-jade: #2f5c56;
+  --han-amber: #a85c23;
+  --han-border: rgba(169, 125, 25, 0.25);
+  --han-border-strong: rgba(169, 125, 25, 0.45);
+  --han-shadow: 0 10px 30px -12px rgba(33, 28, 23, 0.14);
+}
+
+html.dark {
+  --han-bg: #121214;
+  --han-surface: #181615;
+  --han-card: #1e1b18;
+  --han-elevated: #27221e;
+  --han-ink: #ece6da;
+  --han-muted: #9d9589;
+  --han-vermilion: #b83b2a;
+  --han-gold: #d4af37;
+  --han-jade: #3e6b65;
+  --han-amber: #c97a3d;
+  --han-border: rgba(212, 175, 55, 0.18);
+  --han-border-strong: rgba(212, 175, 55, 0.42);
+  --han-shadow: 0 18px 42px -18px rgba(0, 0, 0, 0.72);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--han-bg);
+  color: var(--han-ink);
+  font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  transition: background-color 0.3s ease, color 0.3s ease;
+  overflow-x: hidden;
+}
+
+/* 汉代漆器质感卡片 */
+.han-card {
+  background: linear-gradient(180deg, var(--han-card) 0%, var(--han-surface) 100%);
+  border: 1px solid var(--han-border);
+  box-shadow: var(--han-shadow);
+}
+
+.han-panel {
+  background-color: var(--han-surface);
+  border: 1px solid var(--han-border);
+}
+
+/* 篆刻印章效果 */
+.han-seal {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--han-vermilion);
+  color: #f6efe2;
+  border: 1.5px solid rgba(212, 175, 55, 0.65);
+  box-shadow: inset 0 0 0 2px rgba(18, 18, 20, 0.28), 0 4px 12px rgba(184, 59, 42, 0.32);
+  font-family: 'Noto Serif SC', 'Songti SC', serif;
+  letter-spacing: 0.08em;
+}
+
+.han-seal-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--han-vermilion);
+  border: 1.5px solid var(--han-vermilion);
+  box-shadow: inset 0 0 0 1px rgba(184, 59, 42, 0.25);
+  font-family: 'Noto Serif SC', 'Songti SC', serif;
+}
+
+/* 极简云气纹底纹 */
+.han-cloud-texture {
+  background-image: radial-gradient(circle at 18% 22%, rgba(212, 175, 55, 0.06) 0%, transparent 45%),
+    radial-gradient(circle at 82% 14%, rgba(184, 59, 42, 0.06) 0%, transparent 40%),
+    radial-gradient(circle at 50% 88%, rgba(62, 107, 101, 0.05) 0%, transparent 50%);
+}
+
+/* 自定义滚动条 */
+.han-scrollbar::-webkit-scrollbar {
+  height: 7px;
+  width: 7px;
+}
+
+.han-scrollbar::-webkit-scrollbar-track {
+  background: var(--han-surface);
+  border-radius: 999px;
+}
+
+.han-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.35);
+  border-radius: 999px;
+}
+
+.han-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.6);
+}
