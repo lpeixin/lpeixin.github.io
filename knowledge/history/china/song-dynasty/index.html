@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>大宋三百一十九年：两宋王朝全景交互图谱（960–1279）</title>
+    <meta
+      name="description"
+      content="宋王朝（北宋 960–1127 · 南宋 1127–1279）十八帝全景交互历史可视化：全景时间轴、国运兴衰曲线、皇室世系树、君臣人物关系图谱、重大转折剧场与数据洞察看板。"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23B83B3B'/%3E%3Crect x='5' y='5' width='54' height='54' rx='7' fill='none' stroke='%23F7F4ED' stroke-width='2' stroke-opacity='0.8'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='serif' font-weight='bold' font-size='34' fill='%23F7F4ED'%3E%E5%AE%8B%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;600;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/style.css" />
+    <!-- D3 v7 & ECharts v5 CDN -->
+    <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+    <!-- 数据模块（北宋、南宋、转折与宏观脉络） -->
+    <script defer src="./js/data/northern_song.js"></script>
+    <script defer src="./js/data/southern_song.js"></script>
+    <script defer src="./js/data/transitions.js"></script>
+    <!-- 视图交互模块 -->
+    <script defer src="./js/modules/timelineView.js"></script>
+    <script defer src="./js/modules/profileView.js"></script>
+    <script defer src="./js/modules/networkView.js"></script>
+    <script defer src="./js/modules/theaterView.js"></script>
+    <script defer src="./js/modules/dashboardView.js"></script>
+    <script defer src="./js/app.js"></script>
+  </head>
+  <body class="song-paper-bg">
+    <!-- 顶部宋韵导航栏 -->
+    <header class="song-navbar" id="top-nav">
+      <div class="song-container navbar-inner">
+        <a href="#hero" class="brand-link" aria-label="返回顶部">
+          <span class="song-seal brand-seal">宋</span>
+          <div class="brand-text">
+            <span class="brand-title">两宋王朝全景图谱</span>
+            <span class="brand-sub">960 – 1279 · 北宋九帝 · 南宋九帝 · 三百一十九年</span>
+          </div>
+        </a>
+
+        <nav class="desktop-nav" aria-label="主导航">
+          <a href="#timeline-section" class="nav-pill active" data-section="timeline-section">
+            <span>全景时间轴</span>
+          </a>
+          <a href="#profile-section" class="nav-pill" data-section="profile-section">
+            <span>十八帝档案</span>
+          </a>
+          <a href="#network-section" class="nav-pill" data-section="network-section">
+            <span>世系与关系网</span>
+          </a>
+          <a href="#theater-section" class="nav-pill" data-section="theater-section">
+            <span>转折与大事记</span>
+          </a>
+          <a href="#dashboard-section" class="nav-pill" data-section="dashboard-section">
+            <span>数据洞察</span>
+          </a>
+        </nav>
+
+        <div class="nav-actions">
+          <button type="button" id="quick-emperor-btn" class="btn-outline-song" title="快速切换皇帝">
+            <span class="dot-gold"></span>
+            <span id="nav-current-emperor">太祖 · 赵匡胤</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 移动端快捷导航 -->
+      <div class="mobile-nav song-scrollbar" aria-label="移动端导航">
+        <a href="#timeline-section" class="nav-pill active" data-section="timeline-section">全景时间轴</a>
+        <a href="#profile-section" class="nav-pill" data-section="profile-section">十八帝档案</a>
+        <a href="#network-section" class="nav-pill" data-section="network-section">世系与关系网</a>
+        <a href="#theater-section" class="nav-pill" data-section="theater-section">转折与大事记</a>
+        <a href="#dashboard-section" class="nav-pill" data-section="dashboard-section">数据洞察</a>
+      </div>
+    </header>
+
+    <main>
+      <!-- 序章 Hero 横幅 -->
+      <section id="hero" class="hero-section">
+        <div class="hero-ornament-line"></div>
+        <div class="song-container hero-grid">
+          <div class="hero-copy reveal-on-scroll is-visible">
+            <div class="hero-badge">
+              <span class="seal-tag">汝窑天青 · 徽墨宣纸</span>
+              <span>中国古代文治与文明的巅峰时代</span>
+            </div>
+            <h1 class="hero-title">
+              大宋三百一十九年
+              <span class="hero-subtitle">从陈桥兵变到崖山海战的盛衰画卷（960–1279）</span>
+            </h1>
+            <p class="hero-desc">
+              公元960年赵匡胤陈桥兵变、定都汴京；1127年靖康之变后宋室南渡、偏安临安；至1279年崖山陆秀夫负帝投海，历十八帝三百一十九载。
+              本应用以<strong>双朝代动态时间轴</strong>、<strong>十八帝全景档案</strong>、<strong>太祖太宗双系世系树与人物力导向网</strong>、<strong>历史转折剧场</strong>与<strong>数据洞察看板</strong>，全景呈现大宋兴衰脉络。
+            </p>
+            <div class="hero-cta-group">
+              <a href="#timeline-section" class="btn-primary-song">探索两宋全景时间轴 ↓</a>
+              <a href="#network-section" class="btn-secondary-song">皇室世系与君臣图谱</a>
+              <a href="#theater-section" class="btn-ghost-song">1127 靖康分水岭专题</a>
+            </div>
+          </div>
+
+          <div class="hero-overview-card song-card reveal-on-scroll is-visible">
+            <div class="card-header-seal">
+              <span class="song-seal-outline">国祚概览</span>
+              <span class="muted-meta">公元 960 年 – 1279 年</span>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-box">
+                <div class="kpi-label">绵延国祚</div>
+                <div class="kpi-value">319 年</div>
+                <div class="kpi-sub">北宋 167 年 · 南宋 152 年</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">帝王传世</div>
+                <div class="kpi-value">18 帝</div>
+                <div class="kpi-sub">北宋 9 帝 · 南宋 9 帝</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">双都格局</div>
+                <div class="kpi-value">汴京 · 临安</div>
+                <div class="kpi-sub">东京开封府 · 行在杭州府</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">并立政权</div>
+                <div class="kpi-value">辽夏金元</div>
+                <div class="kpi-sub">多极对峙下的文化鼎盛</div>
+              </div>
+            </div>
+            <div class="hero-quote">
+              <span>“华夏民族之文化，历数千载之演进，造极于赵宋之世。”</span>
+              <cite>—— 陈寅恪《邓广铭宋史职官志考证序》</cite>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 模块一：两宋全景时间轴与王朝脉络 -->
+      <section id="timeline-section" class="song-section reveal-on-scroll">
+        <div class="song-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">模块一 · 盛衰经纬</div>
+              <h2 class="section-title">两宋全景时间轴与王朝兴衰脉络</h2>
+              <p class="section-desc">
+                以 <strong>1127 年「靖康之变」</strong> 为分水岭，按在位时长比例展现十八帝谱系，并叠加国运兴衰指数曲线与同期北方政权（辽、西夏、金、蒙古/元）对照条。点击任意皇帝或转折点即可联动下钻。
+              </p>
+            </div>
+            <div class="timeline-controls">
+              <div class="segmented-group" id="timeline-dynasty-filter" role="group" aria-label="朝代筛选">
+                <button type="button" class="seg-btn active" data-era="all">两宋全景 (960–1279)</button>
+                <button type="button" class="seg-btn" data-era="northern">北宋 · 汴京 (960–1127)</button>
+                <button type="button" class="seg-btn" data-era="southern">南宋 · 临安 (1127–1279)</button>
+              </div>
+              <div class="zoom-controls" aria-label="时间轴缩放">
+                <span class="zoom-label">时间比例</span>
+                <button type="button" class="zoom-btn active" data-zoom="1">全景</button>
+                <button type="button" class="zoom-btn" data-zoom="1.6">1.6×</button>
+                <button type="button" class="zoom-btn" data-zoom="2.4">2.4×</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="song-card timeline-stage">
+            <div class="timeline-legend-bar">
+              <div class="legend-items">
+                <span class="legend-item"><i class="swatch swatch-north"></i>北宋（定都汴京）</span>
+                <span class="legend-item"><i class="swatch swatch-south"></i>南宋（定都临安）</span>
+                <span class="legend-item"><i class="swatch swatch-watershed"></i>1127 靖康分水岭</span>
+                <span class="legend-item"><i class="swatch swatch-curve"></i>王朝兴衰指数</span>
+                <span class="legend-item"><i class="swatch swatch-regime"></i>北方并立政权</span>
+              </div>
+              <div class="timeline-hint">提示：悬停曲线查看年表详情，横向滑动或拖拽时间轴，点击皇帝色块查看完整档案</div>
+            </div>
+
+            <div class="timeline-scroll-viewport song-scrollbar" id="timeline-viewport">
+              <div class="timeline-canvas" id="timeline-canvas"></div>
+            </div>
+
+            <!-- 时间轴快速游标条 -->
+            <div class="timeline-quick-strip" id="timeline-quick-strip"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 模块二：十八帝全景档案 -->
+      <section id="profile-section" class="song-section section-alt reveal-on-scroll">
+        <div class="song-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">模块二 · 帝王本纪</div>
+              <h2 class="section-title">十八帝全景档案与在位大事记</h2>
+              <p class="section-desc">
+                完整收录北宋九帝与南宋九帝生平、年号、继位方式、核心政绩、弊政得失及历史评价。点击在位事件可展开详细史实。
+              </p>
+            </div>
+            <div class="emperor-pager">
+              <button type="button" id="prev-emperor-btn" class="btn-outline-song">← 上一帝</button>
+              <span class="pager-counter" id="emperor-pager-counter">1 / 18</span>
+              <button type="button" id="next-emperor-btn" class="btn-outline-song">下一帝 →</button>
+            </div>
+          </div>
+
+          <!-- 十八帝索引切换条 -->
+          <div class="emperor-selector-strip song-scrollbar" id="emperor-selector-strip"></div>
+
+          <!-- 皇帝详情主容器 -->
+          <div id="emperor-profile-container" class="profile-container"></div>
+        </div>
+      </section>
+
+      <!-- 模块三：皇室世系与君臣人物关系图谱 -->
+      <section id="network-section" class="song-section reveal-on-scroll">
+        <div class="song-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">模块三 · 谱系与群像</div>
+              <h2 class="section-title">皇室世系树与君臣人物关系图谱</h2>
+              <p class="section-desc">
+                切换查看「皇室世系树」（清晰标识太祖系、太宗系与高宗禅位归宗）或「核心人物关系网」（支持拖拽、缩放与点击节点高亮关联人物）。
+              </p>
+            </div>
+
+            <div class="segmented-group" id="network-mode-switch" role="group" aria-label="图谱模式切换">
+              <button type="button" class="seg-btn active" data-mode="tree">皇室世系树</button>
+              <button type="button" class="seg-btn" data-mode="force">君臣人物关系网</button>
+            </div>
+          </div>
+
+          <div class="song-card network-workspace">
+            <!-- 工具栏 -->
+            <div class="network-toolbar" id="network-toolbar"></div>
+
+            <!-- 图谱主画布 + 详情侧栏 -->
+            <div class="network-grid">
+              <div class="network-canvas-wrap">
+                <div id="network-svg-container" class="network-svg-container"></div>
+                <div class="network-canvas-controls">
+                  <button type="button" id="net-zoom-in" class="icon-btn" title="放大">+</button>
+                  <button type="button" id="net-zoom-out" class="icon-btn" title="缩小">−</button>
+                  <button type="button" id="net-zoom-reset" class="icon-btn" title="重置视图">重置</button>
+                </div>
+                <div class="network-legend" id="network-legend"></div>
+              </div>
+
+              <aside class="network-inspector song-scrollbar" id="network-inspector">
+                <!-- 动态填充选中节点/世系节点详情 -->
+              </aside>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 模块四：王朝建立与重大历史事件剧场 -->
+      <section id="theater-section" class="song-section section-alt reveal-on-scroll">
+        <div class="song-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">模块四 · 风云剧场</div>
+              <h2 class="section-title">王朝转折点与重大历史事件剧场</h2>
+              <p class="section-desc">
+                聚焦建立北宋、中兴党争、靖康南渡与南宋抗元四大阶段转折点，支持按朝代与事件类型精准检索，还原两宋三百余年关键历史拐点。
+              </p>
+            </div>
+          </div>
+
+          <!-- 王朝四大转折高光舞台 -->
+          <div id="turning-points-showcase" class="turning-showcase"></div>
+
+          <!-- 筛选条 + 事件时间线剧场 -->
+          <div class="song-card theater-filter-bar">
+            <div class="filter-group">
+              <span class="filter-label">朝代</span>
+              <div class="segmented-group" id="event-dynasty-filter">
+                <button type="button" class="seg-btn active" data-dynasty="all">全部两宋</button>
+                <button type="button" class="seg-btn" data-dynasty="northern">北宋 (960–1127)</button>
+                <button type="button" class="seg-btn" data-dynasty="southern">南宋 (1127–1279)</button>
+              </div>
+            </div>
+            <div class="filter-group">
+              <span class="filter-label">类型</span>
+              <div class="segmented-group" id="event-type-filter">
+                <button type="button" class="seg-btn active" data-type="all">全部类型</button>
+                <button type="button" class="seg-btn" data-type="王朝转折">王朝转折</button>
+                <button type="button" class="seg-btn" data-type="政治变法">政治变法</button>
+                <button type="button" class="seg-btn" data-type="军事外交">军事外交</button>
+                <button type="button" class="seg-btn" data-type="文化科技">文化科技</button>
+              </div>
+            </div>
+            <div class="filter-search">
+              <input
+                type="search"
+                id="event-search-input"
+                placeholder="检索事件、人物或关键词（如：岳飞、变法、崖山）"
+                aria-label="检索历史事件"
+              />
+              <span class="event-count-badge" id="event-count-badge">共 0 项</span>
+            </div>
+          </div>
+
+          <div id="theater-events-list" class="theater-timeline-grid"></div>
+        </div>
+      </section>
+
+      <!-- 模块五：两宋数据洞察看板 -->
+      <section id="dashboard-section" class="song-section reveal-on-scroll">
+        <div class="song-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">模块五 · 史料数析</div>
+              <h2 class="section-title">两宋数据洞察看板</h2>
+              <p class="section-desc">
+                基于 ECharts 量化对比十八帝在位年限与享年分布，并通过多维雷达图与对比卡揭示北宋、南宋在疆域、经济、军事与政局上的结构差异。
+              </p>
+            </div>
+          </div>
+
+          <div class="dashboard-grid">
+            <!-- 图表1：十八帝在位时长与寿命柱状图 -->
+            <div class="song-card chart-card chart-card-wide">
+              <div class="chart-card-head">
+                <div>
+                  <h3 class="chart-title">十八帝在位时长与寿命（享年）对比</h3>
+                  <p class="chart-sub">仁宗（41年）、理宗（40年）居两宋之冠；钦宗、末帝各仅1年。点击柱体可查看皇帝档案</p>
+                </div>
+                <div class="chart-tag">单位：年 / 岁</div>
+              </div>
+              <div id="chart-reign-lifespan" class="echarts-box echarts-tall"></div>
+            </div>
+
+            <!-- 图表2：北宋 vs 南宋 朝代特征雷达图 -->
+            <div class="song-card chart-card">
+              <div class="chart-card-head">
+                <div>
+                  <h3 class="chart-title">北宋 vs 南宋 · 政局与国势雷达图</h3>
+                  <p class="chart-sub">六维格局对比：疆域、经济重心、外患压力、文化科技、权臣干政、集权稳固</p>
+                </div>
+              </div>
+              <div id="chart-dynasty-radar" class="echarts-box"></div>
+            </div>
+
+            <!-- 图表3：继位方式与事件类型统计 -->
+            <div class="song-card chart-card">
+              <div class="chart-card-head">
+                <div>
+                  <h3 class="chart-title">皇位传承方式与重大事件结构</h3>
+                  <p class="chart-sub">揭示两宋“宗室过继”“内禅”“垂帘”与非正常继统比例</p>
+                </div>
+              </div>
+              <div id="chart-succession-pie" class="echarts-box"></div>
+            </div>
+          </div>
+
+          <!-- 北宋 vs 南宋 结构化对比卡 -->
+          <div id="dynasty-comparison-cards" class="comparison-cards-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="song-footer">
+      <div class="song-container footer-inner">
+        <div class="footer-brand">
+          <span class="song-seal footer-seal">宋</span>
+          <div>
+            <div class="footer-title">大宋王朝全景交互历史图谱（960–1279）</div>
+            <div class="footer-meta">史料依据：《宋史》《续资治通鉴长编》《建炎以来系年要录》等正史脉络整理</div>
+          </div>
+        </div>
+        <div class="footer-links">
+          <a href="#timeline-section">全景时间轴</a>
+          <a href="#profile-section">十八帝档案</a>
+          <a href="#network-section">世系与图谱</a>
+          <a href="#theater-section">转折剧场</a>
+          <a href="#dashboard-section">数据看板</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- 全局悬浮提示框（Tooltip） -->
+    <div id="song-tooltip" class="song-tooltip" role="tooltip" aria-hidden="true"></div>
+
+    <!-- 皇帝速览抽屉（从图谱或图表点击下钻） -->
+    <div id="emperor-drawer-backdrop" class="drawer-backdrop" aria-hidden="true">
+      <div class="emperor-drawer song-scrollbar" role="dialog" aria-modal="true" aria-labelledby="drawer-emperor-title">
+        <div class="drawer-top">
+          <span class="song-seal-outline">帝王速览</span>
+          <button type="button" id="close-drawer-btn" class="icon-btn" aria-label="关闭抽屉">✕</button>
+        </div>
+        <div id="drawer-emperor-content"></div>
+      </div>
+    </div>
+
+    <!-- 快速选择十八帝模态框 -->
+    <div id="emperor-picker-backdrop" class="modal-backdrop" aria-hidden="true">
+      <div class="emperor-picker-modal song-card" role="dialog" aria-modal="true" aria-label="快速切换十八帝">
+        <div class="picker-head">
+          <h3>选择两宋十八帝</h3>
+          <button type="button" id="close-picker-btn" class="icon-btn" aria-label="关闭">✕</button>
+        </div>
+        <div id="emperor-picker-grid" class="picker-grid"></div>
+      </div>
+    </div>
+  </body>
+</html>
