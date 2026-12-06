@@ -1,6 +1,6 @@
 (() => {
   const key = 'ai-infra.language';
-  const dictionaries = window.LOCALES;
+  const dictionaries = window.LOCALES ?? {};
   let saved;
   try {
     saved = localStorage.getItem(key);
@@ -12,7 +12,9 @@
     : /^zh/i.test(navigator.language) ? 'zh' : 'en';
 
   function t(path, values = {}) {
-    const entry = path.split('.').reduce((value, part) => value?.[part], dictionaries[language]);
+    const parts = path.split('.');
+    const lookup = dictionary => parts.reduce((value, part) => value?.[part], dictionary);
+    const entry = lookup(dictionaries[language]) ?? lookup(dictionaries.en);
     return typeof entry === 'string'
       ? entry.replace(/\{(\w+)\}/g, (token, name) => values[name] ?? token)
       : entry;
@@ -21,11 +23,13 @@
   function translate() {
     document.documentElement.lang = language === 'zh' ? 'zh-Hans' : 'en';
     for (const node of document.querySelectorAll('[data-i18n]')) {
-      node.textContent = t(node.dataset.i18n);
+      const value = t(node.dataset.i18n);
+      if (typeof value === 'string' && value.trim()) node.textContent = value;
     }
     for (const [key, attribute] of [['i18nLabel', 'aria-label'], ['i18nTitle', 'title'], ['i18nContent', 'content']]) {
       for (const node of document.querySelectorAll('[data-' + key.replace(/[A-Z]/g, char => '-' + char.toLowerCase()) + ']')) {
-        node.setAttribute(attribute, t(node.dataset[key]));
+        const value = t(node.dataset[key]);
+        if (typeof value === 'string' && value.trim()) node.setAttribute(attribute, value);
       }
     }
     for (const button of document.querySelectorAll('[data-language]')) {

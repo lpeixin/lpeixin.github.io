@@ -54,13 +54,14 @@
       if (mode === 'FP4') button.textContent = fp4Format ?? mode;
     }
 
-    profile.hidden = !source;
-    if (source) {
+    if (profile) profile.hidden = !source;
+    if (profile && source) {
       const reference = document.querySelector('#ref-' + source);
+      const formattedBandwidth = number(bandwidth, 2);
       document.querySelector('#chip-memory').textContent = t('compute.memorySpec', {
-        capacity, memory: memoryType, bandwidth: number(bandwidth, 2),
-      });
-      document.querySelector('#chip-method').textContent = t('compute.profileNotes.' + chip.value);
+        capacity, memory: memoryType, bandwidth: formattedBandwidth,
+      }) ?? capacity + ' GB ' + memoryType + ' · ' + formattedBandwidth + ' TB/s';
+      document.querySelector('#chip-method').textContent = t('compute.profileNotes.' + chip.value) ?? '';
       profileSource.href = reference.href;
       profileSource.textContent = reference.textContent;
     }
