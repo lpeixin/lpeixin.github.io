@@ -1,0 +1,26 @@
+body, .site-header, .hero-art, .panel, .menu-links, .button, .language-control,
+.language-control button, .theme-toggle, .stack-button, .preview-icon,
+.control select, .segmented button, .lab-controls, .lab-status, .metric,
+.diagram, .node, .training-gpu, .timeline td, .memory-model, .memory-cell, .token {
+  transition: background-color .22s ease, border-color .22s ease, color .22s ease, box-shadow .22s ease;
+}
+.diagram text, .diagram .diagram-node, .diagram .wire, .diagram .pulse-wire,
+.diagram .particle, .diagram .axis, .stack-rail, .chart-line, .chart-point {
+  transition: fill .22s ease, stroke .22s ease, color .22s ease;
+}
+.stack-rail .flow, .pulse-wire, .hero-stream { animation: flow 2.4s linear infinite; }
+.meter-fill { transition: width .28s ease, background-color .22s ease; }
+.pulse-wire[data-idle] { animation-play-state: paused; opacity: .36; }
+.node[data-state="restore"] { animation: restore 1s ease-in-out infinite alternate; }
+.token { animation: token-in .22s ease-out; }
+
+@keyframes flow { to { stroke-dashoffset: -32; } }
+@keyframes restore { to { box-shadow: inset 0 0 0 2px var(--amber); } }
+@keyframes token-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .motion-particles { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-art stop { transition: stop-color .22s ease; }
+}

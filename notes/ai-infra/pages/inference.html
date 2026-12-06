@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" data-i18n-content="inference.description" content="An interactive guide to AI infrastructure.">
+    <title data-i18n="inference.pageTitle">Inference &amp; serving · AI Infra Atlas</title>
+    <script src="../js/theme.js"></script>
+    <link rel="stylesheet" href="../css/variables.css">
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/animations.css">
+    <script defer src="../js/locales/zh.js"></script>
+    <script defer src="../js/locales/en.js"></script>
+    <script defer src="../js/i18n.js"></script>
+    <script defer src="../js/demos/inference-demo.js"></script>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <symbol id="icon-logo" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z M3 12l9 5 9-5 M3 16l9 5 9-5"/></symbol>
+        <symbol id="icon-compute" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></symbol>
+        <symbol id="icon-networking" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M12 8v4m-7 4v-4h14v4"/></symbol>
+        <symbol id="icon-storage" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></symbol>
+        <symbol id="icon-orchestration" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="8" cy="18" r="2" fill="var(--surface)"/></symbol>
+        <symbol id="icon-training" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7m-3.5-3.5v7"/></symbol>
+        <symbol id="icon-inference" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-12h-7l1-8Z"/></symbol>
+        <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20.5 14A8.7 8.7 0 0 1 10 3.5 8.7 8.7 0 1 0 20.5 14Z"/></symbol>
+        <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+        <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+        <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+        <symbol id="icon-lab" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v6l-5 8a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-8V3M7 15h10"/></symbol>
+      </defs>
+    </svg>
+    <a href="#main" class="skip-link" data-i18n="common.skip">Skip to content</a>
+    <header class="site-header">
+      <nav class="shell nav" data-i18n-label="common.navigation" aria-label="Main navigation">
+        <a href="../index.html" class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-logo"/></svg></span><span>AI Infra Atlas</span></a>
+        <a href="../index.html" class="nav-home" data-i18n="common.overview">Overview</a>
+        <details class="module-menu">
+          <summary><span data-i18n="common.modules">Modules</span><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-chevron"/></svg></summary>
+          <div class="menu-links">
+            <a href="./compute.html"><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-compute"/></svg><span data-i18n="compute.name">Compute</span></a>
+<a href="./networking.html"><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-networking"/></svg><span data-i18n="networking.name">Interconnect</span></a>
+<a href="./storage.html"><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-storage"/></svg><span data-i18n="storage.name">Data &amp; storage</span></a>
+<a href="./orchestration.html"><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-orchestration"/></svg><span data-i18n="orchestration.name">Orchestration</span></a>
+<a href="./training.html"><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-training"/></svg><span data-i18n="training.name">Distributed training</span></a>
+<a href="./inference.html" aria-current="page"><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-inference"/></svg><span data-i18n="inference.name">Inference &amp; serving</span></a>
+          </div>
+        </details>
+        <div class="nav-controls">
+          <div class="language-control" role="group" aria-label="Language" data-i18n-label="common.language">
+            <button type="button" data-language="zh" lang="zh-Hans" aria-label="简体中文" aria-pressed="false">中</button>
+            <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+          </div>
+          <button type="button" class="theme-toggle" data-theme-toggle data-i18n-label="common.darkMode" data-i18n-title="common.darkMode" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" class="icon theme-moon" aria-hidden="true"><use href="#icon-moon"/></svg><svg viewBox="0 0 24 24" class="icon theme-sun" aria-hidden="true"><use href="#icon-sun"/></svg></button>
+        </div>
+      </nav>
+    </header>
+    <noscript><p class="shell">Enable JavaScript for the interactive guide. 请启用 JavaScript 以使用互动指南。</p></noscript>
+    <main id="main" class="shell" tabindex="-1">
+      <section class="module-hero" aria-labelledby="module-title">
+        <div class="breadcrumb"><a href="../index.html#architecture" data-i18n="common.overview">Overview</a><span aria-hidden="true">/</span><span data-i18n="inference.name">Inference &amp; serving</span></div>
+        <p data-i18n="inference.eyebrow" class="eyebrow">Inference &amp; serving</p>
+        <h1 data-i18n="inference.title" id="module-title">Inference &amp; serving</h1>
+        <p data-i18n="inference.description" class="lead"></p>
+      </section>
+      <section class="panel lab" aria-labelledby="lab-title">
+        <header class="lab-head">
+          <div><h2 data-i18n="inference.labTitle" id="lab-title"></h2><p data-i18n="inference.labIntro"></p></div><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-lab"/></svg>
+        </header>
+        <div class="lab-body">
+          <div class="lab-controls">
+            <fieldset class="control">
+                <legend data-i18n="inference.servingMode">Serving layout</legend>
+                <div class="segmented" id="serving-mode">
+                <button type="button" data-mode="split" aria-pressed="true" data-i18n="inference.split">PD split</button><button type="button" data-mode="shared" aria-pressed="false" data-i18n="inference.shared">Shared</button>
+                </div>
+              </fieldset>
+            <div class="control">
+                <label data-i18n="inference.promptLength" for="prompt-length">Prompt size</label>
+                <output id="prompt-length-value" for="prompt-length"></output>
+                <input id="prompt-length" type="range" min="128" max="2048" step="128" value="512">
+              </div>
+            <button data-i18n="inference.send" id="send-prompt" type="button" class="button button-primary" data-reveal-demo="#serving-diagram">Send prompt</button>
+            <button data-i18n="common.reset" id="reset-inference" type="button" class="button">Reset</button>
+          </div>
+          <div class="lab-view">
+            <svg id="serving-diagram" class="diagram" viewBox="0 0 600 145" role="img" data-i18n-label="inference.chartLabel"></svg>
+            <div class="metrics"><div class="metric"><span data-i18n="inference.ttft">TTFT</span><strong id="ttft">—</strong></div><div class="metric"><span data-i18n="inference.tpot">TPOT</span><strong id="tpot">—</strong></div><div class="metric"><span data-i18n="inference.transfer">KV transfer time</span><strong id="kv-transfer">—</strong></div></div>
+            <p id="serving-status" class="lab-status" role="status"></p>
+            <div class="token-stream" id="stream" role="list" data-i18n-label="inference.tokens"></div>
+            <div class="memory-toolbar"><h3 data-i18n="inference.memoryTitle">KV cache allocation</h3><button data-i18n="inference.grow" id="grow-cache" type="button" class="button">Grow request C</button></div>
+            <div class="memory-panels">
+           <section class="memory-model"><h3 data-i18n="inference.contiguous">Contiguous allocation</h3><div class="memory-grid" id="contiguous-grid" aria-hidden="true"></div>
+            <p id="contiguous-summary"></p></section>
+           <section class="memory-model"><h3 data-i18n="inference.paged">Paged allocation</h3><div class="memory-grid" id="paged-grid" aria-hidden="true"></div>
+            <p id="paged-summary"></p></section>
+         </div>
+            <p data-i18n="inference.memoryLegend" class="lab-note">A, B and C are requests. Hatched cells represent reserved capacity.</p>
+          </div>
+        </div>
+      </section>
+      <section class="section" aria-labelledby="concept-title">
+        <div class="section-head">
+          <div><h2 data-i18n="common.concepts" id="concept-title">How it works</h2></div>
+        </div>
+        <div class="concepts">
+          <article class="panel concept">
+            <h3 data-i18n="inference.cards.0.0"></h3>
+            <p data-i18n="inference.cards.0.1"></p>
+            <p data-i18n="inference.cards.0.2"></p>
+          </article>
+<article class="panel concept">
+            <h3 data-i18n="inference.cards.1.0"></h3>
+            <p data-i18n="inference.cards.1.1"></p>
+            <p data-i18n="inference.cards.1.2"></p>
+          </article>
+<article class="panel concept">
+            <h3 data-i18n="inference.cards.2.0"></h3>
+            <p data-i18n="inference.cards.2.1"></p>
+            <p data-i18n="inference.cards.2.2"></p>
+          </article>
+<article class="panel concept">
+            <h3 data-i18n="inference.cards.3.0"></h3>
+            <p data-i18n="inference.cards.3.1"></p>
+            <p data-i18n="inference.cards.3.2"></p>
+          </article>
+        </div>
+        <aside class="panel reading" aria-labelledby="sources-title">
+          <h3 data-i18n="common.sources" id="sources-title">Primary sources</h3>
+          <ul><li><a href="https://arxiv.org/abs/2309.06180" data-i18n="inference.sources.0"></a></li>
+<li><a href="https://docs.vllm.ai/en/v0.23.0/features/disagg_prefill/" data-i18n="inference.sources.1"></a></li>
+<li><a href="https://vllm.ai/blog/2025-09-05-anatomy-of-vllm" data-i18n="inference.sources.2"></a></li>
+<li><a href="https://docs.sglang.io/advanced_features/pd_disaggregation.html" data-i18n="inference.sources.3"></a></li></ul>
+        </aside>
+      </section>
+      <nav class="module-links" data-i18n-label="common.moduleNavigation"><a href="./training.html" class="button"><span data-i18n="common.previous">Previous</span> · <span data-i18n="training.name">Distributed training</span></a><a href="../index.html#architecture" class="button" data-i18n="common.back">Back to the overview</a></nav>
+    </main>
+    <footer class="site-footer">
+      <div class="shell footer-inner"><span>AI Infra Atlas</span><span data-i18n="common.footer">Technical snapshot · December 2026</span></div>
+    </footer>
+  </body>
+</html>

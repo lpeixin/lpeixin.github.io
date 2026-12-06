@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" data-i18n-content="home.description" content="An interactive guide to AI infrastructure.">
+    <title data-i18n="home.pageTitle">AI Infrastructure · AI Infra Atlas</title>
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css">
+    <link rel="stylesheet" href="./css/main.css">
+    <link rel="stylesheet" href="./css/animations.css">
+    <script defer src="./js/locales/zh.js"></script>
+    <script defer src="./js/locales/en.js"></script>
+    <script defer src="./js/i18n.js"></script>
+    <script defer src="./js/main-diagram.js"></script>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <symbol id="icon-logo" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z M3 12l9 5 9-5 M3 16l9 5 9-5"/></symbol>
+        <symbol id="icon-compute" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></symbol>
+        <symbol id="icon-networking" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M12 8v4m-7 4v-4h14v4"/></symbol>
+        <symbol id="icon-storage" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></symbol>
+        <symbol id="icon-orchestration" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="8" cy="18" r="2" fill="var(--surface)"/></symbol>
+        <symbol id="icon-training" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7m-3.5-3.5v7"/></symbol>
+        <symbol id="icon-inference" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-12h-7l1-8Z"/></symbol>
+        <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20.5 14A8.7 8.7 0 0 1 10 3.5 8.7 8.7 0 1 0 20.5 14Z"/></symbol>
+        <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+        <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+        <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+        <symbol id="icon-lab" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v6l-5 8a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-8V3M7 15h10"/></symbol>
+      </defs>
+    </svg>
+    <a href="#main" class="skip-link" data-i18n="common.skip">Skip to content</a>
+    <header class="site-header">
+      <nav class="shell nav" data-i18n-label="common.navigation" aria-label="Main navigation">
+        <a href="./index.html" class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-logo"/></svg></span><span>AI Infra Atlas</span></a>
+        <a href="./index.html" class="nav-home" data-i18n="common.overview" aria-current="page">Overview</a>
+        <details class="module-menu">
+          <summary><span data-i18n="common.modules">Modules</span><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-chevron"/></svg></summary>
+          <div class="menu-links">
+            <a href="./pages/compute.html"><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-compute"/></svg><span data-i18n="compute.name">Compute</span></a>
+<a href="./pages/networking.html"><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-networking"/></svg><span data-i18n="networking.name">Interconnect</span></a>
+<a href="./pages/storage.html"><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-storage"/></svg><span data-i18n="storage.name">Data &amp; storage</span></a>
+<a href="./pages/orchestration.html"><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-orchestration"/></svg><span data-i18n="orchestration.name">Orchestration</span></a>
+<a href="./pages/training.html"><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-training"/></svg><span data-i18n="training.name">Distributed training</span></a>
+<a href="./pages/inference.html"><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-inference"/></svg><span data-i18n="inference.name">Inference &amp; serving</span></a>
+          </div>
+        </details>
+        <div class="nav-controls">
+          <div class="language-control" role="group" aria-label="Language" data-i18n-label="common.language">
+            <button type="button" data-language="zh" lang="zh-Hans" aria-label="简体中文" aria-pressed="false">中</button>
+            <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+          </div>
+          <button type="button" class="theme-toggle" data-theme-toggle data-i18n-label="common.darkMode" data-i18n-title="common.darkMode" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" class="icon theme-moon" aria-hidden="true"><use href="#icon-moon"/></svg><svg viewBox="0 0 24 24" class="icon theme-sun" aria-hidden="true"><use href="#icon-sun"/></svg></button>
+        </div>
+      </nav>
+    </header>
+    <noscript><p class="shell">Enable JavaScript for the interactive guide. 请启用 JavaScript 以使用互动指南。</p></noscript>
+    <main id="main" class="shell" tabindex="-1">
+      <section class="hero" aria-labelledby="hero-title">
+        <div>
+          <p data-i18n="home.eyebrow" class="eyebrow">THE AI SYSTEMS STACK · 2026</p>
+          <h1 id="hero-title"><span data-i18n="home.heroTitle">AI Infrastructure</span><span data-i18n="home.heroSubtitle" class="hero-subtitle">An interactive guide</span></h1>
+          <p data-i18n="home.description" class="lead">Trace how chips, networks, data and scheduling work together to train and serve large models.</p>
+          <div class="hero-actions">
+            <a href="#architecture" class="button button-primary"><span data-i18n="home.explore">Explore the stack</span><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-arrow"/></svg></a>
+            <a href="./pages/compute.html" data-i18n="home.start">Start with compute</a>
+          </div>
+        </div>
+        <figure class="hero-art">
+          <svg viewBox="0 20 490 280" role="img" aria-labelledby="art-title art-desc">
+            <title id="art-title" data-i18n="home.artTitle">A rack-scale AI system</title>
+            <desc id="art-desc" data-i18n="home.artDesc">Three accelerator trays connect through a shared fabric, with animated paths for data movement.</desc>
+            <defs>
+              <pattern id="hero-grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0v25" fill="none" stroke="#91cdce" stroke-opacity=".13"/></pattern>
+              <linearGradient id="hero-glow" x2="1" y2="1"><stop stop-color="var(--rack-start)"/><stop offset="1" stop-color="var(--rack-end)"/></linearGradient>
+              <linearGradient id="tray-fill" x2="1" y2="1"><stop stop-color="var(--rack-tray-start)"/><stop offset="1" stop-color="var(--rack-tray-end)"/></linearGradient>
+              <g id="board">
+                <path d="m0 0 144-25 106 49-145 28Z" fill="url(#tray-fill)" stroke="#8db9c4"/>
+                <path d="M0 0v14l105 52V52Z" fill="#143a4c" stroke="#6294a6"/>
+                <path d="m105 52 145-28v14L105 66Z" fill="#1c4a58" stroke="#77b5bd"/>
+                <path d="m22 2 33-6 27 13-33 7Zm44-8 33-6 27 13-33 7Zm44-8 33-6 27 13-33 7Z" stroke="#87ecd8" stroke-width="1.2" fill="#2d7d79"/>
+                <path d="m59 22 34-7 26 13-34 7Zm44-9 34-7 26 13-34 7Zm43-8 34-7 26 13-34 7Z" stroke="#87ecd8" stroke-width="1.2" fill="#205b58"/>
+                <path d="m121 56 18-3m8-2 18-3m8-2 18-3m8-2 18-3" stroke="#a1e9e0" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="230" cy="35" r="2" fill="#97f9df"/>
+              </g>
+            </defs>
+            <path d="M0 0h490v320H0Z" fill="url(#hero-glow)"/>
+            <path d="M0 0h490v320H0Z" fill="url(#hero-grid)"/>
+            <g fill="none" stroke="#80ddd1" stroke-opacity=".35">
+              <path d="m22 208 82-16 118 57 199-39 44 20m-427 15 77-15 95 46 203-40"/>
+              <path d="m95 123 160-31 137 65v82M95 123v125l131 63 166-31" stroke-dasharray="3 7"/>
+            </g>
+            <g class="hero-stream" fill="none" stroke="#76f1d4" stroke-dasharray="4 12" stroke-width="2.25">
+              <path d="m22 208 82-16 118 57 199-39 44 20"/>
+              <path d="m412 245-204 40-94-44-76 15"/>
+            </g>
+            <g stroke="#71bbbd" stroke-width="1.3" opacity=".68">
+              <path d="M109 98v134m107-86v136m143-164v135m-107-185v132"/>
+            </g>
+            <use href="#board" x="109" y="183"/>
+            <use href="#board" x="109" y="131"/>
+            <use href="#board" x="109" y="79"/>
+            <path d="M390 105h47m-19 10h19M49 157h34m-34 9h20m306 100h51" stroke="#a0d4d5" stroke-opacity=".46"/>
+            <circle cx="388" cy="105" r="3" fill="#8df2d9"/><circle cx="49" cy="157" r="3" fill="#8df2d9"/><circle cx="425" cy="266" r="3" fill="#8df2d9"/>
+          </svg>
+          <figcaption class="hero-caption"><span data-i18n="home.artLabel">RACK-SCALE COMPUTE</span><span data-i18n="home.artLegend">Accelerators / fabric / data</span></figcaption>
+        </figure>
+      </section>
+      <section id="architecture" class="section" aria-labelledby="architecture-title">
+        <div class="section-head">
+          <div><p data-i18n="home.archEyebrow" class="eyebrow">SYSTEM MAP</p><h2 data-i18n="home.archTitle" id="architecture-title">How the stack fits together</h2></div>
+          <p data-i18n="home.archInstruction">Select a layer to see what it does.</p>
+        </div>
+        <div class="atlas">
+          <div class="panel stack-panel">
+            <svg class="stack-rail" viewBox="0 0 18 360" preserveAspectRatio="none" aria-hidden="true">
+              <path class="base" d="M9 11v339" fill="none" vector-effect="non-scaling-stroke" stroke-width="2"/>
+              <path class="flow" d="M9 350V15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="6 10" vector-effect="non-scaling-stroke"/>
+              <path d="m5 16 4-9 4 9" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+            </svg>
+            <div class="stack-buttons" role="group" data-i18n-label="home.layers">
+            <button type="button" class="stack-button" data-module="inference" aria-controls="layer-preview" aria-pressed="false">
+              <span class="stack-index" aria-hidden="true">06</span><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-inference"/></svg>
+              <span data-i18n="inference.name" class="stack-name">Inference &amp; serving</span><span data-i18n="inference.tech" class="stack-tech">vLLM · KV cache</span>
+            </button><button type="button" class="stack-button" data-module="training" aria-controls="layer-preview" aria-pressed="false">
+              <span class="stack-index" aria-hidden="true">05</span><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-training"/></svg>
+              <span data-i18n="training.name" class="stack-name">Distributed training</span><span data-i18n="training.tech" class="stack-tech">DP · TP · PP · EP</span>
+            </button><button type="button" class="stack-button" data-module="orchestration" aria-controls="layer-preview" aria-pressed="false">
+              <span class="stack-index" aria-hidden="true">04</span><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-orchestration"/></svg>
+              <span data-i18n="orchestration.name" class="stack-name">Orchestration</span><span data-i18n="orchestration.tech" class="stack-tech">K8s · Slurm · Ray</span>
+            </button><button type="button" class="stack-button" data-module="storage" aria-controls="layer-preview" aria-pressed="false">
+              <span class="stack-index" aria-hidden="true">03</span><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-storage"/></svg>
+              <span data-i18n="storage.name" class="stack-name">Data &amp; storage</span><span data-i18n="storage.tech" class="stack-tech">Lustre · NVMe</span>
+            </button><button type="button" class="stack-button" data-module="networking" aria-controls="layer-preview" aria-pressed="false">
+              <span class="stack-index" aria-hidden="true">02</span><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-networking"/></svg>
+              <span data-i18n="networking.name" class="stack-name">Interconnect</span><span data-i18n="networking.tech" class="stack-tech">NVLink · RDMA</span>
+            </button><button type="button" class="stack-button" data-module="compute" aria-controls="layer-preview" aria-pressed="true">
+              <span class="stack-index" aria-hidden="true">01</span><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-compute"/></svg>
+              <span data-i18n="compute.name" class="stack-name">Compute</span><span data-i18n="compute.tech" class="stack-tech">GPU · TPU · HBM</span>
+            </button>
+            </div>
+          </div>
+          <aside id="layer-preview" class="panel preview" aria-labelledby="preview-title">
+            <div class="preview-top"><span class="preview-icon"><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-compute"/></svg></span><p data-i18n="home.quickLook" class="eyebrow">LAYER BRIEF</p></div>
+            <h3 id="preview-title"></h3>
+            <p id="preview-text"></p>
+            <dl>
+              <div><dt data-i18n="home.metric">What to measure</dt><dd id="preview-metric"></dd></div>
+              <div><dt data-i18n="home.representative">Representative technologies</dt><dd id="preview-tech"></dd></div>
+            </dl>
+            <a id="preview-link" class="button button-primary" href="./pages/compute.html"><span data-i18n="home.deepDive">Study this layer</span><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-arrow"/></svg></a>
+            <p id="layer-announcement" class="visually-hidden" role="status"></p>
+          </aside>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <div class="shell footer-inner"><span>AI Infra Atlas</span><span data-i18n="common.footer">Technical snapshot · December 2026</span></div>
+    </footer>
+  </body>
+</html>
