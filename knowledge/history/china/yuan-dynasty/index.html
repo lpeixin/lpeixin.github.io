@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>大元九十八年：元朝全景交互图谱（1271—1368）</title>
+    <meta
+      name="description"
+      content="中国元朝（1271—1368）数据可视化交互式历史网页：蒙古帝国渊源、国运兴衰曲线、正统十一帝时间轴与在位时长甘特图、皇室与权臣关系力导向图谱、重大事件时间线及「汉人眼中的大元」专题。"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23A63429'/%3E%3Crect x='5' y='5' width='54' height='54' rx='7' fill='none' stroke='%23FAF7F0' stroke-width='2' stroke-opacity='0.85'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='serif' font-weight='bold' font-size='34' fill='%23FAF7F0'%3E%E5%85%83%3C/text%3E%3C/svg%3E"
+    />
+
+    <!-- 防闪烁主题初始化：优先读取 localStorage，否则跟随系统暗色偏好，默认宣纸浅色 -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('yuan-dynasty-theme');
+          var prefersDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var theme = saved === 'dark' || saved === 'light' ? saved : prefersDark ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+
+    <!-- 字体：Noto Serif SC + Noto Sans SC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind Play CDN（仅用于网格与间距排版，色彩全面托管于 CSS 变量以实现双主题无缝切换） -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- 样式表 -->
+    <link rel="stylesheet" href="./css/style.css" />
+
+    <!-- 可视化与图标库 CDN -->
+    <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+    <!-- 数据层与主交互脚本（非 module，支持 file:// 直接双击打开） -->
+    <script defer src="./js/data.js"></script>
+    <script defer src="./js/app.js"></script>
+  </head>
+
+  <body class="yuan-body yuan-scrollbar">
+    <!-- 顶部吸顶导航栏 -->
+    <header class="yuan-navbar sticky top-0 z-40" id="top-nav">
+      <div class="yuan-top-stripe"></div>
+      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <!-- 品牌印章 -->
+        <a href="#hero" class="flex items-center gap-3 shrink-0 group" aria-label="返回顶部">
+          <span class="seal-baiwen w-10 h-10 text-xl transition-transform group-hover:scale-105">元</span>
+          <div>
+            <div class="font-serif-sc font-bold text-base sm:text-lg tracking-wide leading-tight">
+              大元九十八年全景图谱
+            </div>
+            <div class="text-[11px] tracking-wider hidden sm:block" style="color: var(--text-muted)">
+              1271—1368 · 正统十一帝 · 草原法统与中原典章的碰撞
+            </div>
+          </div>
+        </a>
+
+        <!-- 桌面端锚点导航 -->
+        <nav class="hidden lg:flex items-center gap-1" aria-label="主导航">
+          <a href="#hero" class="nav-pill active" data-section="hero">宏观国运</a>
+          <a href="#emperors-section" class="nav-pill" data-section="emperors-section">十一帝谱系</a>
+          <a href="#network-section" class="nav-pill" data-section="network-section">人物关系网</a>
+          <a href="#events-section" class="nav-pill" data-section="events-section">大事时间线</a>
+          <a href="#han-perspective-section" class="nav-pill" data-section="han-perspective-section">汉地专题</a>
+        </nav>
+
+        <!-- 右侧全局搜索与双主题切换 -->
+        <div class="flex items-center gap-2 sm:gap-2.5 flex-1 lg:flex-initial justify-end max-w-md">
+          <div class="relative flex-1 max-w-[200px] sm:max-w-[240px]">
+            <i
+              data-lucide="search"
+              class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              style="color: var(--text-muted)"
+            ></i>
+            <input
+              id="global-search-input"
+              type="search"
+              autocomplete="off"
+              placeholder="搜皇帝、人物、事件..."
+              class="w-full pl-8 pr-7 py-1.5 text-xs sm:text-sm rounded-full focus:outline-none transition"
+              style="
+                background-color: var(--bg-surface);
+                color: var(--text-main);
+                border: 1px solid var(--border-hairline);
+              "
+            />
+            <button
+              id="global-search-clear"
+              type="button"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2"
+              style="color: var(--text-muted)"
+              aria-label="清除搜索"
+            >
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+            <div
+              id="global-search-results"
+              class="hidden search-dropdown absolute left-0 right-0 mt-2 rounded-xl max-h-80 overflow-y-auto yuan-scrollbar z-50 divide-y"
+              style="border-color: var(--border-accent)"
+            ></div>
+          </div>
+
+          <button
+            id="theme-toggle-btn"
+            type="button"
+            class="theme-toggle-btn shrink-0"
+            aria-label="切换日览或夜览模式"
+            title="切换宣纸浅色 / 墨黑夜览模式"
+          >
+            <i id="theme-toggle-icon" data-lucide="moon" class="w-3.5 h-3.5"></i>
+            <span id="theme-toggle-label" class="hidden sm:inline">墨黑夜览</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 移动端快捷导航 -->
+      <div
+        class="lg:hidden px-4 py-2 flex items-center gap-1.5 overflow-x-auto yuan-scrollbar"
+        style="border-top: 1px solid var(--border-hairline)"
+      >
+        <a href="#hero" class="nav-pill active shrink-0 text-xs" data-section="hero">宏观国运</a>
+        <a href="#emperors-section" class="nav-pill shrink-0 text-xs" data-section="emperors-section">十一帝谱系</a>
+        <a href="#network-section" class="nav-pill shrink-0 text-xs" data-section="network-section">人物关系网</a>
+        <a href="#events-section" class="nav-pill shrink-0 text-xs" data-section="events-section">大事时间线</a>
+        <a href="#han-perspective-section" class="nav-pill shrink-0 text-xs" data-section="han-perspective-section">汉地专题</a>
+      </div>
+    </header>
+
+    <main class="max-w-[1380px] mx-auto px-4 sm:px-6 pb-20">
+      <!-- =================================================================
+           模块 1：顶部首屏与王朝宏观仪表盘 (Hero & Overview)
+           ================================================================= -->
+      <section id="hero" class="pt-8 sm:pt-12 pb-12">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <!-- 左侧叙事主视觉 -->
+          <div class="lg:col-span-7 flex gap-5">
+            <!-- 克制的中式竖排小字装饰 -->
+            <div class="hidden sm:flex flex-col items-center pt-1 shrink-0">
+              <span class="vertical-ornament text-xs">大哉乾元 · 万物资始</span>
+              <span class="w-px h-16 mt-3" style="background-color: var(--border-accent)"></span>
+            </div>
+
+            <div class="space-y-5 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="seal-zhuwen px-2.5 py-0.5 text-xs">大元一统</span>
+                <span class="tag-pine">草原大汗法统 × 中原行省体制</span>
+                <span class="text-xs font-num" style="color: var(--text-muted)">1271 — 1368</span>
+              </div>
+
+              <h1 class="font-serif-sc font-black text-3xl sm:text-4xl lg:text-[2.75rem] leading-tight tracking-tight">
+                大元九十八年
+                <span class="block text-lg sm:text-2xl font-semibold mt-2" style="color: var(--accent-cinnabar)">
+                  从忽必烈定鼎大都到妥懽帖睦尔北遁的盛衰经纬
+                </span>
+              </h1>
+
+              <p class="text-sm sm:text-base leading-relaxed" style="color: var(--text-muted)">
+                始于 1206 年斡难河源大蒙古国兴起，1271 年忽必烈取《易经》“大哉乾元”定国号为<strong>大元</strong>，1279 年崖山一统终结三百余年分裂，至 1368 年明军北伐、顺帝北遁开启北元余绪。本图谱以客观史料为基，全景梳理正统<strong>十一位皇帝</strong>的兴替脉络、权臣与皇室博弈，以及汉地士庶在碰撞、压抑与融合中的真实图景。
+              </p>
+
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <a href="#emperors-section" class="btn-yuan-primary">
+                  <i data-lucide="crown" class="w-4 h-4"></i>
+                  <span>纵览十一帝谱系</span>
+                </a>
+                <a href="#network-section" class="btn-yuan-secondary">
+                  <i data-lucide="share-2" class="w-4 h-4"></i>
+                  <span>人物关系网络</span>
+                </a>
+                <a href="#han-perspective-section" class="btn-yuan-secondary">
+                  <i data-lucide="book-open" class="w-4 h-4"></i>
+                  <span>汉地视角专题</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右侧核心元数据 KPI 卡片 -->
+          <div class="lg:col-span-5 yuan-card p-5 sm:p-6 space-y-5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="seal-zhuwen px-2 py-0.5 text-xs">王朝元数据</span>
+                <span class="text-xs font-num" style="color: var(--text-muted)">公元 1271—1368</span>
+              </div>
+              <span class="text-xs" style="color: var(--text-subtle)">腹里中书省 · 十行省</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3" id="hero-kpi-grid">
+              <!-- JS 动态填充 -->
+            </div>
+
+            <div class="source-quote text-xs sm:text-sm space-y-1">
+              <p id="hero-quote-text" class="leading-relaxed"></p>
+              <p id="hero-quote-source" class="text-right text-[11px]" style="color: var(--text-muted)"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 蒙古渊源（序章）与北元余绪（尾声）折叠面板 -->
+        <div class="mt-8 yuan-card p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <span class="tag-gold">前史与余绪</span>
+              <h2 class="font-serif-sc font-bold text-sm sm:text-base">
+                王朝两端：从蒙古帝国渊源（1206—1259）到北元延续（1368—1388）
+              </h2>
+            </div>
+            <button
+              id="toggle-prologue-btn"
+              type="button"
+              class="filter-chip"
+              aria-expanded="false"
+            >
+              <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
+              <span id="toggle-prologue-label">展开前后史脉络</span>
+            </button>
+          </div>
+          <div id="prologue-epilogue-panel" class="hidden mt-4 pt-4" style="border-top: 1px solid var(--border-hairline)">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <h3 class="font-serif-sc font-bold text-sm mb-3 flex items-center gap-2" style="color: var(--accent-pine)">
+                  <span class="w-2 h-2 rounded-full" style="background-color: var(--accent-pine)"></span>
+                  序章 · 蒙古帝国渊源（1206—1259）
+                </h3>
+                <div class="space-y-2.5" id="prologue-list"></div>
+              </div>
+              <div>
+                <h3 class="font-serif-sc font-bold text-sm mb-3 flex items-center gap-2" style="color: var(--accent-cinnabar)">
+                  <span class="w-2 h-2 rounded-full" style="background-color: var(--accent-cinnabar)"></span>
+                  尾声 · 顺帝北遁与北元延续（1368—1388）
+                </h3>
+                <div class="space-y-2.5" id="epilogue-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 王朝国运 / 政局稳定度曲线 -->
+        <div class="mt-6 yuan-card p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="seal-zhuwen px-2 py-0.5 text-[11px]">国运经纬</span>
+                <span class="text-xs" style="color: var(--text-muted)">点击曲线上的历史节点，可直接查阅对应皇帝或关键事件</span>
+              </div>
+              <h2 class="font-serif-sc font-bold text-xl sm:text-2xl">
+                大元政局稳定度与国运波动曲线（1260—1368）
+              </h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="tag-pine">1279 崖山峰值</span>
+              <span class="tag-cinnabar">1307—1332 频迭低谷（25年8帝）</span>
+              <span class="tag-gold">1341 至正回暖 → 1351 崩解</span>
+            </div>
+          </div>
+          <div id="fortune-chart" class="w-full h-[320px] sm:h-[360px]"></div>
+        </div>
+      </section>
+
+      <div class="hairline-divider my-4"></div>
+
+      <!-- =================================================================
+           模块 2：元朝历代皇帝时间轴与在位时长可视化
+           ================================================================= -->
+      <section id="emperors-section" class="py-12 reveal-section">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+          <div>
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="seal-zhuwen px-2 py-0.5 text-[11px]">模块二 · 帝系谱牒</span>
+              <span class="text-xs" style="color: var(--text-muted)">正统十一帝全景 · 两头稳长、中段剧烈短命</span>
+            </div>
+            <h2 class="font-serif-sc font-bold text-2xl sm:text-3xl">
+              元朝历代皇帝在位时长对比与谱系档案
+            </h2>
+            <p class="text-sm mt-1 max-w-3xl" style="color: var(--text-muted)">
+              世祖忽必烈与末帝妥懽帖睦尔分别居中原三十余载，而中叶武宗至宁宗短短二十五年间（1307—1332）竟八易其主。点击条形图或下方任一皇帝卡片，均可展开详尽政绩、人物关系与客观史评抽屉。
+            </p>
+          </div>
+        </div>
+
+        <!-- 在位时长横向对比图 (ECharts) -->
+        <div class="yuan-card p-5 sm:p-6 mb-7">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="font-serif-sc font-bold text-base sm:text-lg">
+              十一帝在位时长横向对比（年）
+            </h3>
+            <div class="flex flex-wrap items-center gap-3 text-xs" style="color: var(--text-muted)">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3 h-2.5 rounded-sm inline-block" style="background-color: var(--accent-gold)"></span>
+                建国前大汗期 (1260—1271)
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3 h-2.5 rounded-sm inline-block" style="background-color: var(--accent-pine)"></span>
+                开国与守成 / 相对稳定
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3 h-2.5 rounded-sm inline-block" style="background-color: var(--accent-cinnabar)"></span>
+                频迭夺嫡 / 末世倾颓
+              </span>
+            </div>
+          </div>
+          <div id="reign-duration-chart" class="w-full h-[360px] sm:h-[400px]"></div>
+        </div>
+
+        <!-- 皇帝阶段筛选器 -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div class="flex flex-wrap items-center gap-2" id="emperor-phase-filters">
+            <button type="button" class="filter-chip active-cinnabar" data-phase="all">全部十一帝</button>
+            <button type="button" class="filter-chip" data-phase="founding">开国与守成（世祖 · 成宗）</button>
+            <button type="button" class="filter-chip" data-phase="turmoil">皇位频迭期（武宗至宁宗 · 25年8帝）</button>
+            <button type="button" class="filter-chip" data-phase="collapse">末世倾颓（顺帝）</button>
+          </div>
+          <span class="text-xs" style="color: var(--text-subtle)">点击卡片查看政策举措与关系详情 →</span>
+        </div>
+
+        <!-- 皇帝卡片网格 -->
+        <div id="emperors-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <!-- JS 动态渲染 -->
+        </div>
+      </section>
+
+      <div class="hairline-divider my-4"></div>
+
+      <!-- =================================================================
+           模块 3：皇室世系与核心人物关系网络图 (D3 Force-Directed)
+           ================================================================= -->
+      <section id="network-section" class="py-12 reveal-section">
+        <div class="mb-6">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="seal-zhuwen px-2 py-0.5 text-[11px]">模块三 · 权柄脉络</span>
+            <span class="text-xs" style="color: var(--text-muted)">D3 力导向图谱 · 支持拖拽、滚轮缩放与阵营高亮</span>
+          </div>
+          <h2 class="font-serif-sc font-bold text-2xl sm:text-3xl">
+            皇室世系与朝野核心人物关系网络
+          </h2>
+          <p class="text-sm mt-1 max-w-3xl" style="color: var(--text-muted)">
+            元朝中期的剧烈政局源于草原“忽里台”军事推举传统与中原嫡长子继承制之间的深刻冲突。使用下方预设高亮按钮，一键洞察【武宗系 vs 仁宗系】争位与【权臣专政】链条。
+          </p>
+        </div>
+
+        <div class="yuan-card p-4 sm:p-6 space-y-4">
+          <!-- 一键故事高亮预设 -->
+          <div>
+            <div class="text-xs font-semibold mb-2" style="color: var(--text-muted)">
+              核心看点一键高亮：
+            </div>
+            <div id="network-presets" class="flex flex-wrap gap-2">
+              <!-- JS 动态填充 -->
+            </div>
+            <p id="network-preset-desc" class="text-xs mt-2" style="color: var(--text-muted)"></p>
+          </div>
+
+          <!-- 节点分类筛选 + 画布控制 -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2" style="border-top: 1px solid var(--border-hairline)">
+            <div class="flex flex-wrap items-center gap-1.5" id="network-category-filters">
+              <button type="button" class="filter-chip active" data-cat="all">全部人物</button>
+              <button type="button" class="filter-chip" data-cat="emperor">大元皇帝</button>
+              <button type="button" class="filter-chip" data-cat="consort">皇后与太后</button>
+              <button type="button" class="filter-chip" data-cat="minister">文臣与名将</button>
+              <button type="button" class="filter-chip" data-cat="power_broker">权臣与理财臣</button>
+              <button type="button" class="filter-chip" data-cat="rebel">反元起义领袖</button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button id="zoom-in-btn" type="button" class="filter-chip" title="放大">
+                <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="zoom-out-btn" type="button" class="filter-chip" title="缩小">
+                <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="zoom-reset-btn" type="button" class="filter-chip" title="重置视图">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>重置视角</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- D3 图谱画布 -->
+          <div id="network-graph-container">
+            <svg id="network-svg" class="w-full h-full"></svg>
+            <!-- 左下角图例 -->
+            <div
+              class="absolute left-3 bottom-3 px-3 py-2 rounded-lg text-[11px] flex flex-wrap gap-x-3 gap-y-1 pointer-events-none"
+              style="
+                background-color: var(--bg-card);
+                border: 1px solid var(--border-hairline);
+                backdrop-filter: blur(8px);
+              "
+            >
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#A63429"></span>皇帝</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#C59B5F"></span>后妃</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#3A5F52"></span>文臣名将</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#8E4A84"></span>权臣</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#D96B27"></span>起义领袖</span>
+            </div>
+            <!-- 右下角操作提示 -->
+            <div
+              class="hidden sm:block absolute right-3 bottom-3 px-2.5 py-1 rounded-md text-[11px] pointer-events-none"
+              style="
+                background-color: var(--bg-card);
+                border: 1px solid var(--border-hairline);
+                color: var(--text-muted);
+              "
+            >
+              拖拽节点调整位置 · 滚轮缩放 · 点击节点打开详情档案
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="hairline-divider my-4"></div>
+
+      <!-- =================================================================
+           模块 4：重大历史事件交互时间线
+           ================================================================= -->
+      <section id="events-section" class="py-12 reveal-section">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+          <div>
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="seal-zhuwen px-2 py-0.5 text-[11px]">模块四 · 历史坐标</span>
+              <span class="text-xs" style="color: var(--text-muted)">十二大关键节点 · 按维度筛选并查阅原典引文</span>
+            </div>
+            <h2 class="font-serif-sc font-bold text-2xl sm:text-3xl">
+              重大历史事件交互时间线
+            </h2>
+          </div>
+
+          <div class="flex flex-wrap gap-2" id="event-category-filters">
+            <button type="button" class="filter-chip active-cinnabar" data-cat="all">全部事件</button>
+            <button type="button" class="filter-chip" data-cat="politics">政治与皇位更迭</button>
+            <button type="button" class="filter-chip" data-cat="military">军事与统一</button>
+            <button type="button" class="filter-chip" data-cat="economy">经济与制度</button>
+            <button type="button" class="filter-chip" data-cat="culture">文化与汉地社会</button>
+          </div>
+        </div>
+
+        <div id="events-timeline" class="timeline-rail space-y-4">
+          <!-- JS 动态渲染 -->
+        </div>
+      </section>
+
+      <div class="hairline-divider my-4"></div>
+
+      <!-- =================================================================
+           模块 5：专题视角——「汉人眼中的大元：碰撞、压抑与融合」
+           ================================================================= -->
+      <section id="han-perspective-section" class="py-12 reveal-section">
+        <div class="mb-6">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="seal-zhuwen px-2 py-0.5 text-[11px]">模块五 · 专题深析</span>
+            <span class="text-xs" style="color: var(--text-muted)">基于《元史》《元典章》《叠山集》等史料的客观多维观察</span>
+          </div>
+          <h2 class="font-serif-sc font-bold text-2xl sm:text-3xl">
+            汉人眼中的大元：碰撞、压抑与融合
+          </h2>
+          <p id="han-intro-text" class="text-sm sm:text-base mt-2 max-w-4xl leading-relaxed" style="color: var(--text-muted)"></p>
+        </div>
+
+        <!-- 四维度交互切换面板 -->
+        <div class="yuan-card p-5 sm:p-6 mb-7">
+          <div class="flex flex-wrap gap-2 mb-5 pb-4" id="han-pillar-tabs" style="border-bottom: 1px solid var(--border-hairline)">
+            <!-- JS 动态渲染 4 个维度按钮 -->
+          </div>
+          <div id="han-pillar-content">
+            <!-- JS 动态渲染当前选中的维度内容 -->
+          </div>
+        </div>
+
+        <!-- 实证数据可视化双栏：科举名额倾斜 vs 宝钞信用演进 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="yuan-card p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="tag-cinnabar">《元史·选举志》实录</span>
+              <span class="text-xs font-num" style="color: var(--text-muted)">1315 延祐复科</span>
+            </div>
+            <h3 class="font-serif-sc font-bold text-lg mb-1">
+              四等人科举定额与考核场次对比
+            </h3>
+            <p class="text-xs mb-3" style="color: var(--text-muted)">
+              乡试 300 人、会试 100 人在名义上四等均分（各占 25%）；但汉人、南人人口占据全国八成以上且须考三场经义，实际录取难度悬殊。
+            </p>
+            <div id="keju-chart" class="w-full h-[270px]"></div>
+          </div>
+
+          <div class="yuan-card p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="tag-gold">《元史·食货志》脉络</span>
+              <span class="text-xs font-num" style="color: var(--text-muted)">1260—1350</span>
+            </div>
+            <h3 class="font-serif-sc font-bold text-lg mb-1">
+              元代纸币（宝钞）相对购买力演进示意
+            </h3>
+            <p class="text-xs mb-3" style="color: var(--text-muted)">
+              人类史上首次全面推行纯纸币制度：早年“中统钞”有丝银备兑而信用卓著；至元末增发贬值，至正十年（1350）滥印交钞导致“物价逾十倍”。
+            </p>
+            <div id="currency-chart" class="w-full h-[270px]"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="py-8 text-center text-xs" style="border-top: 1px solid var(--border-hairline); color: var(--text-muted)">
+      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 space-y-2">
+        <div class="font-serif-sc font-semibold text-sm" style="color: var(--text-main)">
+          大元九十八年全景交互图谱（1271—1368）
+        </div>
+        <p>
+          主要史料参照：《元史》《新元史》《元典章》《南村辍耕录》《叠山集》及现代蒙元史研究成果 · 纯静态零后端架构
+        </p>
+      </div>
+    </footer>
+
+    <!-- =================================================================
+         统一详情侧边抽屉 (Detail Drawer)
+         ================================================================= -->
+    <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
+    <aside
+      id="detail-drawer"
+      class="drawer-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-title"
+      tabindex="-1"
+    >
+      <div
+        class="px-5 py-4 flex items-center justify-between gap-3 shrink-0"
+        style="border-bottom: 1px solid var(--border-hairline)"
+      >
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="drawer-seal" class="seal-baiwen px-2 py-0.5 text-xs shrink-0">档案</span>
+          <h2 id="drawer-title" class="font-serif-sc font-bold text-lg truncate">详情档案</h2>
+        </div>
+        <button
+          id="drawer-close-btn"
+          type="button"
+          class="p-1.5 rounded-lg transition hover:opacity-80"
+          style="background-color: var(--bg-elevated); color: var(--text-main)"
+          aria-label="关闭详情面板"
+        >
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="drawer-body" class="p-5 sm:p-6 overflow-y-auto yuan-scrollbar flex-1 space-y-5">
+        <!-- JS 动态填充皇帝 / 人物 / 事件详情 -->
+      </div>
+    </aside>
+  </body>
+</html>
