@@ -70,14 +70,22 @@
         </header>
         <div class="lab-body">
           <div class="lab-controls">
-            <div class="control"><label for="chip" data-i18n="compute.chip">Accelerator</label>
-            <select id="chip">
-              <option value="hopper">H100 · Hopper</option>
-              <option value="blackwell" selected>B200 · Blackwell</option>
-              <option value="rubin">Rubin</option>
-              <option value="mi300x">AMD Instinct MI300X</option>
-              <option value="mi350x">AMD Instinct MI350X</option>
-            </select></div><fieldset class="control">
+            <div class="control">
+              <label for="chip" data-i18n="compute.chip">Accelerator</label>
+              <select id="chip">
+                <option value="hopper">H100 · Hopper</option>
+                <option value="h200" data-i18n="compute.chipNames.h200">NVIDIA H200 SXM</option>
+                <option value="h800" data-i18n="compute.chipNames.h800">NVIDIA H800 80 GB PCIe</option>
+                <option value="blackwell" selected>B200 · Blackwell</option>
+                <option value="rubin">Rubin</option>
+                <option value="mi300x">AMD Instinct MI300X</option>
+                <option value="mi350x">AMD Instinct MI350X</option>
+                <option value="ascend910c" data-i18n="compute.chipNames.ascend910c">Huawei Ascend 910C</option>
+                <option value="ascend950pr" data-i18n="compute.chipNames.ascend950pr">Huawei Ascend 950PR</option>
+                <option value="ascend950dt" data-i18n="compute.chipNames.ascend950dt">Huawei Ascend 950DT</option>
+              </select>
+            </div>
+            <fieldset class="control" aria-describedby="compute-model-note">
                 <legend data-i18n="compute.precision">Numeric precision</legend>
                 <div class="segmented" id="precision">
                 <button type="button" data-mode="FP32" aria-pressed="false">FP32</button><button type="button" data-mode="BF16" aria-pressed="true">BF16</button><button type="button" data-mode="FP8" aria-pressed="false">FP8</button><button type="button" data-mode="FP4" aria-pressed="false">FP4</button>
@@ -88,12 +96,13 @@
                 <output id="intensity-value" for="intensity"></output>
                 <input id="intensity" type="range" min="1" max="1000" step="1" value="120">
               </div>
-            <p data-i18n="compute.modelNote">Illustrative teaching model.</p>
+            <p id="compute-model-note" data-i18n="compute.modelNote">Theoretical roofline model.</p>
           </div>
           <div class="lab-view">
             <div class="metrics"><div class="metric"><span data-i18n="compute.peak">Compute ceiling</span><strong id="compute-peak">—</strong></div><div class="metric"><span data-i18n="compute.memoryPeak">HBM ceiling at this intensity</span><strong id="memory-peak">—</strong></div><div class="metric"><span data-i18n="compute.achievable">Roofline bound</span><strong id="achievable">—</strong></div></div>
             <svg id="roofline" class="diagram" viewBox="0 0 600 270" role="img" data-i18n-label="compute.chartLabel"></svg>
             <p id="compute-status" class="lab-status" role="status"></p>
+            <p id="chip-profile" class="lab-note" hidden><strong id="chip-memory"></strong> <span id="chip-method"></span> <a id="chip-profile-source"></a></p>
             <p data-i18n="compute.chartNote" class="lab-note">Throughput is bounded by min(compute ceiling, HBM bandwidth × arithmetic intensity).</p>
           </div>
         </div>
@@ -130,7 +139,12 @@
 <li><a href="https://www.nvidia.com/en-us/data-center/dgx-vera-rubin-nvl72/" data-i18n="compute.sources.1"></a></li>
 <li><a href="https://rocmdocs.amd.com/en/latest/reference/gpu-arch/mi350.html" data-i18n="compute.sources.2"></a></li>
 <li><a href="https://cloud.google.com/blog/products/compute/tpu-8t-and-tpu-8i-technical-deep-dive" data-i18n="compute.sources.3"></a></li>
-<li><a href="https://aws.amazon.com/about-aws/whats-new/2025/12/amazon-ec2-trn3-ultraservers/" data-i18n="compute.sources.4"></a></li></ul>
+<li><a href="https://aws.amazon.com/about-aws/whats-new/2025/12/amazon-ec2-trn3-ultraservers/" data-i18n="compute.sources.4"></a></li>
+            <li><a id="ref-h200" href="https://www.nvidia.com/en-us/data-center/h200/#specifications" data-i18n="compute.sources.5">NVIDIA H200 specifications</a></li>
+            <li><a id="ref-h800" href="https://lenovopress.lenovo.com/lp1814-thinksystem-nvidia-h800-pcie-gen5-gpu#technical-specifications" data-i18n="compute.sources.6">Lenovo H800 PCIe specifications</a></li>
+            <li><a id="ref-ascend910c" href="https://arxiv.org/html/2506.12708v1#S3.SS3.SSS1" data-i18n="compute.sources.7">Huawei CloudMatrix384, §3.3.1</a></li>
+            <li><a id="ref-ascend950" href="https://public-download.obs.cn-east-2.myhuaweicloud.com/ascend/%E6%98%87%E8%85%BE950%20NPU%E6%9E%B6%E6%9E%84%E7%99%BD%E7%9A%AE%E4%B9%A6.pdf#page=13" data-i18n="compute.sources.8">Huawei Ascend 950 white paper, Table 3-1</a></li>
+          </ul>
         </aside>
       </section>
       <nav class="module-links" data-i18n-label="common.moduleNavigation"><a href="../index.html#architecture" class="button" data-i18n="home.archEyebrow">System map</a><a href="./networking.html" class="button"><span data-i18n="common.next">Next</span> · <span data-i18n="networking.name">Interconnect</span><svg viewBox="0 0 24 24" class="icon " aria-hidden="true"><use href="#icon-arrow"/></svg></a></nav>

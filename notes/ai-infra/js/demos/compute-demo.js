@@ -2,28 +2,67 @@
   const { t, number } = window.AIInfra;
   const chips = {
     hopper: { bandwidth: 3.35, peak: { FP32: .067, BF16: .99, FP8: 1.98 } },
+    // Hopper SXM and PCIe variants have different bandwidth and compute limits.
+    // For these two profiles, halve the published sparse tensor peaks for dense math.
+    h200: {
+      bandwidth: 4.8, capacity: 141, memory: 'HBM3e',
+      peak: { FP32: .067, BF16: 1.979 / 2, FP8: 3.958 / 2 }, source: 'h200',
+    },
+    h800: {
+      bandwidth: 2, capacity: 80, memory: 'HBM2e',
+      peak: { FP32: .051, BF16: 1.513 / 2, FP8: 3.026 / 2 }, source: 'h800',
+    },
     blackwell: { bandwidth: 7.7, peak: { FP32: .08, BF16: 2.25, FP8: 4.5, FP4: 9 } },
     rubin: { bandwidth: 19.2, peak: { FP32: .12, BF16: 4.4, FP8: 8.8, FP4: 17.6 } },
     mi300x: { bandwidth: 5.3, peak: { FP32: .16, BF16: 1.31, FP8: 2.61 } },
     mi350x: { bandwidth: 8, peak: { FP32: .15, BF16: 2.3, FP8: 4.6, FP4: 9.2 } },
+    ascend910c: {
+      bandwidth: 3.2, capacity: 128, memory: 'HBM',
+      peak: { BF16: .752 }, source: 'ascend910c',
+    },
+    // Ascend 950 white paper, Table 3-1: largest listed bin for each chip.
+    // FP32 uses the Vector row; BF16, FP8 and MXFP4 use the Cube-only rows.
+    ascend950pr: {
+      bandwidth: 1.6, capacity: 128, memory: 'HiBL 1.0', fp4Format: 'MXFP4',
+      peak: { FP32: .027, BF16: .432, FP8: .865, FP4: 1.730 }, source: 'ascend950',
+    },
+    ascend950dt: {
+      bandwidth: 4, capacity: 144, memory: 'HiZQ 2.0', fp4Format: 'MXFP4',
+      peak: { FP32: .030, BF16: .486, FP8: .973, FP4: 1.946 }, source: 'ascend950',
+    },
   };
   const chip = document.querySelector('#chip');
   const intensity = document.querySelector('#intensity');
   const chart = document.querySelector('#roofline');
   const status = document.querySelector('#compute-status');
+  const profile = document.querySelector('#chip-profile');
+  const profileSource = document.querySelector('#chip-profile-source');
   const modes = [...document.querySelectorAll('#precision button')];
   let precision = 'BF16';
 
   const x = value => 66 + 505 * Math.log10(value) / 3;
   const y = value => 180 - 146 * (Math.log10(value) + 3) / 4.4;
-  const performance = value => value < 1 ? number(value * 1000, 1) + ' TFLOP/s' : number(value, 2) + ' PFLOP/s';
+  const performance = value => value < 1 ? number(value * 1000, 1) + ' TFLOP/s' : number(value, 3) + ' PFLOP/s';
 
   function render() {
-    const { bandwidth, peak } = chips[chip.value];
-    if (!Object.hasOwn(peak, precision)) precision = 'FP8';
+    const { bandwidth, capacity, memory: memoryType, peak, fp4Format, source } = chips[chip.value];
+    if (!Object.hasOwn(peak, precision)) precision = Object.hasOwn(peak, 'FP8') ? 'FP8' : Object.keys(peak)[0];
     for (const button of modes) {
-      button.disabled = !Object.hasOwn(peak, button.dataset.mode);
-      button.setAttribute('aria-pressed', String(precision === button.dataset.mode));
+      const mode = button.dataset.mode;
+      button.disabled = !Object.hasOwn(peak, mode);
+      button.setAttribute('aria-pressed', String(precision === mode));
+      if (mode === 'FP4') button.textContent = fp4Format ?? mode;
+    }
+
+    profile.hidden = !source;
+    if (source) {
+      const reference = document.querySelector('#ref-' + source);
+      document.querySelector('#chip-memory').textContent = t('compute.memorySpec', {
+        capacity, memory: memoryType, bandwidth: number(bandwidth, 2),
+      });
+      document.querySelector('#chip-method').textContent = t('compute.profileNotes.' + chip.value);
+      profileSource.href = reference.href;
+      profileSource.textContent = reference.textContent;
     }
 
     const intensityValue = Number(intensity.value);
