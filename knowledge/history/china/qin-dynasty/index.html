@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>大秦帝国全景图谱（前221—前207）· 水德尚黑与兴衰脉络</title>
+    <meta
+      name="description"
+      content="大秦帝国全景交互式历史数据可视化：前247年嬴政即位、十年灭六国、前221年建立大一统帝国、三代帝王全档、22位核心人物力导向关系网、三公九卿郡县制与前210-前207帝国崩塌多米诺推演。"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230E1014'/%3E%3Crect x='4' y='4' width='56' height='56' rx='8' fill='none' stroke='%23C9A45C' stroke-width='2.5'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='serif' font-weight='bold' font-size='34' fill='%23C9A45C'%3E%E7%A7%A6%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind Play CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              obsidian: '#0E1014',
+              inkjade: '#161920',
+              elevated: '#1D212B',
+              bronze: '#C9A45C',
+              bronzeLight: '#DFBE78',
+              cinnabar: '#B83B3B',
+              bamboo: '#EAE3D2',
+              ash: '#9CA3AF',
+              civil: '#6BA3BE',
+              military: '#D4843E'
+            },
+            fontFamily: {
+              serif: ['"Noto Serif SC"', '"Songti SC"', '"STSong"', 'SimSun', 'serif'],
+              sans: ['"Noto Sans SC"', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif']
+            }
+          }
+        }
+      };
+    </script>
+
+    <!-- Custom Qin Aesthetic Styles -->
+    <link rel="stylesheet" href="./css/style.css" />
+
+    <!-- ECharts 5 & Lucide Icons CDN -->
+    <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+    <!-- Structured Historical Data & Main App -->
+    <script defer src="./js/data.js"></script>
+    <script defer src="./js/app.js"></script>
+  </head>
+
+  <body class="qin-obsidian-bg text-bamboo font-sans antialiased qin-scrollbar selection:bg-bronze/25 selection:text-bronzeLight">
+    <!-- 顶部吸顶导航栏 -->
+    <header class="qin-navbar sticky top-0 z-40" id="top-nav">
+      <div class="qin-top-beam"></div>
+      <div class="max-w-[1400px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <!-- 品牌青铜印 -->
+        <a href="#hero" id="brand-home-link" class="flex items-center gap-3 shrink-0 group">
+          <span class="qin-seal w-10 h-10 text-xl transition-transform group-hover:scale-105">秦</span>
+          <div>
+            <div class="font-serif font-bold text-base sm:text-lg tracking-wide text-bamboo leading-tight">
+              大秦帝国全景图谱
+            </div>
+            <div class="text-[11px] text-ash tracking-wider hidden sm:block">
+              水德尚黑 · 前221—前207（含前247即位序章）
+            </div>
+          </div>
+        </a>
+
+        <!-- 桌面端核心视图无缝切换 -->
+        <nav class="hidden lg:flex items-center gap-1.5" aria-label="核心视图切换">
+          <button type="button" class="nav-tab active" data-view-target="timeline">
+            <i data-lucide="scroll-text" class="w-4 h-4"></i>
+            <span>兴衰时间轴</span>
+          </button>
+          <button type="button" class="nav-tab" data-view-target="emperors">
+            <i data-lucide="crown" class="w-4 h-4"></i>
+            <span>帝王档案</span>
+          </button>
+          <button type="button" class="nav-tab" data-view-target="network">
+            <i data-lucide="network" class="w-4 h-4"></i>
+            <span>人物关系图谱</span>
+          </button>
+          <button type="button" class="nav-tab" data-view-target="system">
+            <i data-lucide="landmark" class="w-4 h-4"></i>
+            <span>制度与灭亡推演</span>
+          </button>
+        </nav>
+
+        <!-- 右侧全局搜索与全览开关 -->
+        <div class="flex items-center gap-2.5 flex-1 lg:flex-initial justify-end max-w-md">
+          <div class="relative flex-1 max-w-[230px] sm:max-w-[260px]">
+            <i data-lucide="search" class="w-4 h-4 text-ash absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              id="global-search-input"
+              type="search"
+              autocomplete="off"
+              placeholder="搜帝王、人物、事件..."
+              class="w-full pl-9 pr-8 py-1.5 text-sm bg-inkjade/95 border border-bronze/30 rounded-lg text-bamboo placeholder:text-ash/60 focus:outline-none focus:border-bronze focus:ring-2 focus:ring-bronze/20 transition"
+            />
+            <button
+              id="global-search-clear"
+              type="button"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-ash hover:text-bronze"
+              aria-label="清除搜索"
+            >
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+            <div
+              id="global-search-results"
+              class="hidden absolute left-0 right-0 mt-2 bg-inkjade border border-bronze/40 rounded-xl shadow-2xl max-h-96 overflow-y-auto qin-scrollbar z-50 divide-y divide-bronze/15"
+            ></div>
+          </div>
+
+          <button
+            id="toggle-all-views-btn"
+            type="button"
+            title="切换单视图聚焦或全览平铺展开"
+            class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-bronze/35 text-bronze bg-bronze/10 hover:bg-bronze/20 transition shrink-0 cursor-pointer"
+          >
+            <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+            <span id="toggle-all-views-label">全览展开</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 移动端快捷视图导航条 -->
+      <div class="lg:hidden border-t border-bronze/15 px-3 py-2 flex items-center gap-1.5 overflow-x-auto qin-scrollbar">
+        <button type="button" class="nav-tab active text-xs px-3 py-1.5" data-view-target="timeline">兴衰时间轴</button>
+        <button type="button" class="nav-tab text-xs px-3 py-1.5" data-view-target="emperors">帝王档案</button>
+        <button type="button" class="nav-tab text-xs px-3 py-1.5" data-view-target="network">人物图谱</button>
+        <button type="button" class="nav-tab text-xs px-3 py-1.5" data-view-target="system">制度与灭亡</button>
+      </div>
+    </header>
+
+    <!-- 模块 1：顶部概览与核心指标看板 (Hero & Dashboard) -->
+    <section id="hero" class="relative pt-8 pb-7 sm:pt-11 sm:pb-9 border-b border-bronze/20 overflow-hidden">
+      <div class="max-w-[1400px] mx-auto px-4 sm:px-6 relative z-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+          <!-- 左侧：王朝叙事主视觉 -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="inline-flex flex-wrap items-center gap-2 text-xs">
+              <span class="qin-seal-cinnabar px-2.5 py-0.5 tracking-widest">水德尚黑</span>
+              <span class="px-2.5 py-0.5 rounded-full border border-bronze/30 bg-bronze/10 text-bronzeLight">
+                中国首个大一统中央集权帝国
+              </span>
+              <span class="text-ash">定都咸阳 · 前221—前207</span>
+            </div>
+
+            <h1 class="font-serif font-black text-3xl sm:text-4xl lg:text-5xl tracking-tight text-bamboo leading-tight">
+              六王毕，四海一
+              <span class="block text-xl sm:text-2xl lg:text-3xl font-semibold text-bronze mt-1.5">
+                大秦帝国兴衰与制度全景图谱
+              </span>
+            </h1>
+
+            <p class="text-sm sm:text-base text-ash leading-relaxed max-w-2xl">
+              从<strong class="text-bamboo">前247年</strong>十三岁嬴政即秦王位蓄势，历经<strong class="text-bronzeLight">前230—前221年</strong>十年横扫六合，至<strong class="text-bronzeLight">前221年</strong>首建皇帝制与郡县一统体系；再由<strong class="text-cinnabar">前210年</strong>沙丘之变急转直下，历经大泽乡起义与巨鹿覆灭，终至<strong class="text-cinnabar">前207年</strong>子婴轵道降汉。十五载大一统王朝，却奠定了华夏两千余年之政制与文脉基石。
+            </p>
+
+            <!-- 十年灭六国序列速览条 -->
+            <div class="pt-1">
+              <div class="text-[11px] uppercase tracking-widest text-ash/80 mb-2 flex items-center gap-1.5">
+                <i data-lucide="swords" class="w-3.5 h-3.5 text-bronze"></i>
+                <span>十年兼并六国序列（点击跳转对应战役）</span>
+              </div>
+              <div id="conquest-strip" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+            </div>
+          </div>
+
+          <!-- 右侧：核心指标动画卡片 -->
+          <div class="lg:col-span-5">
+            <div class="qin-card qin-bronze-frame p-5 sm:p-6 space-y-4">
+              <div class="flex items-center justify-between border-b border-bronze/20 pb-3">
+                <div class="flex items-center gap-2">
+                  <span class="qin-seal w-7 h-7 text-xs">制</span>
+                  <span class="font-serif font-bold text-bamboo">大秦国祚核心纪年指标</span>
+                </div>
+                <span class="text-xs text-bronze font-mono">247 BCE — 207 BCE</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3.5">
+                <div class="rounded-xl bg-obsidian/70 border border-bronze/20 p-3.5 hover:border-bronze/50 transition">
+                  <div class="flex items-center justify-between text-xs text-ash mb-1">
+                    <span>历代君主数</span>
+                    <i data-lucide="crown" class="w-3.5 h-3.5 text-bronze"></i>
+                  </div>
+                  <div class="flex items-baseline gap-1">
+                    <span class="font-serif font-black text-3xl text-bronzeLight kpi-count" data-target="3">0</span>
+                    <span class="text-xs text-ash">位</span>
+                  </div>
+                  <div class="text-[11px] text-ash/80 mt-1">嬴政 · 胡亥 · 子婴</div>
+                </div>
+
+                <div class="rounded-xl bg-obsidian/70 border border-bronze/20 p-3.5 hover:border-bronze/50 transition">
+                  <div class="flex items-center justify-between text-xs text-ash mb-1">
+                    <span>大一统存续</span>
+                    <i data-lucide="hourglass" class="w-3.5 h-3.5 text-cinnabar"></i>
+                  </div>
+                  <div class="flex items-baseline gap-1">
+                    <span class="font-serif font-black text-3xl text-bamboo kpi-count" data-target="15">0</span>
+                    <span class="text-xs text-ash">年</span>
+                  </div>
+                  <div class="text-[11px] text-ash/80 mt-1">前221—前207（序章起共41年）</div>
+                </div>
+
+                <div class="rounded-xl bg-obsidian/70 border border-bronze/20 p-3.5 hover:border-bronze/50 transition">
+                  <div class="flex items-center justify-between text-xs text-ash mb-1">
+                    <span>灭六国耗时</span>
+                    <i data-lucide="shield" class="w-3.5 h-3.5 text-bronze"></i>
+                  </div>
+                  <div class="flex items-baseline gap-1">
+                    <span class="font-serif font-black text-3xl text-bronzeLight kpi-count" data-target="10">0</span>
+                    <span class="text-xs text-ash">年</span>
+                  </div>
+                  <div class="text-[11px] text-ash/80 mt-1">前230灭韩 — 前221灭齐</div>
+                </div>
+
+                <div class="rounded-xl bg-obsidian/70 border border-bronze/20 p-3.5 hover:border-bronze/50 transition">
+                  <div class="flex items-center justify-between text-xs text-ash mb-1">
+                    <span>核心大事件</span>
+                    <i data-lucide="flame" class="w-3.5 h-3.5 text-cinnabar"></i>
+                  </div>
+                  <div class="flex items-baseline gap-1">
+                    <span id="kpi-event-count" class="font-serif font-black text-3xl text-bamboo kpi-count" data-target="25">0</span>
+                    <span class="text-xs text-ash">件</span>
+                  </div>
+                  <div class="text-[11px] text-ash/80 mt-1">覆盖22位核心人物 · 43条关系</div>
+                </div>
+              </div>
+
+              <!-- 快捷直达 -->
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button
+                  type="button"
+                  data-jump-view="network"
+                  class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-bronze text-obsidian hover:bg-bronzeLight transition cursor-pointer"
+                >
+                  <i data-lucide="network" class="w-3.5 h-3.5"></i>
+                  <span>探索人物关系图谱</span>
+                </button>
+                <button
+                  type="button"
+                  data-jump-view="system"
+                  class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-cinnabar/60 bg-cinnabar/15 text-bamboo hover:bg-cinnabar/30 transition cursor-pointer"
+                >
+                  <i data-lucide="trending-down" class="w-3.5 h-3.5 text-cinnabar"></i>
+                  <span>帝国崩塌多米诺</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 主视图容器：4 大核心可交互模块 -->
+    <main id="main-workspace" class="max-w-[1400px] mx-auto px-4 sm:px-6 py-7 space-y-12">
+      <!-- 视图切换引导条 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-inkjade/80 border border-bronze/25 rounded-xl px-4 py-3">
+        <div class="flex items-center gap-2 text-xs sm:text-sm text-ash">
+          <span class="w-2 h-2 rounded-full bg-bronze animate-pulse"></span>
+          <span>当前模块：</span>
+          <strong id="active-view-title" class="font-serif text-bamboo">全景交互时间轴（兴衰脉络）</strong>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5" id="workspace-view-pills">
+          <button type="button" class="filter-chip active" data-view-target="timeline">1. 兴衰时间轴</button>
+          <button type="button" class="filter-chip" data-view-target="emperors">2. 帝王档案与对比</button>
+          <button type="button" class="filter-chip" data-view-target="network">3. 人物关系图谱</button>
+          <button type="button" class="filter-chip" data-view-target="system">4. 大秦制度与灭亡推演</button>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           模块 2：全景交互时间轴（兴衰脉络）
+           ===================================================================== -->
+      <section id="view-timeline" class="view-panel is-active space-y-6">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-bronze/20 pb-4">
+          <div>
+            <div class="flex items-center gap-2 text-xs text-bronze tracking-widest uppercase mb-1">
+              <span>PANORAMIC TIMELINE</span>
+              <span>·</span>
+              <span>前247年 — 前206年</span>
+            </div>
+            <h2 class="font-serif font-bold text-2xl sm:text-3xl text-bamboo">
+              全景交互时间轴：从嬴政即位到秦亡余波
+            </h2>
+            <p class="text-sm text-ash mt-1">
+              点击任意时间节点，右侧滑出（移动端弹出）详细史实、关联人物与历史影响；支持按专题筛选或高亮。
+            </p>
+          </div>
+
+          <!-- 筛选模式切换 -->
+          <div class="flex items-center gap-2 text-xs shrink-0">
+            <span class="text-ash">筛选模式：</span>
+            <button
+              id="timeline-mode-filter"
+              type="button"
+              class="px-2.5 py-1 rounded-md border border-bronze bg-bronze/20 text-bronzeLight font-medium cursor-pointer"
+            >
+              仅显示匹配
+            </button>
+            <button
+              id="timeline-mode-highlight"
+              type="button"
+              class="px-2.5 py-1 rounded-md border border-bronze/25 bg-inkjade text-ash hover:text-bamboo cursor-pointer"
+            >
+              全部保留并高亮
+            </button>
+          </div>
+        </div>
+
+        <!-- 分类筛选与时代快跳 -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div id="timeline-category-filters" class="flex flex-wrap items-center gap-2">
+            <button type="button" class="filter-chip active" data-cat="all">全部事件 (25)</button>
+            <button type="button" class="filter-chip" data-cat="military">统一与军事</button>
+            <button type="button" class="filter-chip" data-cat="politics">政治与制度</button>
+            <button type="button" class="filter-chip" data-cat="court">宫廷权谋</button>
+            <button type="button" class="filter-chip" data-cat="rebellion">秦末起义</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="text-ash mr-1">时期快跳：</span>
+            <button type="button" data-era-jump="奠基蓄势" class="px-2.5 py-1 rounded bg-inkjade border border-bronze/25 text-ash hover:text-bronzeLight hover:border-bronze/60 transition cursor-pointer">奠基蓄势</button>
+            <button type="button" data-era-jump="横扫六合" class="px-2.5 py-1 rounded bg-inkjade border border-bronze/25 text-ash hover:text-bronzeLight hover:border-bronze/60 transition cursor-pointer">横扫六合</button>
+            <button type="button" data-era-jump="大一统盛世" class="px-2.5 py-1 rounded bg-inkjade border border-bronze/25 text-ash hover:text-bronzeLight hover:border-bronze/60 transition cursor-pointer">大一统盛世</button>
+            <button type="button" data-era-jump="帝国崩塌" class="px-2.5 py-1 rounded bg-inkjade border border-cinnabar/40 text-ash hover:text-cinnabar hover:border-cinnabar transition cursor-pointer">帝国崩塌</button>
+          </div>
+        </div>
+
+        <!-- 主体：左侧时间轴 + 右侧固定详情面板 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-7">
+            <div id="timeline-list" class="timeline-spine space-y-3.5 max-h-[760px] overflow-y-auto pr-2 qin-scrollbar"></div>
+          </div>
+
+          <!-- 桌面端详情滑出面板 -->
+          <aside class="hidden lg:block lg:col-span-5 sticky top-24">
+            <div id="timeline-detail-desktop" class="qin-card qin-bronze-frame p-6 min-h-[480px]"></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           模块 3：帝王档案与在位对比（全部 3 位君主）
+           ===================================================================== -->
+      <section id="view-emperors" class="view-panel space-y-6">
+        <div class="border-b border-bronze/20 pb-4">
+          <div class="flex items-center gap-2 text-xs text-bronze tracking-widest uppercase mb-1">
+            <span>IMPERIAL DOSSIERS</span>
+            <span>·</span>
+            <span>三世兴亡</span>
+          </div>
+          <h2 class="font-serif font-bold text-2xl sm:text-3xl text-bamboo">
+            大秦三代君主全档与在位对比
+          </h2>
+          <p class="text-sm text-ash mt-1">
+            完整收录秦朝全部 3 位君主（秦始皇嬴政、秦二世胡亥、秦王子婴）。点击上方帝王卡片切换深度档案，支持点击大臣与事件直接联动跳转。
+          </p>
+        </div>
+
+        <!-- 3 位帝王选择卡片 -->
+        <div id="emperor-cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+        <!-- 帝王深度档案 + 在位对比图表 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div id="emperor-dossier" class="lg:col-span-8 qin-card qin-bronze-frame p-5 sm:p-7 space-y-6"></div>
+
+          <div class="lg:col-span-4 space-y-5">
+            <div class="qin-card p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-serif font-bold text-base text-bamboo">三代君主在位与享年对比</h3>
+                <span class="text-[11px] text-bronze">ECharts 可视化</span>
+              </div>
+              <div id="emperor-compare-chart" class="w-full h-[270px]"></div>
+              <div class="text-xs text-ash leading-relaxed border-t border-bronze/15 pt-2.5">
+                注：嬴政掌国37年（前247—前221为秦王26年，称帝12年）；胡亥在位约3年；子婴在位仅46天（约0.13年）。
+              </div>
+            </div>
+
+            <div class="qin-card p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-serif font-bold text-base text-bamboo">治世能力与局势对比雷达</h3>
+                <span class="text-[11px] text-ash">武功 · 制度 · 稳固度</span>
+              </div>
+              <div id="emperor-radar-chart" class="w-full h-[240px]"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           模块 4：交互式人物关系图谱（ECharts 5 力导向图）
+           ===================================================================== -->
+      <section id="view-network" class="view-panel space-y-5">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-bronze/20 pb-4">
+          <div>
+            <div class="flex items-center gap-2 text-xs text-bronze tracking-widest uppercase mb-1">
+              <span>CHARACTER RELATIONSHIP GRAPH</span>
+              <span>·</span>
+              <span>22 位核心人物 · 43 条历史脉络</span>
+            </div>
+            <h2 class="font-serif font-bold text-2xl sm:text-3xl text-bamboo">
+              大秦群星与反秦阵营 · 交互式人物关系图谱
+            </h2>
+            <p class="text-sm text-ash mt-1">
+              节点大小反映历史权重，连线标注君臣、血缘、合谋、诛杀与反抗关系。点击任意节点高亮一阶关系网并在右侧查看生平与关联事件。
+            </p>
+          </div>
+        </div>
+
+        <!-- 控制条：阵营筛选 + 搜索 + 布局切换 -->
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-inkjade/90 border border-bronze/25 rounded-xl p-3.5">
+          <div id="network-faction-filters" class="flex flex-wrap items-center gap-2"></div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative">
+              <i data-lucide="user-search" class="w-4 h-4 text-ash absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input
+                id="network-search-input"
+                type="search"
+                placeholder="定位人物（如李斯/赵高/项羽）"
+                class="pl-8 pr-3 py-1.5 text-xs sm:text-sm w-52 bg-obsidian border border-bronze/30 rounded-lg text-bamboo placeholder:text-ash/60 focus:outline-none focus:border-bronze"
+              />
+            </div>
+
+            <button
+              id="network-layout-toggle"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium border border-bronze/35 bg-obsidian text-bronzeLight hover:bg-bronze/15 transition cursor-pointer"
+            >
+              切换环形布局
+            </button>
+            <button
+              id="network-reset-btn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium border border-bronze/25 bg-obsidian text-ash hover:text-bamboo transition cursor-pointer"
+            >
+              重置视角
+            </button>
+          </div>
+        </div>
+
+        <!-- 图谱画布 + 右侧人物详情侧边栏 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <div class="lg:col-span-8 qin-card qin-bronze-frame p-3 sm:p-4 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 px-1 border-b border-bronze/15 text-[11px] text-ash">
+              <div class="flex flex-wrap items-center gap-3">
+                <span class="inline-flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-[#C9A45C]"></i>皇室宗室</span>
+                <span class="inline-flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-[#6BA3BE]"></i>文臣权臣</span>
+                <span class="inline-flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-[#D4843E]"></i>帝国武将</span>
+                <span class="inline-flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-[#B83B3B]"></i>反秦阵营</span>
+              </div>
+              <span>提示：滚轮缩放 · 拖拽移动 · 单击节点锁定一阶关系</span>
+            </div>
+            <div id="qin-force-graph" class="w-full h-[500px] sm:h-[580px]"></div>
+          </div>
+
+          <aside id="network-detail-sidebar" class="lg:col-span-4 qin-card p-5 space-y-4 max-h-[650px] overflow-y-auto qin-scrollbar"></aside>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           模块 5：大秦制度与灭亡推演（专题可视化）
+           ===================================================================== -->
+      <section id="view-system" class="view-panel space-y-10">
+        <!-- Part A: 大一统制度架构图 -->
+        <div class="space-y-6">
+          <div class="border-b border-bronze/20 pb-4">
+            <div class="flex items-center gap-2 text-xs text-bronze tracking-widest uppercase mb-1">
+              <span>IMPERIAL ARCHITECTURE</span>
+              <span>·</span>
+              <span>百代都行秦政法</span>
+            </div>
+            <h2 class="font-serif font-bold text-2xl sm:text-3xl text-bamboo">
+              大秦大一统制度架构图
+            </h2>
+            <p class="text-sm text-ash mt-1">
+              以皇帝制为顶层核心，横向建立“三公九卿”分权制衡，纵向以“郡县制”贯通基层，辅以四大标准化工程凝聚帝国。
+            </p>
+          </div>
+
+          <!-- 层级 1：皇帝制度 -->
+          <div class="qin-card qin-bronze-frame p-5 sm:p-6 bg-gradient-to-br from-bronze/15 via-inkjade to-obsidian">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+              <div>
+                <span class="text-xs font-semibold tracking-wider text-bronze uppercase">最高皇权中枢</span>
+                <h3 id="inst-emperor-title" class="font-serif font-bold text-xl text-bamboo mt-0.5"></h3>
+              </div>
+              <span id="inst-emperor-sub" class="text-xs px-3 py-1 rounded-full border border-bronze/40 bg-obsidian/70 text-bronzeLight"></span>
+            </div>
+            <div id="inst-emperor-points" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+          </div>
+
+          <div class="org-connector-v"></div>
+
+          <!-- 层级 2：中央三公九卿制 -->
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-serif font-bold text-lg text-bronzeLight flex items-center gap-2">
+                <i data-lucide="columns-3" class="w-4 h-4"></i>
+                <span>中央中枢：三公九卿制（行政 · 军事 · 监察三权分立互制）</span>
+              </h3>
+            </div>
+            <div id="inst-three-dukes" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+            <div class="qin-card p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h4 class="font-serif font-semibold text-sm sm:text-base text-bamboo">九卿分司（点击卡片高亮职责说明）</h4>
+                <span class="text-xs text-ash">分掌礼仪、宫卫、司法、财赋、宗室与外事</span>
+              </div>
+              <div id="inst-nine-ministers" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+          </div>
+
+          <div class="org-connector-v"></div>
+
+          <!-- 层级 3：地方郡县制 -->
+          <div class="space-y-3">
+            <h3 class="font-serif font-bold text-lg text-bronzeLight flex items-center gap-2">
+              <i data-lucide="map-pinned" class="w-4 h-4"></i>
+              <span>地方治理：废分封 · 行郡县（垂直任命至乡亭里）</span>
+            </h3>
+            <div id="inst-local-system" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+          </div>
+
+          <!-- 层级 4：六合一统标准化工程 -->
+          <div class="space-y-3 pt-2">
+            <h3 class="font-serif font-bold text-lg text-bamboo flex items-center gap-2">
+              <i data-lucide="compass" class="w-4 h-4 text-bronze"></i>
+              <span>大一统标准化工程：书同文 · 车同轨 · 统一度量衡与货币 · 行同伦</span>
+            </h3>
+            <div id="inst-standards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+          </div>
+        </div>
+
+        <!-- Part B: 帝国崩塌多米诺（前210—前207） -->
+        <div class="space-y-6 pt-4 border-t border-cinnabar/30">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2 text-xs text-cinnabar tracking-widest uppercase mb-1">
+                <span>COLLAPSE DOMINO SIMULATION</span>
+                <span>·</span>
+                <span>前210年 — 前207年</span>
+              </div>
+              <h2 class="font-serif font-bold text-2xl sm:text-3xl text-bamboo">
+                帝国崩塌多米诺：三年速亡因果推演
+              </h2>
+              <p class="text-sm text-ash mt-1">
+                点击任意骨牌或使用“推演崩塌链条”按钮，逐步观察秦朝如何在三年内从鼎盛帝国走向土崩瓦解。
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                id="play-domino-btn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-cinnabar text-bamboo hover:bg-cinnabar/90 transition cursor-pointer"
+              >
+                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                <span>推演崩塌链条</span>
+              </button>
+              <button
+                id="reset-domino-btn"
+                type="button"
+                class="px-3 py-2 rounded-lg text-xs border border-bronze/30 text-ash hover:text-bamboo transition cursor-pointer"
+              >
+                重置
+              </button>
+            </div>
+          </div>
+
+          <!-- 6 级因果骨牌流程图 -->
+          <div id="collapse-domino-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+          <!-- 因果深层解析 + 国势曲线图 -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <div id="domino-detail-panel" class="lg:col-span-5 qin-card p-5 sm:p-6 border-cinnabar/40 space-y-4"></div>
+
+            <div class="lg:col-span-7 qin-card p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-serif font-bold text-base text-bamboo">大秦国势与统治稳固度兴衰曲线（前247—前207）</h3>
+                  <p class="text-xs text-ash">前221年登顶，前210年沙丘之变断崖坠落</p>
+                </div>
+                <span class="text-[11px] text-bronze">悬停查看各节点史实</span>
+              </div>
+              <div id="power-curve-chart" class="w-full h-[290px]"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="border-t border-bronze/20 bg-obsidian/90 mt-10">
+      <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-ash">
+        <div class="flex items-center gap-3">
+          <span class="qin-seal w-8 h-8 text-sm">秦</span>
+          <div>
+            <div class="text-bamboo font-serif font-semibold">大秦帝国全景图谱 · 零构建纯静态历史数据可视化</div>
+            <div class="mt-0.5">史料依据：《史记》（秦始皇本纪、李斯列传、陈涉世家、项羽本纪等）及《睡虎地秦墓竹简》考订</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <a href="#hero" class="hover:text-bronze transition">返回顶部</a>
+          <span>·</span>
+          <button type="button" data-jump-view="timeline" class="hover:text-bronze transition cursor-pointer">兴衰时间轴</button>
+          <span>·</span>
+          <button type="button" data-jump-view="emperors" class="hover:text-bronze transition cursor-pointer">帝王全档</button>
+          <span>·</span>
+          <button type="button" data-jump-view="network" class="hover:text-bronze transition cursor-pointer">人物关系网</button>
+          <span>·</span>
+          <button type="button" data-jump-view="system" class="hover:text-bronze transition cursor-pointer">制度与灭亡</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- 移动端时间轴事件详情弹窗 -->
+    <div id="timeline-modal" class="hidden fixed inset-0 z-50 qin-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="qin-card qin-bronze-frame w-full sm:max-w-xl max-h-[88vh] overflow-y-auto qin-scrollbar rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 animate-slide-right">
+        <div class="flex items-center justify-between border-b border-bronze/20 pb-3 mb-4">
+          <span class="text-xs text-bronze font-semibold tracking-wider">历史事件详考</span>
+          <button id="timeline-modal-close" type="button" class="p-1.5 rounded-lg bg-obsidian border border-bronze/30 text-ash hover:text-bamboo">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div id="timeline-modal-body"></div>
+      </div>
+    </div>
+  </body>
+</html>
