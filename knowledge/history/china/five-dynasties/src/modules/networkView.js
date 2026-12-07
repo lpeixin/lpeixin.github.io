@@ -1,6 +1,31 @@
 import { FIGURES, RELATIONSHIPS, RELATIONSHIP_TYPES } from '../data/relationships.js';
 import { MONARCHS } from '../data/monarchs.js';
 
+const HUB_FEATURED_IDS = [
+  'chai-rong',
+  'li-keyong',
+  'zhu-wen',
+  'li-cunxu',
+  'shi-jingtang',
+  'guo-wei',
+  'zhao-kuangyin',
+  'li-yu',
+  'qian-hongchu',
+  'feng-dao'
+];
+
+function getShortNodeName(name) {
+  const idx = name.indexOf('（');
+  if (idx > 0) {
+    const base = name.slice(0, idx).trim();
+    if (base === '宣懿符皇后') return '大符后';
+    if (base === '宣慈符皇后') return '小符后';
+    if (base === '圣穆皇后柴氏') return '柴皇后';
+    return base;
+  }
+  return name;
+}
+
 export function initNetworkView({ onOpenMonarch }) {
   const svgEl = document.getElementById('network-svg');
   const wrapEl = document.getElementById('network-canvas-wrap');
@@ -25,7 +50,7 @@ export function initNetworkView({ onOpenMonarch }) {
 
   const enabledTypes = new Set(RELATIONSHIP_TYPES.map((t) => t.id));
   let activeRole = 'all';
-  let selectedId = 'chai-rong'; // 默认聚焦周世宗柴荣，展现五代十国枢纽人物
+  let selectedId = null;
 
   function isDark() {
     return document.documentElement.getAttribute('data-theme') === 'dark';
@@ -42,6 +67,12 @@ export function initNetworkView({ onOpenMonarch }) {
     const t = RELATIONSHIP_TYPES.find((item) => item.id === typeId);
     if (!t) return '#8C6A43';
     return isDark() ? t.darkColor : t.color;
+  }
+
+  function getCanvasSize() {
+    const w = Math.max(wrapEl.clientWidth || 860, 620);
+    const h = Math.max(wrapEl.clientHeight || 580, 560);
+    return { width: w, height: h };
   }
 
   function renderLegend() {
@@ -82,11 +113,12 @@ export function initNetworkView({ onOpenMonarch }) {
     });
   }
 
-  const width = Math.max(wrapEl.clientWidth || 720, 480);
-  const height = Math.max(wrapEl.clientHeight || 560, 520);
+  let { width, height } = getCanvasSize();
 
   const svg = d3
     .select(svgEl)
+    .attr('width', '100%')
+    .attr('height', height)
     .attr('viewBox', `0 0 ${width} ${height}`)
     .attr('preserveAspectRatio', 'xMidYMid meet');
 
@@ -97,14 +129,13 @@ export function initNetworkView({ onOpenMonarch }) {
 
   const zoomBehavior = d3
     .zoom()
-    .scaleExtent([0.4, 3])
+    .scaleExtent([0.45, 2.8])
     .on('zoom', (event) => {
       gRoot.attr('transform', event.transform);
     });
 
   svg.call(zoomBehavior);
 
-  // 点击空白处取消高亮
   svg.on('click', (event) => {
     if (event.target === svgEl) {
       selectedId = null;
@@ -118,7 +149,6 @@ export function initNetworkView({ onOpenMonarch }) {
   let linkLabelSel = null;
   let nodeSel = null;
   let currentLinks = [];
-  let currentNodes = [];
 
   function getFilteredData() {
     const roleFilteredIds = new Set(
@@ -130,24 +160,66 @@ export function initNetworkView({ onOpenMonarch }) {
       return roleFilteredIds.has(rel.source) && roleFilteredIds.has(rel.target);
     }).map((r) => ({ ...r }));
 
-    // 统计度数以确定节点半径
     const degreeMap = new Map();
     links.forEach((l) => {
       degreeMap.set(l.source, (degreeMap.get(l.source) || 0) + 1);
       degreeMap.set(l.target, (degreeMap.get(l.target) || 0) + 1);
     });
 
-    const nodes = FIGURES.filter((f) => roleFilteredIds.has(f.id)).map((f) => ({
-      ...f,
-      degree: degreeMap.get(f.id) || 0
-    }));
+    const nodes = FIGURES.filter((f) => roleFilteredIds.has(f.id)).map((f, idx) => {
+      // 预分布成较大圆环，防止初始帧挤在中心
+      const angle = (idx / Math.max(1, roleFilteredIds.size)) * Math.PI * 2;
+      const spread = Math.min(width, height) * 0.34;
+      return {
+        ...f,
+        shortName: getShortNodeName(f.name),
+        degree: degreeMap.get(f.id) || 0,
+        x: width / 2 + Math.cos(angle) * spread,
+        y: height / 2 + Math.sin(angle) * spread
+      };
+    });
 
     return { nodes, links };
   }
 
+  function getNodeRadius(d) {
+    return Math.min(18, 9 + d.degree * 1.2);
+  }
+
+  function updatePositions() {
+    const padX = 46;
+    const padY = 34;
+
+    if (nodeSel) {
+      nodeSel.attr('transform', (d) => {
+        d.x = Math.max(padX, Math.min(width - padX, d.x || width / 2));
+        d.y = Math.max(padY, Math.min(height - padY - 10, d.y || height / 2));
+        return `translate(${d.x.toFixed(1)},${d.y.toFixed(1)})`;
+      });
+    }
+
+    if (linkSel) {
+      linkSel
+        .attr('x1', (d) => d.source.x)
+        .attr('y1', (d) => d.source.y)
+        .attr('x2', (d) => d.target.x)
+        .attr('y2', (d) => d.target.y);
+    }
+
+    if (linkLabelSel) {
+      linkLabelSel
+        .attr('x', (d) => (d.source.x + d.target.x) / 2)
+        .attr('y', (d) => (d.source.y + d.target.y) / 2 - 4);
+    }
+  }
+
   function rebuildGraph() {
+    const size = getCanvasSize();
+    width = size.width;
+    height = size.height;
+    svg.attr('height', height).attr('viewBox', `0 0 ${width} ${height}`);
+
     const { nodes, links } = getFilteredData();
-    currentNodes = nodes;
     currentLinks = links;
 
     if (simulation) simulation.stop();
@@ -164,8 +236,8 @@ export function initNetworkView({ onOpenMonarch }) {
       .data(links)
       .join('line')
       .attr('stroke', (d) => getTypeColor(d.type))
-      .attr('stroke-width', 1.8)
-      .attr('stroke-opacity', 0.65)
+      .attr('stroke-width', 1.6)
+      .attr('stroke-opacity', 0.58)
       .attr('stroke-dasharray', (d) => {
         const t = RELATIONSHIP_TYPES.find((item) => item.id === d.type);
         return t ? t.dash : 'none';
@@ -175,12 +247,16 @@ export function initNetworkView({ onOpenMonarch }) {
       .selectAll('text')
       .data(links)
       .join('text')
-      .text((d) => d.label.split('（')[0])
-      .attr('font-size', '9.5px')
-      .attr('fill', isDark() ? '#BDB6AA' : '#6B665F')
+      .text('')
+      .attr('font-size', '10px')
+      .attr('font-weight', '600')
+      .attr('fill', isDark() ? '#E6E1D6' : '#2C2A29')
       .attr('text-anchor', 'middle')
       .attr('pointer-events', 'none')
-      .style('opacity', 0);
+      .style('paint-order', 'stroke')
+      .style('stroke', ringBg)
+      .style('stroke-width', '3px')
+      .style('stroke-linejoin', 'round');
 
     nodeSel = gNodes
       .selectAll('g')
@@ -197,7 +273,7 @@ export function initNetworkView({ onOpenMonarch }) {
         d3
           .drag()
           .on('start', (event, d) => {
-            if (!event.active) simulation.alphaTarget(0.25).restart();
+            if (!event.active) simulation.alphaTarget(0.22).restart();
             d.fx = d.x;
             d.fy = d.y;
           })
@@ -214,15 +290,18 @@ export function initNetworkView({ onOpenMonarch }) {
 
     nodeSel
       .append('circle')
-      .attr('r', (d) => Math.min(20, 10 + d.degree * 1.4))
+      .attr('cx', 0)
+      .attr('cy', 0)
+      .attr('r', (d) => getNodeRadius(d))
       .attr('fill', (d) => getRoleColor(d.role))
       .attr('stroke', ringBg)
-      .attr('stroke-width', 2.2);
+      .attr('stroke-width', 2);
 
     nodeSel
       .append('text')
-      .text((d) => d.name)
-      .attr('dy', (d) => Math.min(20, 10 + d.degree * 1.4) + 13)
+      .text((d) => d.shortName)
+      .attr('x', 0)
+      .attr('y', (d) => getNodeRadius(d) + 12)
       .attr('text-anchor', 'middle')
       .attr('font-size', '11px')
       .attr('font-weight', '600')
@@ -239,28 +318,27 @@ export function initNetworkView({ onOpenMonarch }) {
         d3
           .forceLink(links)
           .id((d) => d.id)
-          .distance(96)
-          .strength(0.55)
+          .distance(112)
+          .strength(0.45)
       )
-      .force('charge', d3.forceManyBody().strength(-240))
+      .force('charge', d3.forceManyBody().strength(-360))
       .force('center', d3.forceCenter(width / 2, height / 2))
-      .force('collide', d3.forceCollide().radius((d) => 26 + d.degree))
-      .on('tick', () => {
-        linkSel
-          .attr('x1', (d) => d.source.x)
-          .attr('y1', (d) => d.source.y)
-          .attr('x2', (d) => d.target.x)
-          .attr('y2', (d) => d.target.y);
+      .force('x', d3.forceX(width / 2).strength(0.08))
+      .force('y', d3.forceY(height / 2).strength(0.08))
+      .force('collide', d3.forceCollide().radius((d) => getNodeRadius(d) + 26).iterations(3));
 
-        linkLabelSel
-          .attr('x', (d) => (d.source.x + d.target.x) / 2)
-          .attr('y', (d) => (d.source.y + d.target.y) / 2 - 4);
+    // 同步预计算平衡布局，确保首帧即呈清晰疏朗分布，绝不堆叠
+    simulation.stop();
+    for (let i = 0; i < 260; i += 1) {
+      simulation.tick();
+    }
+    updatePositions();
 
-        nodeSel.attr('transform', (d) => `translate(${d.x},${d.y})`);
-      });
+    // 之后仅响应拖拽等交互式微调
+    simulation.alpha(0.05).on('tick', updatePositions);
 
     if (selectedId && !nodes.some((n) => n.id === selectedId)) {
-      selectedId = nodes[0] ? nodes[0].id : null;
+      selectedId = null;
     }
 
     applySelectionHighlight();
@@ -272,9 +350,9 @@ export function initNetworkView({ onOpenMonarch }) {
 
     if (!selectedId) {
       nodeSel.style('opacity', 1);
-      nodeSel.select('circle').attr('stroke-width', 2.2);
-      linkSel.style('opacity', 0.65).attr('stroke-width', 1.8);
-      linkLabelSel.style('opacity', 0);
+      nodeSel.select('circle').attr('stroke-width', 2);
+      linkSel.style('opacity', 0.58).attr('stroke-width', 1.6);
+      linkLabelSel.text('');
       return;
     }
 
@@ -286,27 +364,27 @@ export function initNetworkView({ onOpenMonarch }) {
       if (t === selectedId) neighborIds.add(s);
     });
 
-    nodeSel.style('opacity', (d) => (neighborIds.has(d.id) ? 1 : 0.16));
+    nodeSel.style('opacity', (d) => (neighborIds.has(d.id) ? 1 : 0.25));
     nodeSel
       .select('circle')
-      .attr('stroke-width', (d) => (d.id === selectedId ? 4 : 2.2));
+      .attr('stroke-width', (d) => (d.id === selectedId ? 4 : 2));
 
     linkSel
       .style('opacity', (l) => {
         const s = typeof l.source === 'object' ? l.source.id : l.source;
         const t = typeof l.target === 'object' ? l.target.id : l.target;
-        return s === selectedId || t === selectedId ? 0.95 : 0.08;
+        return s === selectedId || t === selectedId ? 0.95 : 0.12;
       })
       .attr('stroke-width', (l) => {
         const s = typeof l.source === 'object' ? l.source.id : l.source;
         const t = typeof l.target === 'object' ? l.target.id : l.target;
-        return s === selectedId || t === selectedId ? 2.6 : 1.4;
+        return s === selectedId || t === selectedId ? 2.5 : 1.2;
       });
 
-    linkLabelSel.style('opacity', (l) => {
+    linkLabelSel.text((l) => {
       const s = typeof l.source === 'object' ? l.source.id : l.source;
       const t = typeof l.target === 'object' ? l.target.id : l.target;
-      return s === selectedId || t === selectedId ? 1 : 0;
+      return s === selectedId || t === selectedId ? l.label.split('（')[0] : '';
     });
   }
 
@@ -314,12 +392,43 @@ export function initNetworkView({ onOpenMonarch }) {
     if (!sidebarEl) return;
     const person = FIGURES.find((f) => f.id === personId);
     if (!person) {
+      const hubButtons = HUB_FEATURED_IDS.map((id) => FIGURES.find((f) => f.id === id))
+        .filter(Boolean)
+        .map(
+          (fig) => `
+          <button type="button" class="entity-link-btn" data-jump-person="${fig.id}">
+            ${getShortNodeName(fig.name)}
+          </button>
+        `
+        )
+        .join('');
+
       sidebarEl.innerHTML = `
-        <div style="padding: 18px 8px; text-align: center; color: var(--text-muted);">
-          <p style="font-family: var(--font-serif); font-size: 1rem; color: var(--text-primary); margin-bottom: 6px;">点击图谱中任意人物节点</p>
-          <p style="font-size: 0.83rem; margin: 0;">将高亮展示其直系血缘、养子宗室、后妃姻亲、君臣幕僚及宿敌更迭关系，并显示生平小传。</p>
+        <div style="padding: 8px 2px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <span class="fd-seal-outline">图谱交互导览</span>
+            <span style="font-size:0.74rem;color:var(--text-muted);">${FIGURES.length} 人物 · ${RELATIONSHIPS.length} 关系</span>
+          </div>
+          <p style="font-family: var(--font-serif); font-size: 1rem; color: var(--text-primary); margin: 0 0 8px; font-weight: 700;">
+            点击图谱中任意人物节点
+          </p>
+          <p style="font-size: 0.83rem; color: var(--text-secondary); margin: 0 0 14px; line-height: 1.65;">
+            可高亮展示该人物的直系血缘、养子宗室、后妃姻亲、君臣幕僚及政敌更迭脉络，并在边线上显示具体关系名称。
+          </p>
+          <div style="font-size:0.78rem;font-weight:700;color:var(--text-primary);margin-bottom:8px;">
+            快速聚焦核心人物：
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:7px;">
+            ${hubButtons}
+          </div>
         </div>
       `;
+
+      sidebarEl.querySelectorAll('[data-jump-person]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          focusPerson(btn.dataset.jumpPerson, false);
+        });
+      });
       return;
     }
 
@@ -338,8 +447,9 @@ export function initNetworkView({ onOpenMonarch }) {
         <span class="bio-years">${person.years}</span>
       </div>
       <div class="bio-title-line">${person.title} · ${person.regime}</div>
-      <div style="margin-bottom:10px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
         <span class="fd-seal-outline">${roleLabel}</span>
+        <button type="button" class="btn-ghost-sm" id="sidebar-clear-focus">显示全局关系网</button>
       </div>
       <p class="bio-text">${person.bio}</p>
 
@@ -385,6 +495,12 @@ export function initNetworkView({ onOpenMonarch }) {
       });
     });
 
+    document.getElementById('sidebar-clear-focus')?.addEventListener('click', () => {
+      selectedId = null;
+      applySelectionHighlight();
+      renderSidebar(null);
+    });
+
     const monarchBtn = document.getElementById('sidebar-open-monarch');
     if (monarchBtn && monarchObj) {
       monarchBtn.addEventListener('click', () => {
@@ -397,7 +513,6 @@ export function initNetworkView({ onOpenMonarch }) {
     const target = FIGURES.find((f) => f.id === personId);
     if (!target) return;
 
-    // 若当前角色筛选屏蔽了此人物，自动切回全部人物
     if (activeRole !== 'all' && target.role !== activeRole) {
       activeRole = 'all';
       roleFilterWrap?.querySelectorAll('.filter-pill-sm').forEach((b) => {
@@ -433,6 +548,7 @@ export function initNetworkView({ onOpenMonarch }) {
   });
 
   resetBtn?.addEventListener('click', () => {
+    selectedId = null;
     svg.transition().duration(320).call(zoomBehavior.transform, d3.zoomIdentity);
     rebuildGraph();
   });
