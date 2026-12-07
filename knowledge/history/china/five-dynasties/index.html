@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>五代十国历史脉络与政权全景（907–979）</title>
+    <meta
+      name="description"
+      content="中国五代十国时期（907—979年）交互式历史数据可视化图谱：并立甘特时间轴、五代与十国十五政权五十五位君主全景档案、D3人物关系网络、重大历史事件因果脉络与数据洞察看板。"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23A8322D'/%3E%3Crect x='5' y='5' width='54' height='54' rx='7' fill='none' stroke='%23F7F4ED' stroke-width='2' stroke-opacity='0.85'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='serif' font-weight='bold' font-size='28' fill='%23F7F4ED'%3E%E4%BA%94%E4%BB%A3%3C/text%3E%3C/svg%3E"
+    />
+
+    <!-- 防闪烁主题初始化：优先读取 localStorage，默认宣纸浅色模式 -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('five-dynasties-theme');
+          var theme = saved === 'dark' || saved === 'light' ? saved : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+
+    <!-- Google Fonts: Noto Serif SC + Noto Sans SC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- 主题与典籍视觉样式 -->
+    <link rel="stylesheet" href="./css/style.css" />
+
+    <!-- D3 v7 & ECharts v5 CDN -->
+    <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+
+    <!-- 纯前端 ES6 模块入口 -->
+    <script type="module" src="./src/main.js"></script>
+  </head>
+
+  <body class="fd-body fd-scrollbar">
+    <!-- 顶部固定典籍导航栏 -->
+    <header class="fd-navbar" id="top-nav">
+      <div class="fd-top-stripe"></div>
+      <div class="fd-container navbar-inner">
+        <a href="#hero" class="brand-link" aria-label="返回顶部">
+          <span class="fd-seal">五代</span>
+          <div class="brand-text">
+            <span class="brand-title">五代十国全景图谱</span>
+            <span class="brand-sub">907–979 · 五代更迭 · 十国并立</span>
+          </div>
+        </a>
+
+        <nav class="desktop-nav" aria-label="主导航">
+          <a href="#timeline-section" class="nav-pill active" data-section="timeline-section">并立时间轴</a>
+          <a href="#archive-section" class="nav-pill" data-section="archive-section">政权与君主</a>
+          <a href="#network-section" class="nav-pill" data-section="network-section">人物关系网</a>
+          <a href="#events-section" class="nav-pill" data-section="events-section">重大事件</a>
+          <a href="#dashboard-section" class="nav-pill" data-section="dashboard-section">数据洞察</a>
+        </nav>
+
+        <div class="nav-actions">
+          <!-- 全局搜索框 -->
+          <div class="search-wrapper" id="global-search-wrapper">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.35-4.35"></path>
+            </svg>
+            <input
+              type="search"
+              id="global-search-input"
+              class="search-input"
+              placeholder="搜政权、君主、人物、事件、年号…"
+              autocomplete="off"
+              aria-label="全局检索"
+            />
+            <kbd class="search-shortcut" aria-hidden="true">/</kbd>
+            <div class="search-dropdown" id="global-search-dropdown" role="listbox" hidden></div>
+          </div>
+
+          <!-- 宣纸浅色 / 墨黑夜览 一键切换 -->
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="theme-toggle-btn"
+            aria-label="切换宣纸浅色与墨黑夜览模式"
+            title="切换主题（宣纸浅色 / 墨黑夜览）"
+          >
+            <span class="theme-icon theme-icon-sun" aria-hidden="true">☀</span>
+            <span class="theme-icon theme-icon-moon" aria-hidden="true">☾</span>
+            <span class="theme-label" id="theme-toggle-label">墨黑夜览</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 移动端快捷导航 -->
+      <div class="mobile-nav fd-scrollbar" aria-label="移动端导航">
+        <a href="#timeline-section" class="nav-pill active" data-section="timeline-section">并立时间轴</a>
+        <a href="#archive-section" class="nav-pill" data-section="archive-section">政权与君主</a>
+        <a href="#network-section" class="nav-pill" data-section="network-section">人物关系网</a>
+        <a href="#events-section" class="nav-pill" data-section="events-section">重大事件</a>
+        <a href="#dashboard-section" class="nav-pill" data-section="dashboard-section">数据洞察</a>
+      </div>
+    </header>
+
+    <main>
+      <!-- 序章 Hero 横幅 -->
+      <section id="hero" class="hero-section">
+        <div class="fd-container hero-grid">
+          <div class="hero-copy reveal-on-scroll is-visible">
+            <div class="hero-badge">
+              <span class="seal-tag">《旧五代史》《新五代史》《资治通鉴》史料编纂</span>
+              <span>公元 907 年 — 979 年</span>
+            </div>
+            <h1 class="hero-title">
+              五代十国历史脉络与政权全景
+              <span class="hero-subtitle">从朱温代唐到北宋一统的七十二载乱世兴亡</span>
+            </h1>
+            <p class="hero-desc">
+              公元907年朱温迫唐哀帝禅位建立后梁，中原在半世纪内历经<strong>后梁、后唐、后晋、后汉、后周</strong>五朝剧烈更迭；大江南北则并立<strong>前蜀、后蜀、南吴、南唐、吴越、闽国、南楚、南汉、荆南</strong>以及河东<strong>北汉</strong>共十国。至979年宋太宗灭北汉，自唐末以来百余年的藩镇分裂终归统一。
+            </p>
+            <div class="hero-cta-group">
+              <a href="#timeline-section" class="btn-primary-fd">探索时空并立甘特轴 ↓</a>
+              <a href="#archive-section" class="btn-secondary-fd">十五政权与五十五主档案</a>
+              <a href="#network-section" class="btn-ghost-fd">交互式人物关系网络</a>
+            </div>
+          </div>
+
+          <aside class="hero-overview-card fd-card reveal-on-scroll is-visible" aria-label="时代宏观指标">
+            <div class="card-header-seal">
+              <span class="fd-seal-outline">乱世全景概览</span>
+              <span class="muted-meta">907—979 · 72年跨度</span>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-box">
+                <div class="kpi-label">中原五代</div>
+                <div class="kpi-value">5 朝 · 14 帝</div>
+                <div class="kpi-sub">907–960 · 历53年，平均仅10.6年一易代</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">十国割据</div>
+                <div class="kpi-value">10 国 · 41 主</div>
+                <div class="kpi-sub">南方九国保境生息，北方一汉据太原</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">最长与最短</div>
+                <div class="kpi-value">71 年 vs 4 年</div>
+                <div class="kpi-sub">吴越历71年纳土，后汉不足4年骤亡</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">历史终局</div>
+                <div class="kpi-value">960 → 979</div>
+                <div class="kpi-sub">陈桥兵变建宋，先南后北终结分裂</div>
+              </div>
+            </div>
+            <div class="hero-quote">
+              <p>“盛衰之理，虽曰天命，岂非人事哉！”</p>
+              <span>—— 欧阳修《新五代史·伶官传序》</span>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 模块1：全局时空演进：五代十国并立甘特时间轴 -->
+      <section id="timeline-section" class="fd-section">
+        <div class="fd-container">
+          <div class="section-head reveal-on-scroll">
+            <div>
+              <div class="section-eyebrow">模块一 · 全局时空演进</div>
+              <h2 class="section-title">五代十国并立甘特时间轴（907–979）</h2>
+              <p class="section-desc">
+                上方主轴呈现中原五代及北宋接续的直线更迭，下方轨道并行展示十国存续周期，并可叠加契丹/辽关键节点。拖动下方「时间切片滑块」可实时检视任意年份的天下格局与在位君主。
+              </p>
+            </div>
+            <div class="timeline-controls">
+              <label class="toggle-chip" for="toggle-liao-overlay">
+                <input type="checkbox" id="toggle-liao-overlay" checked />
+                <span>叠加契丹 / 辽节点</span>
+              </label>
+              <div class="zoom-group" role="group" aria-label="时间轴缩放控制">
+                <button type="button" class="btn-icon-fd" id="tl-zoom-out" title="缩小时间轴">－</button>
+                <span class="zoom-readout" id="tl-zoom-readout">1.0×</span>
+                <button type="button" class="btn-icon-fd" id="tl-zoom-in" title="放大时间轴">＋</button>
+                <button type="button" class="btn-ghost-sm" id="tl-zoom-reset">重置视图</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="fd-card timeline-card reveal-on-scroll">
+            <!-- 时间切片滑块面板 -->
+            <div class="year-slice-bar">
+              <div class="year-slice-header">
+                <div class="year-slice-title-wrap">
+                  <span class="fd-seal-sm">年代切片</span>
+                  <span class="year-slice-current">公元 <strong id="slice-year-display">936</strong> 年</span>
+                  <span class="year-slice-hint" id="slice-year-milestone">石敬瑭割让燕云十六州建后晋</span>
+                </div>
+                <div class="year-presets" aria-label="关键历史年份跳转">
+                  <button type="button" class="preset-btn" data-year="907">907 代唐</button>
+                  <button type="button" class="preset-btn" data-year="923">923 建唐</button>
+                  <button type="button" class="preset-btn active" data-year="936">936 割燕云</button>
+                  <button type="button" class="preset-btn" data-year="947">947 辽入汴</button>
+                  <button type="button" class="preset-btn" data-year="954">954 高平</button>
+                  <button type="button" class="preset-btn" data-year="960">960 陈桥</button>
+                  <button type="button" class="preset-btn" data-year="975">975 平南唐</button>
+                  <button type="button" class="preset-btn" data-year="979">979 归统一</button>
+                </div>
+              </div>
+              <div class="slider-row">
+                <span class="slider-bound">907</span>
+                <input
+                  type="range"
+                  id="year-slice-slider"
+                  min="907"
+                  max="979"
+                  value="936"
+                  step="1"
+                  aria-label="选择历史切片年份"
+                />
+                <span class="slider-bound">979</span>
+              </div>
+              <div class="slice-concurrent-list" id="slice-concurrent-list"></div>
+            </div>
+
+            <!-- 甘特图视口（支持拖拽平移与缩放） -->
+            <div class="gantt-viewport fd-scrollbar" id="gantt-viewport" tabindex="0" aria-label="五代十国甘特时间轴">
+              <div class="gantt-canvas" id="gantt-canvas"></div>
+            </div>
+            <div class="gantt-footer-hint">
+              <span>提示：悬停色块查看政权君主与都城；点击色块展开该政权及全部君主档案抽屉；放大后可左右拖拽平移。</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 模块2：政权与君主全景档案 -->
+      <section id="archive-section" class="fd-section">
+        <div class="fd-container">
+          <div class="section-head reveal-on-scroll">
+            <div>
+              <div class="section-eyebrow">模块二 · 政权与君主全景</div>
+              <h2 class="section-title">十五政权与五十五位君主档案</h2>
+              <p class="section-desc">
+                按中原五代与十国割据分类或地域筛选政权，点击任意政权卡片打开完整史料抽屉，逐一检视历代君主的年号、继位方式、政绩失策与最终结局。
+              </p>
+            </div>
+          </div>
+
+          <!-- 筛选器 -->
+          <div class="archive-filters fd-card reveal-on-scroll">
+            <div class="filter-row">
+              <span class="filter-label">政权属性</span>
+              <div class="filter-pills" id="category-filter-pills" role="group" aria-label="按五代或十国筛选">
+                <button type="button" class="filter-pill active" data-category="all">全部政权 (15)</button>
+                <button type="button" class="filter-pill" data-category="five-dynasties">中原五代 (5)</button>
+                <button type="button" class="filter-pill" data-category="ten-kingdoms">十国割据 (10)</button>
+              </div>
+            </div>
+            <div class="filter-row">
+              <span class="filter-label">地理分布</span>
+              <div class="filter-pills" id="region-filter-pills" role="group" aria-label="按地域筛选"></div>
+            </div>
+          </div>
+
+          <!-- 政权卡片网格 -->
+          <div class="regimes-grid" id="regimes-grid"></div>
+        </div>
+      </section>
+
+      <!-- 模块3：核心人物关系图谱（D3.js 力导向网络） -->
+      <section id="network-section" class="fd-section">
+        <div class="fd-container">
+          <div class="section-head reveal-on-scroll">
+            <div>
+              <div class="section-eyebrow">模块三 · 人物交互关系网络</div>
+              <h2 class="section-title">五代十国核心人物关系图谱</h2>
+              <p class="section-desc">
+                以力导向网络图勾勒乱世君主、义子宗室、后妃姻亲、幕僚重臣与宿敌政变之间错综复杂的历史纽带。点击节点高亮直接关联网络并阅读人物客观小传。
+              </p>
+            </div>
+          </div>
+
+          <div class="fd-card network-shell reveal-on-scroll">
+            <!-- 控制条 -->
+            <div class="network-toolbar">
+              <div class="legend-toggles" id="network-legend-toggles" aria-label="关系类型图例开关"></div>
+              <div class="network-toolbar-right">
+                <div class="role-filter-group" id="network-role-filter" role="group" aria-label="人物角色筛选">
+                  <button type="button" class="filter-pill-sm active" data-role="all">全部人物</button>
+                  <button type="button" class="filter-pill-sm" data-role="monarch">帝王君主</button>
+                  <button type="button" class="filter-pill-sm" data-role="minister">重臣名将</button>
+                  <button type="button" class="filter-pill-sm" data-role="consort">后妃姻亲</button>
+                </div>
+                <div class="zoom-group">
+                  <button type="button" class="btn-icon-fd" id="net-zoom-out" title="缩小图谱">－</button>
+                  <button type="button" class="btn-icon-fd" id="net-zoom-in" title="放大图谱">＋</button>
+                  <button type="button" class="btn-ghost-sm" id="net-reset-btn">重置布局</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 图谱画布 + 人物详情侧边栏 -->
+            <div class="network-body">
+              <div class="network-canvas-wrap" id="network-canvas-wrap">
+                <svg id="network-svg" aria-label="核心人物关系力导向图"></svg>
+                <div class="network-hint">支持拖拽节点、滚轮缩放、点击节点聚焦关联网</div>
+              </div>
+
+              <aside class="network-sidebar fd-scrollbar" id="network-sidebar" aria-live="polite">
+                <div class="sidebar-empty" id="network-sidebar-content"></div>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 模块4：重大历史事件与因果脉络 -->
+      <section id="events-section" class="fd-section">
+        <div class="fd-container">
+          <div class="section-head reveal-on-scroll">
+            <div>
+              <div class="section-eyebrow">模块四 · 大事因果编年</div>
+              <h2 class="section-title">重大历史事件与因果脉络</h2>
+              <p class="section-desc">
+                串联自907年朱温代唐至979年北宋平定北汉期间的19个决定性转折。点击事件中的核心人物或政权标签，可直达对应人物关系节点或政权档案。
+              </p>
+            </div>
+            <div class="events-controls">
+              <div class="filter-pills" id="event-category-pills" role="group" aria-label="历史事件专题筛选"></div>
+            </div>
+          </div>
+
+          <div class="events-timeline" id="events-timeline"></div>
+        </div>
+      </section>
+
+      <!-- 模块5：历史数据洞察看板（ECharts） -->
+      <section id="dashboard-section" class="fd-section">
+        <div class="fd-container">
+          <div class="section-head reveal-on-scroll">
+            <div>
+              <div class="section-eyebrow">模块五 · 量化史学看板</div>
+              <h2 class="section-title">五代十国时代特征数据洞察</h2>
+              <p class="section-desc">
+                基于全部15个政权与55位君主的精确史料统计，量化呈现中原短命易代与南方长期安定的鲜明反差，以及乱世皇权非正常更迭的残酷现实。
+              </p>
+            </div>
+          </div>
+
+          <div class="dashboard-grid">
+            <div class="fd-card chart-card chart-card-wide reveal-on-scroll">
+              <div class="chart-card-head">
+                <div>
+                  <h3>各政权存续时长对比（907–979）</h3>
+                  <p>吴越（71年）、南汉（54年）的长寿与中原后汉（4年）、后周（9年）的急遽更迭形成鲜明对比</p>
+                </div>
+                <span class="fd-seal-outline">单位：年</span>
+              </div>
+              <div class="echart-box echart-box-tall" id="chart-regime-duration"></div>
+            </div>
+
+            <div class="fd-card chart-card reveal-on-scroll">
+              <div class="chart-card-head">
+                <div>
+                  <h3>五十五位君主在位时长分布</h3>
+                  <p>在位不足5年者占比极高，折射政变与军事篡代频发</p>
+                </div>
+                <span class="fd-seal-outline">55位君主</span>
+              </div>
+              <div class="echart-box" id="chart-reign-distribution"></div>
+            </div>
+
+            <div class="fd-card chart-card reveal-on-scroll">
+              <div class="chart-card-head">
+                <div>
+                  <h3>君主最终结局与非正常退位统计</h3>
+                  <p>仅约半数得以正常病逝，其余多死于弑杀、兵败或亡国降宋</p>
+                </div>
+                <span class="fd-seal-outline">结局归因</span>
+              </div>
+              <div class="echart-box" id="chart-fate-breakdown"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="fd-footer">
+      <div class="fd-container footer-inner">
+        <div>
+          <div class="footer-brand">
+            <span class="fd-seal-sm">五代</span>
+            <strong>五代十国历史脉络与政权全景（907–979）</strong>
+          </div>
+          <p class="footer-note">
+            史料参照：《旧五代史》《新五代史》《资治通鉴》《十国春秋》。纯前端静态构建，支持宣纸浅色 / 墨黑夜览双主题切换。
+          </p>
+        </div>
+        <a href="#hero" class="btn-ghost-sm">返回序章 ↑</a>
+      </div>
+    </footer>
+
+    <!-- 全局浮动 tooltip（甘特轴 & 图谱共用） -->
+    <div class="fd-tooltip" id="fd-tooltip" role="tooltip" hidden></div>
+
+    <!-- 政权与君主全景档案侧边抽屉 -->
+    <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+    <aside
+      class="regime-drawer fd-scrollbar"
+      id="regime-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-regime-title"
+      hidden
+    >
+      <div class="drawer-sticky-head">
+        <div class="drawer-title-group">
+          <span class="fd-seal" id="drawer-seal">梁</span>
+          <div>
+            <div class="drawer-meta-line" id="drawer-meta-line">五代 · 中原</div>
+            <h2 class="drawer-title" id="drawer-regime-title">政权名称</h2>
+          </div>
+        </div>
+        <button type="button" class="drawer-close-btn" id="drawer-close-btn" aria-label="关闭档案抽屉">✕</button>
+      </div>
+      <div class="drawer-content" id="drawer-content"></div>
+    </aside>
+  </body>
+</html>
