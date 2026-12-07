@@ -194,23 +194,62 @@ function escapeHtml(str) {
 }
 
 function initScrollRevealAndNav() {
-  const revealEls = document.querySelectorAll('.reveal-on-scroll');
+  const revealEls = Array.from(document.querySelectorAll('.reveal-on-scroll'));
+
+  function markVisible(el) {
+    el.classList.remove('reveal-pending');
+    el.classList.add('is-visible');
+  }
+
+  function revealVisibleElements() {
+    const triggerBottom = window.innerHeight + 100;
+    revealEls.forEach((el) => {
+      if (el.classList.contains('is-visible')) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.top <= triggerBottom) {
+        markVisible(el);
+      }
+    });
+  }
+
+  // 首屏及视口上方元素立即保持可见，仅对折叠线下方的元素启用渐入准备
+  const initTriggerBottom = window.innerHeight + 100;
+  revealEls.forEach((el) => {
+    if (el.classList.contains('is-visible')) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.top <= initTriggerBottom) {
+      markVisible(el);
+    } else {
+      el.classList.add('reveal-pending');
+    }
+  });
+
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
+            markVisible(entry.target);
             io.unobserve(entry.target);
           }
         });
       },
-      { threshold: 0.08 }
+      { threshold: 0, rootMargin: '100px 0px' }
     );
-    revealEls.forEach((el) => io.observe(el));
+    revealEls.forEach((el) => {
+      if (!el.classList.contains('is-visible')) {
+        io.observe(el);
+      }
+    });
   } else {
-    revealEls.forEach((el) => el.classList.add('is-visible'));
+    revealEls.forEach(markVisible);
   }
+
+  window.addEventListener('scroll', revealVisibleElements, { passive: true });
+  // 兜底定时器：确保整页截图或慢速回调场景下不会遗留隐形空白区块
+  setTimeout(() => {
+    revealEls.forEach(markVisible);
+  }, 1000);
 
   // 导航锚点联动高亮
   const sectionIds = [
@@ -240,42 +279,76 @@ function initScrollRevealAndNav() {
   updateActiveNav();
 }
 
+function safeInit(label, fn, fallback) {
+  try {
+    return fn();
+  } catch (err) {
+    console.error(`[five-dynasties] ${label} 初始化失败:`, err);
+    return fallback;
+  }
+}
+
 function bootstrap() {
+  initScrollRevealAndNav();
+
   const { showTooltip, hideTooltip } = initTooltip();
 
-  const archiveApi = initRegimeArchiveView();
+  const archiveApi = safeInit(
+    '政权档案',
+    () => initRegimeArchiveView(),
+    { openRegimeDrawer: () => {}, closeDrawer: () => {} }
+  );
 
-  initTimelineView({
-    onSelectRegime: (regimeId) => archiveApi.openRegimeDrawer(regimeId),
-    showTooltip,
-    hideTooltip
-  });
+  safeInit('并立甘特时间轴', () =>
+    initTimelineView({
+      onSelectRegime: (regimeId) => archiveApi.openRegimeDrawer(regimeId),
+      showTooltip,
+      hideTooltip
+    })
+  );
 
-  const networkApi = initNetworkView({
-    onOpenMonarch: (regimeId, monarchId) => archiveApi.openRegimeDrawer(regimeId, monarchId)
-  });
+  const networkApi = safeInit(
+    '人物关系图谱',
+    () =>
+      initNetworkView({
+        onOpenMonarch: (regimeId, monarchId) => archiveApi.openRegimeDrawer(regimeId, monarchId)
+      }),
+    { focusPerson: () => {}, updateTheme: () => {} }
+  );
 
-  const eventsApi = initEventsView({
-    onJumpToFigure: (figureId) => networkApi.focusPerson(figureId, true),
-    onOpenRegime: (regimeId) => archiveApi.openRegimeDrawer(regimeId)
-  });
+  const eventsApi = safeInit(
+    '重大事件',
+    () =>
+      initEventsView({
+        onJumpToFigure: (figureId) => networkApi.focusPerson(figureId, true),
+        onOpenRegime: (regimeId) => archiveApi.openRegimeDrawer(regimeId)
+      }),
+    { focusEvent: () => {} }
+  );
 
-  const dashboardApi = initDashboardView({
-    onOpenRegime: (regimeId) => archiveApi.openRegimeDrawer(regimeId)
-  });
+  const dashboardApi = safeInit(
+    '数据洞察看板',
+    () =>
+      initDashboardView({
+        onOpenRegime: (regimeId) => archiveApi.openRegimeDrawer(regimeId)
+      }),
+    { updateTheme: () => {} }
+  );
 
-  initThemeSwitcher(() => {
-    networkApi.updateTheme();
-    dashboardApi.updateTheme();
-  });
+  safeInit('主题切换', () =>
+    initThemeSwitcher(() => {
+      networkApi.updateTheme();
+      dashboardApi.updateTheme();
+    })
+  );
 
-  initGlobalSearch({
-    openRegimeDrawer: archiveApi.openRegimeDrawer,
-    focusPerson: networkApi.focusPerson,
-    focusEvent: eventsApi.focusEvent
-  });
-
-  initScrollRevealAndNav();
+  safeInit('全局检索', () =>
+    initGlobalSearch({
+      openRegimeDrawer: archiveApi.openRegimeDrawer,
+      focusPerson: networkApi.focusPerson,
+      focusEvent: eventsApi.focusEvent
+    })
+  );
 }
 
 if (document.readyState === 'loading') {
