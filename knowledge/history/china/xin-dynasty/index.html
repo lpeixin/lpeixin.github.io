@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>新朝历史数据图谱（公元9年—23年）· 王莽改制与帝国崩解</title>
+    <meta
+      name="description"
+      content="中国新朝时期（公元9年—23年，王莽）交互式历史数据可视化：全周期四阶段时间轴、D3核心人物关系网络、王莽改制（王田制、宝货制、五均六筦、改名外交）解析、昆阳之战与多元史学评价。"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%239E2A2B'/%3E%3Crect x='5' y='5' width='54' height='54' rx='7' fill='none' stroke='%23F6F1E7' stroke-width='2' stroke-opacity='0.88'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='serif' font-weight='bold' font-size='32' fill='%23F6F1E7'%3E%E6%96%B0%3C/text%3E%3C/svg%3E"
+    />
+
+    <!-- 防闪烁主题初始化：优先读取 localStorage，默认宣纸浅色模式 -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('xin-dynasty-theme');
+          var theme = saved === 'dark' || saved === 'light' ? saved : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+
+    <!-- Google Fonts: 典籍宋体 + 清晰无衬线体 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- 核心样式表 -->
+    <link rel="stylesheet" href="./css/style.css" />
+
+    <!-- 稳定 CDN 引入 D3.js 与 ECharts（弱网/离线时页面结构与基础交互保持可用） -->
+    <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+
+    <!-- 独立历史数据结构与主交互逻辑 -->
+    <script defer src="./js/data.js"></script>
+    <script defer src="./js/app.js"></script>
+  </head>
+
+  <body class="xin-body xin-scrollbar">
+    <!-- 顶部固定导航栏 -->
+    <header class="xin-navbar" id="top-nav">
+      <div class="xin-top-stripe"></div>
+      <div class="xin-container navbar-inner">
+        <a href="#hero" class="brand-link" aria-label="返回首屏概览">
+          <span class="xin-seal" aria-hidden="true">新</span>
+          <div class="brand-text">
+            <span class="brand-title">新朝历史全景图谱</span>
+            <span class="brand-sub tabular-nums">公元 9–23 年 · 都常安 · 始建国 / 天凤 / 地皇</span>
+          </div>
+        </a>
+
+        <!-- 桌面端锚点导航 -->
+        <nav class="desktop-nav" aria-label="章节导航">
+          <a href="#hero" class="nav-pill active" data-section="hero">概览</a>
+          <a href="#timeline-section" class="nav-pill" data-section="timeline-section">全周期时间轴</a>
+          <a href="#network-section" class="nav-pill" data-section="network-section">人物关系网</a>
+          <a href="#reforms-section" class="nav-pill" data-section="reforms-section">王莽改制</a>
+          <a href="#collapse-section" class="nav-pill" data-section="collapse-section">昆阳与覆灭</a>
+          <a href="#historiography-section" class="nav-pill" data-section="historiography-section">史学评价</a>
+        </nav>
+
+        <div class="nav-actions">
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="theme-toggle-btn"
+            aria-label="切换宣纸浅色与墨黑夜览模式"
+            title="切换宣纸浅色 / 墨黑夜览"
+          >
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+            <span class="theme-label" id="theme-toggle-label">墨黑夜览</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 移动端横向滚动导航栏 -->
+      <nav class="mobile-nav xin-scrollbar" aria-label="移动端章节导航">
+        <a href="#hero" class="nav-pill active" data-section="hero">概览</a>
+        <a href="#timeline-section" class="nav-pill" data-section="timeline-section">时间轴</a>
+        <a href="#network-section" class="nav-pill" data-section="network-section">人物关系</a>
+        <a href="#reforms-section" class="nav-pill" data-section="reforms-section">王莽改制</a>
+        <a href="#collapse-section" class="nav-pill" data-section="collapse-section">昆阳覆灭</a>
+        <a href="#historiography-section" class="nav-pill" data-section="historiography-section">史学评价</a>
+      </nav>
+    </header>
+
+    <main>
+      <!-- ===================================================================
+           模块 1：首屏概览（Hero & 核心指标）
+           =================================================================== -->
+      <section id="hero" class="hero-section">
+        <div class="xin-container">
+          <div class="hero-grid">
+            <div class="hero-main">
+              <div class="hero-eyebrow-row">
+                <span class="source-badge">《汉书·王莽传》《资治通鉴》史实纪年</span>
+                <span class="meta-chip tabular-nums">土德尚黄 · 以黄承赤</span>
+              </div>
+
+              <h1 class="hero-title">
+                新朝 <span class="hero-years tabular-nums">（公元9年—23年）</span>
+              </h1>
+
+              <p class="hero-lead">
+                上承西汉、下启东汉的十五载剧变帝国。外戚王莽（前45年—公元23年，字巨君）藉礼法声望与太皇太后王政君权柄，以“禅让”代汉立新，定都<strong>常安</strong>（长安）。在《周礼》乌托邦理想与皇权集权的交织中，推行王田、宝货、五均六筦等激进改制，终因政令繁苛、四夷生衅与天灾兵燹而崩塌于昆阳之战与绿林、赤眉烽火之中。
+              </p>
+
+              <!-- 皇帝与都城档案条 -->
+              <div class="hero-archive-strip">
+                <div class="archive-item">
+                  <span class="archive-label">开国兼末代皇帝</span>
+                  <strong class="archive-value">王莽（前45年—公元23年）</strong>
+                </div>
+                <div class="archive-item">
+                  <span class="archive-label">帝国都城</span>
+                  <strong class="archive-value">常安（原长安，始建国元年更名）</strong>
+                </div>
+                <div class="archive-item">
+                  <span class="archive-label">三大年号</span>
+                  <div class="era-seal-group" aria-label="新朝三大年号">
+                    <span class="era-seal" title="公元9年—13年">始建国 <small>9–13</small></span>
+                    <span class="era-seal" title="公元14年—19年">天凤 <small>14–19</small></span>
+                    <span class="era-seal" title="公元20年—23年">地皇 <small>20–23</small></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hero-cta-row">
+                <a href="#timeline-section" class="btn-primary">
+                  <span>浏览全周期时间轴</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M5 12h14M12 5l7 7-7 7"></path>
+                  </svg>
+                </a>
+                <a href="#network-section" class="btn-secondary">
+                  <span>探索王莽人物图谱</span>
+                </a>
+                <a href="#reforms-section" class="btn-ghost">
+                  <span>拆解王莽改制</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- 右侧：动态核心指标看板 -->
+            <aside class="hero-kpi-panel" aria-label="新朝核心历史指标">
+              <div class="kpi-panel-header">
+                <span class="kpi-panel-kicker">核心史实度量</span>
+                <span class="kpi-panel-sub">政局 · 制度 · 军事</span>
+              </div>
+              <div class="kpi-grid" id="hero-kpi-grid">
+                <article class="kpi-card">
+                  <div class="kpi-value-row">
+                    <span class="kpi-number tabular-nums" data-counter="15">0</span>
+                    <span class="kpi-unit">年</span>
+                  </div>
+                  <h2 class="kpi-title">国祚纪年</h2>
+                  <p class="kpi-desc">公元9年正月朔建新，至23年十月渐台覆亡，历一帝三改元。</p>
+                </article>
+
+                <article class="kpi-card">
+                  <div class="kpi-value-row">
+                    <span class="kpi-number tabular-nums" data-counter="4">0</span>
+                    <span class="kpi-unit">次</span>
+                  </div>
+                  <h2 class="kpi-title">大规模币制改革</h2>
+                  <p class="kpi-desc">居摄二年至天凤元年四度更张，衍至“五物六名二十八品”宝货制。</p>
+                </article>
+
+                <article class="kpi-card">
+                  <div class="kpi-value-row">
+                    <span class="kpi-number tabular-nums" data-counter="6" data-suffix="+">0</span>
+                    <span class="kpi-unit">次</span>
+                  </div>
+                  <h2 class="kpi-title">改官制与地名</h2>
+                  <p class="kpi-desc">郡县官号“一岁数易，至五六易而未已”，文书印绶难以辨识。</p>
+                </article>
+
+                <article class="kpi-card kpi-card-highlight">
+                  <div class="kpi-value-row">
+                    <span class="kpi-number tabular-nums" data-counter="42">0</span>
+                    <span class="kpi-unit">万 ∶</span>
+                    <span class="kpi-number tabular-nums kpi-number-alt" data-counter="2">0</span>
+                    <span class="kpi-unit">万余</span>
+                  </div>
+                  <h2 class="kpi-title">昆阳之战兵力对比</h2>
+                  <p class="kpi-desc">新军号称四十二万围城，对阵汉军守城八九千及刘秀援军万余人。</p>
+                </article>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- 卷轴分隔线 -->
+      <div class="xin-container">
+        <div class="scroll-divider" aria-hidden="true">
+          <span class="scroll-axis"></span>
+          <span class="scroll-emblem">卷壹 · 编年脉络</span>
+          <span class="scroll-axis"></span>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           模块 2：新朝全周期交互时间轴（Timeline）
+           =================================================================== -->
+      <section id="timeline-section" class="xin-section reveal-on-scroll">
+        <div class="xin-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">01 · 四阶段全周期编年（前8年—公元23年）</div>
+              <h2 class="section-title">新朝兴亡交互时间轴</h2>
+              <p class="section-subtitle">
+                涵盖权臣代汉、复古改制、困局动荡与崩塌覆灭四大阶段。按类别筛选或点击任意历史节点，可展开详细起因、过程、人物与《汉书》史源。
+              </p>
+            </div>
+            <div class="filter-bar">
+              <div class="filter-pills" id="timeline-category-filters" role="group" aria-label="按事件类别筛选">
+                <!-- JS 动态渲染 -->
+              </div>
+            </div>
+          </div>
+
+          <!-- 四阶段快捷定位标签 -->
+          <div class="stage-selector" id="timeline-stage-tabs" role="tablist" aria-label="按历史阶段筛选">
+            <!-- JS 动态渲染 -->
+          </div>
+
+          <!-- 时间轴主体列表 -->
+          <div class="timeline-wrapper" id="timeline-list">
+            <!-- JS 动态渲染 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 卷轴分隔线 -->
+      <div class="xin-container">
+        <div class="scroll-divider" aria-hidden="true">
+          <span class="scroll-axis"></span>
+          <span class="scroll-emblem">卷贰 · 人物网络</span>
+          <span class="scroll-axis"></span>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           模块 3：王莽核心人物关系图谱（D3.js 力导向图）
+           =================================================================== -->
+      <section id="network-section" class="xin-section reveal-on-scroll">
+        <div class="xin-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">02 · 皇室宗亲 · 朝堂重臣 · 乱世终结者</div>
+              <h2 class="section-title">王莽核心人物关系图谱</h2>
+              <p class="section-subtitle">
+                收录新朝盛衰关键人物 24 位。点击任一节点可高亮其直接关联网络并淡化其余节点，右侧同步弹出详细人物档案卡。
+              </p>
+            </div>
+
+            <div class="network-controls-bar">
+              <div class="filter-pills" id="network-camp-filters" role="group" aria-label="按阵营筛选人物">
+                <!-- JS 动态渲染 -->
+              </div>
+              <div class="zoom-controls" aria-label="画布缩放控制">
+                <button type="button" class="tool-btn" id="graph-zoom-in" title="放大画布" aria-label="放大画布">+</button>
+                <button type="button" class="tool-btn" id="graph-zoom-out" title="缩小画布" aria-label="缩小画布">−</button>
+                <button type="button" class="tool-btn tool-btn-text" id="graph-reset-btn" title="重置视图与选中状态">重置视图</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="network-layout">
+            <!-- 左侧 D3 力导向画布 -->
+            <div class="xin-card graph-stage-card">
+              <div class="graph-legend" id="network-legend" aria-label="人物分类图例">
+                <!-- JS 动态渲染 -->
+              </div>
+              <div id="network-graph-container" class="network-graph-container" role="region" aria-label="王莽核心人物关系力导向图">
+                <noscript>请启用 JavaScript 查看交互式人物关系图谱。</noscript>
+              </div>
+              <div class="graph-footer-hint">
+                <span>操作提示：点击节点查看档案与一阶关系 · 拖拽节点调整布局 · 滚轮缩放画布 · 点击空白处恢复全图</span>
+              </div>
+            </div>
+
+            <!-- 右侧人物档案卡 -->
+            <aside class="xin-card person-profile-card" id="person-profile-card" aria-live="polite">
+              <div id="person-profile-body">
+                <!-- JS 动态渲染 -->
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- 卷轴分隔线 -->
+      <div class="xin-container">
+        <div class="scroll-divider" aria-hidden="true">
+          <span class="scroll-axis"></span>
+          <span class="scroll-emblem">卷叁 · 托古改制</span>
+          <span class="scroll-axis"></span>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           模块 4：“王莽改制”政策解析与数据可视化
+           =================================================================== -->
+      <section id="reforms-section" class="xin-section reveal-on-scroll">
+        <div class="xin-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">03 · 制度实验与结构性失灵</div>
+              <h2 class="section-title">“王莽改制”政策解析与数据透视</h2>
+              <p class="section-subtitle">
+                王莽以《周礼》为蓝本推进全社会重塑。切换下方专题标签，逐项拆解土地、币制、官营经济及官制外交改制的初衷、执行机制与崩坏链条。
+              </p>
+            </div>
+          </div>
+
+          <!-- 交互式政策标签页 -->
+          <div class="reforms-tabs" id="reforms-tabs" role="tablist" aria-label="王莽改制专题标签">
+            <button type="button" class="reform-tab active" role="tab" aria-selected="true" data-reform-tab="land">
+              <span class="tab-num">01</span>
+              <span>土地与奴婢（王田私属）</span>
+            </button>
+            <button type="button" class="reform-tab" role="tab" aria-selected="false" data-reform-tab="currency">
+              <span class="tab-num">02</span>
+              <span>币制改革（宝货二十八品）</span>
+            </button>
+            <button type="button" class="reform-tab" role="tab" aria-selected="false" data-reform-tab="monopoly">
+              <span class="tab-num">03</span>
+              <span>经济管控（五均六筦）</span>
+            </button>
+            <button type="button" class="reform-tab" role="tab" aria-selected="false" data-reform-tab="admin">
+              <span class="tab-num">04</span>
+              <span>官制、地名与四夷外交</span>
+            </button>
+          </div>
+
+          <div class="reforms-content-panel" id="reforms-panel" role="tabpanel">
+            <!-- JS 动态渲染各政策面板 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 卷轴分隔线 -->
+      <div class="xin-container">
+        <div class="scroll-divider" aria-hidden="true">
+          <span class="scroll-axis"></span>
+          <span class="scroll-emblem">卷肆 · 昆阳覆灭</span>
+          <span class="scroll-axis"></span>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           模块 5：覆灭之路与昆阳之战
+           =================================================================== -->
+      <section id="collapse-section" class="xin-section reveal-on-scroll">
+        <div class="xin-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">04 · 地皇四年（公元23年）战略总决战</div>
+              <h2 class="section-title">昆阳之战与新朝覆灭之路</h2>
+              <p class="section-subtitle">
+                天凤年间民变四起，至地皇四年昆阳一役新军主力覆没，半年之内常安城破、渐台殒命，十五载新朝骤然终结。
+              </p>
+            </div>
+          </div>
+
+          <div class="collapse-grid">
+            <!-- 左栏：昆阳之战数据对比图 + 战役阶段 -->
+            <div class="xin-card collapse-battle-card">
+              <div class="card-header-inline">
+                <div>
+                  <span class="card-kicker">决定性战役数据</span>
+                  <h3 class="card-title">昆阳之战兵力对比与战局转折（公元23年五月—六月）</h3>
+                </div>
+                <span class="seal-pill">以少胜多</span>
+              </div>
+
+              <!-- ECharts 兵力对比图容器 -->
+              <div id="kunyang-chart" class="kunyang-chart-box" aria-label="昆阳之战兵力对比柱状图"></div>
+
+              <!-- 战役进程交互步骤 -->
+              <div class="battle-phases" id="kunyang-phases">
+                <!-- JS 动态渲染 -->
+              </div>
+            </div>
+
+            <!-- 右栏：起义态势与攻破常安路线 -->
+            <div class="xin-card collapse-uprising-card">
+              <div class="card-header-inline">
+                <div>
+                  <span class="card-kicker">天下溃散态势</span>
+                  <h3 class="card-title">民变蜂起与攻破常安路线</h3>
+                </div>
+                <span class="seal-pill seal-pill-cyan">公元17年—23年</span>
+              </div>
+
+              <div class="uprising-list" id="uprising-forces-list">
+                <!-- JS 动态渲染 -->
+              </div>
+
+              <div class="route-box">
+                <h4 class="route-title">地皇四年（公元23年）攻入常安关键节点</h4>
+                <ol class="route-steps" id="changan-route-steps">
+                  <!-- JS 动态渲染 -->
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 卷轴分隔线 -->
+      <div class="xin-container">
+        <div class="scroll-divider" aria-hidden="true">
+          <span class="scroll-axis"></span>
+          <span class="scroll-emblem">卷伍 · 千秋评骘</span>
+          <span class="scroll-axis"></span>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           模块 6：多元史学评价
+           =================================================================== -->
+      <section id="historiography-section" class="xin-section reveal-on-scroll">
+        <div class="xin-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">05 · 从“篡汉巨奸”到“托古改制家”</div>
+              <h2 class="section-title">多元史学评价与历史镜鉴</h2>
+              <p class="section-subtitle">
+                两千年来史家对王莽及新朝的评价历经剧烈嬗变，折射出传统正统名教与近现代社会经济史观的不同审视维度。
+              </p>
+            </div>
+          </div>
+
+          <div class="historiography-grid" id="historiography-grid">
+            <!-- JS 动态渲染 -->
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 时间轴节点详情侧边抽屉 -->
+    <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+    <aside
+      class="event-drawer xin-scrollbar"
+      id="event-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-title"
+      hidden
+    >
+      <div class="drawer-topbar">
+        <div class="drawer-nav-group">
+          <button type="button" class="drawer-step-btn" id="drawer-prev-btn">← 上一事件</button>
+          <button type="button" class="drawer-step-btn" id="drawer-next-btn">下一事件 →</button>
+        </div>
+        <button type="button" class="drawer-close-btn" id="drawer-close-btn" aria-label="关闭事件详情">✕</button>
+      </div>
+      <div class="drawer-content" id="drawer-content">
+        <!-- JS 动态渲染 -->
+      </div>
+    </aside>
+
+    <!-- 悬浮提示框 -->
+    <div class="xin-tooltip" id="xin-tooltip" hidden></div>
+
+    <!-- 返回顶部按钮 -->
+    <button
+      type="button"
+      id="back-to-top-btn"
+      class="back-to-top-btn"
+      aria-label="返回页面顶部"
+      title="返回顶部"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M12 19V5M5 12l7-7 7 7"></path>
+      </svg>
+    </button>
+
+    <!-- 页脚 -->
+    <footer class="xin-footer">
+      <div class="xin-container footer-inner">
+        <div>
+          <div class="footer-brand">新朝历史数据图谱 · 公元 9–23 年</div>
+          <p class="footer-note">
+            史实依据：《汉书·王莽传》《汉书·食货志》《汉书·元后传》（班固）及《资治通鉴·汉纪》（司马光）。坚持正史纪年与客观史学表述。
+          </p>
+        </div>
+        <div class="footer-meta tabular-nums">
+          <span>四阶段时间轴 · 24位人物力导向图 · 改制四维解析 · 昆阳战局</span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
