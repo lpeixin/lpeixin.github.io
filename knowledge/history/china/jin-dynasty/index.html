@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>两晋与五胡十六国历史全景图鉴（266–439）</title>
+    <meta
+      name="description"
+      content="两晋与五胡十六国历史全景图鉴（266–439年）。纯静态交互式正史数据可视化网页：双轨并行甘特时间轴、西晋四帝与东晋十一帝全谱、D3人物关系力导向图、十六国族群矩阵与政权更替桑基图、34件重大史事编年。"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23A63429'/%3E%3Crect x='5' y='5' width='54' height='54' rx='7' fill='none' stroke='%23F7F3E9' stroke-width='2' stroke-opacity='0.85'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='serif' font-weight='bold' font-size='30' fill='%23F7F3E9'%3E%E6%99%89%3C/text%3E%3C/svg%3E"
+    />
+
+    <!-- 防闪烁主题初始化：优先读取 localStorage，默认宣纸浅色模式 -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('jin-dynasty-theme');
+          var theme = saved === 'dark' || saved === 'light' ? saved : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+
+    <!-- Google Fonts: Noto Serif SC + Noto Sans SC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- 核心样式系统（相对路径，适配 GitHub Pages） -->
+    <link rel="stylesheet" href="./css/style.css" />
+
+    <!-- 可视化库 CDN（D3 v7 + ECharts v5） -->
+    <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+
+    <!-- ES6 模块入口 -->
+    <script type="module" src="./js/main.js"></script>
+  </head>
+
+  <body class="jin-body jin-scrollbar">
+    <!-- 顶部固定典籍导航栏 -->
+    <header class="jin-navbar" id="top-nav">
+      <div class="jin-top-stripe" aria-hidden="true"></div>
+      <div class="jin-container navbar-inner">
+        <a href="#hero" class="brand-link" aria-label="返回顶部">
+          <span class="jin-seal">晉</span>
+          <div class="brand-text">
+            <span class="brand-title">两晋与十六国全景图鉴</span>
+            <span class="brand-sub tabular-nums">公元 266–439 年 · 衣冠南渡 · 五胡风云</span>
+          </div>
+        </a>
+
+        <!-- 桌面端导航 -->
+        <nav class="desktop-nav" aria-label="主章节导航">
+          <a href="#timeline-section" class="nav-pill active" data-section="timeline-section">并行时间轴</a>
+          <a href="#emperors-section" class="nav-pill" data-section="emperors-section">两晋帝谱</a>
+          <a href="#network-section" class="nav-pill" data-section="network-section">人物关系网</a>
+          <a href="#kingdoms-section" class="nav-pill" data-section="kingdoms-section">五胡十六国</a>
+          <a href="#events-section" class="nav-pill" data-section="events-section">大事编年</a>
+        </nav>
+
+        <div class="nav-actions">
+          <!-- 全局检索 -->
+          <div class="search-wrapper" id="global-search-wrapper">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.35-4.35"></path>
+            </svg>
+            <input
+              type="search"
+              id="global-search-input"
+              class="search-input"
+              placeholder="搜皇帝、年号、政权、人物、大事…"
+              autocomplete="off"
+              aria-label="全局快速检索史料"
+            />
+            <kbd class="search-shortcut" aria-hidden="true">/</kbd>
+            <div class="search-dropdown jin-scrollbar" id="global-search-dropdown" role="listbox" hidden></div>
+          </div>
+
+          <!-- 宣纸浅色 / 墨黑夜览 一键切换 -->
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="theme-toggle-btn"
+            aria-label="切换宣纸浅色与墨黑夜览主题"
+            title="一键切换宣纸浅色 / 墨黑夜览"
+          >
+            <span class="theme-icon theme-icon-sun" aria-hidden="true">☀</span>
+            <span class="theme-icon theme-icon-moon" aria-hidden="true">☾</span>
+            <span class="theme-label" id="theme-toggle-label">墨黑夜览</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 移动端横向导航 -->
+      <div class="mobile-nav jin-scrollbar" aria-label="移动端章节导航">
+        <a href="#timeline-section" class="nav-pill active" data-section="timeline-section">并行时间轴</a>
+        <a href="#emperors-section" class="nav-pill" data-section="emperors-section">两晋帝谱</a>
+        <a href="#network-section" class="nav-pill" data-section="network-section">人物关系网</a>
+        <a href="#kingdoms-section" class="nav-pill" data-section="kingdoms-section">五胡十六国</a>
+        <a href="#events-section" class="nav-pill" data-section="events-section">大事编年</a>
+      </div>
+    </header>
+
+    <main>
+      <!-- ==================================================================
+           开篇总览 Hero Section
+           ================================================================== -->
+      <section id="hero" class="hero-section">
+        <div class="jin-container hero-grid">
+          <div class="hero-copy">
+            <div class="hero-badge-row">
+              <span class="seal-tag">《晋书》《魏书》《资治通鉴》正史编纂</span>
+              <span class="hero-span-tag tabular-nums">公元 266 年 — 439 年 · 凡百七十三载</span>
+            </div>
+            <h1 class="hero-title">
+              两晋与五胡十六国历史全景图鉴
+              <span class="hero-subtitle">衣冠南渡的门阀共治与北方诸族的政权演进</span>
+            </h1>
+            <p class="hero-desc">
+              始于公元 265–266 年司马炎代魏建晋，经太康一统、八王之乱与永嘉丧乱，至 317 年司马睿在建康重建东晋、北方进入长达百三十余年的五胡十六国角逐，终在 420 年刘裕代晋建宋、439 年北魏拓跋焘灭北凉统一北方。本图鉴以双轨甘特轴、全帝王档案、D3 人物网络、十六国族群矩阵与桑基流向图，串联这段交错宏阔的乱世与融合史。
+            </p>
+
+            <div class="era-flow-strip" aria-label="历史演进阶段">
+              <span class="era-step is-wjin"><strong>266–316</strong> 西晋一统与八王永嘉</span>
+              <span class="era-arrow" aria-hidden="true">→</span>
+              <span class="era-step is-ejin"><strong>317–420</strong> 东晋门阀与北伐</span>
+              <span class="era-arrow" aria-hidden="true">⇄</span>
+              <span class="era-step is-qianqin"><strong>304–383</strong> 前期十六国与前秦一统</span>
+              <span class="era-arrow" aria-hidden="true">→</span>
+              <span class="era-step is-wei"><strong>384–439</strong> 淝水再裂与北魏一统</span>
+            </div>
+
+            <div class="hero-cta-group">
+              <a href="#timeline-section" class="btn-primary-jin">探索南北双轨时间轴 ↓</a>
+              <a href="#emperors-section" class="btn-secondary-jin">查阅两晋十五帝全谱</a>
+              <a href="#kingdoms-section" class="btn-ghost-jin">纵览五胡十六国</a>
+            </div>
+          </div>
+
+          <!-- 右侧时代大势概览卡 -->
+          <aside class="hero-overview-card jin-card" aria-label="南北主要格局概览">
+            <div class="card-header-seal">
+              <span class="jin-seal-outline">南北格局总览</span>
+              <span class="muted-meta tabular-nums">点击卡片联动跳转</span>
+            </div>
+
+            <div class="regime-summary-list">
+              <button type="button" class="regime-overview-item is-wjin" data-hero-jump="wjin">
+                <div class="regime-dot-head">
+                  <span class="regime-seal-mini">西</span>
+                  <div>
+                    <strong>西晋 · 266–316</strong>
+                    <small>都洛阳 · 后迁长安 · 历四帝（附奠基三公）</small>
+                  </div>
+                  <span class="regime-years tabular-nums">51年</span>
+                </div>
+                <p>灭吴结束三国鼎立，行占田制致太康之治；旋因分封宗室与八王之乱内耗，终亡于匈奴汉赵。</p>
+              </button>
+
+              <button type="button" class="regime-overview-item is-ejin" data-hero-jump="ejin">
+                <div class="regime-dot-head">
+                  <span class="regime-seal-mini">東</span>
+                  <div>
+                    <strong>东晋 · 317–420</strong>
+                    <small>都建康 · 门阀共治 · 历十一帝（含桓楚插曲）</small>
+                  </div>
+                  <span class="regime-years tabular-nums">104年</span>
+                </div>
+                <p>王、庾、桓、谢高门相继执政，淝水破秦保江左文脉，终被北府军统帅刘裕禅代开启南朝。</p>
+              </button>
+
+              <button type="button" class="regime-overview-item is-sixteen" data-hero-jump="sixteen">
+                <div class="regime-dot-head">
+                  <span class="regime-seal-mini">胡</span>
+                  <div>
+                    <strong>五胡十六国 · 304–439</strong>
+                    <small>匈奴、鲜卑、羯、氐、羌、汉等十余政权竞逐</small>
+                  </div>
+                  <span class="regime-years tabular-nums">135年</span>
+                </div>
+                <p>从汉赵、成汉起兵到前秦短暂统一，再到淝水后十国并起，胡汉制度交锋并加速民族大融合。</p>
+              </button>
+
+              <button type="button" class="regime-overview-item is-nwei" data-hero-jump="nwei">
+                <div class="regime-dot-head">
+                  <span class="regime-seal-mini">魏</span>
+                  <div>
+                    <strong>代国 → 北魏 · 315–439</strong>
+                    <small>鲜卑拓跋部 · 都盛乐→平城 · 439年统一北方</small>
+                  </div>
+                  <span class="regime-years tabular-nums">一统</span>
+                </div>
+                <p>拓跋珪复国称魏、拓跋焘陆续攻灭胡夏、北燕、北凉，正式终结十六国分裂步入北朝时代。</p>
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <div class="jin-container">
+        <div class="scroll-divider"><span>卷一 · 纪年并列</span></div>
+      </div>
+
+      <!-- ==================================================================
+           模块一：宏观纪年与政权并行甘特图（265–439）
+           ================================================================== -->
+      <section id="timeline-section" class="jin-section reveal-on-scroll">
+        <div class="jin-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">01 · 双轨并行甘特时间轴</div>
+              <h2 class="section-title">宏观纪年与政权并行甘特图（265–439）</h2>
+            </div>
+
+            <div class="zoom-controls" aria-label="时间轴缩放与模式切换">
+              <button type="button" class="zoom-btn" id="tl-zoom-in" title="放大时间轴">＋ 放大</button>
+              <button type="button" class="zoom-btn" id="tl-zoom-out" title="缩小时间轴">－ 缩小</button>
+              <button type="button" class="zoom-btn" id="tl-decade-btn" title="切换十年精读视野">十年精读</button>
+              <button type="button" class="zoom-btn" id="tl-zoom-reset" title="重置全局鸟瞰">全局鸟瞰</button>
+            </div>
+          </div>
+
+          <div class="timeline-toolbar jin-card">
+            <div class="toolbar-group">
+              <span class="toolbar-label">时代聚焦</span>
+              <div class="quick-jump-pills" id="timeline-era-jumps">
+                <button type="button" class="jump-pill active" data-range="265,439">全景 265–439</button>
+                <button type="button" class="jump-pill" data-range="265,317">265–316 西晋与八王</button>
+                <button type="button" class="jump-pill" data-range="304,352">304–352 五胡初起与后赵冉魏</button>
+                <button type="button" class="jump-pill" data-range="350,385">351–384 前秦统一与淝水之战</button>
+                <button type="button" class="jump-pill" data-range="383,421">384–420 后期分裂与刘裕代晋</button>
+                <button type="button" class="jump-pill" data-range="405,439">407–439 北魏统一北方</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="jin-card viz-card">
+            <div class="viz-card-head">
+              <div class="viz-caption">
+                上方主轴为<strong>晋朝正统线</strong>（西晋4帝 + 东晋11帝），下方多轨为<strong>北方十六国及过渡政权</strong>。移动鼠标可见贯穿南北的垂直参考线与当年实时对照；拖拽可平移、滚轮可缩放，点击任意色块打开右侧详情抽屉。
+              </div>
+              <div class="viz-legend-inline">
+                <span class="legend-chip"><i class="swatch is-wjin"></i> 西晋</span>
+                <span class="legend-chip"><i class="swatch is-ejin"></i> 东晋</span>
+                <span class="legend-chip"><i class="swatch is-xiongnu"></i> 匈奴/卢水胡</span>
+                <span class="legend-chip"><i class="swatch is-xianbei"></i> 鲜卑</span>
+                <span class="legend-chip"><i class="swatch is-jie"></i> 羯</span>
+                <span class="legend-chip"><i class="swatch is-di"></i> 氐/巴氐</span>
+                <span class="legend-chip"><i class="swatch is-qiang"></i> 羌</span>
+                <span class="legend-chip"><i class="swatch is-han"></i> 汉</span>
+              </div>
+            </div>
+
+            <div id="parallel-timeline-chart" class="d3-timeline-container jin-scrollbar"></div>
+
+            <!-- 垂直参考线实时年份南北对照 HUD -->
+            <div class="timeline-year-hud" id="timeline-year-hud" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="jin-container">
+        <div class="scroll-divider"><span>卷二 · 晋室帝系</span></div>
+      </div>
+
+      <!-- ==================================================================
+           模块二：两晋皇帝全谱与在位档案
+           ================================================================== -->
+      <section id="emperors-section" class="jin-section reveal-on-scroll">
+        <div class="jin-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">02 · 晋室世系与政治格局</div>
+              <h2 class="section-title">两晋皇帝全谱与在位档案</h2>
+            </div>
+
+            <div class="filter-pills" id="emperor-dynasty-filters" role="tablist" aria-label="筛选两晋时期">
+              <button type="button" class="filter-pill active" data-dynasty="all">两晋全十五帝</button>
+              <button type="button" class="filter-pill" data-dynasty="western_jin">西晋 4 帝（266–316）</button>
+              <button type="button" class="filter-pill" data-dynasty="eastern_jin">东晋 11 帝（317–420）</button>
+            </div>
+          </div>
+
+          <!-- 附注奠基三公：司马懿、司马师、司马昭 -->
+          <div class="founders-strip">
+            <div class="founders-strip-head">
+              <span class="founders-strip-title">【奠基前奏】魏晋禅代三公（追尊晋帝，点击可切换查阅其详档）</span>
+              <span class="muted-meta">高平陵之变（249） → 灭蜀（263） → 受禅建晋（266）</span>
+            </div>
+            <div class="founders-grid" id="founders-grid"></div>
+          </div>
+
+          <!-- 西晋4帝 + 东晋11帝选择卡网格 -->
+          <div class="ruler-selector-grid" id="ruler-selector-grid"></div>
+
+          <!-- 选中帝王详档面板 -->
+          <article class="jin-card emperor-detail-panel" id="emperor-detail-panel" aria-live="polite"></article>
+        </div>
+      </section>
+
+      <div class="jin-container">
+        <div class="scroll-divider"><span>卷三 · 人脉交织</span></div>
+      </div>
+
+      <!-- ==================================================================
+           模块三：交互式人物关系网络图（D3 Force Graph）
+           ================================================================== -->
+      <section id="network-section" class="jin-section reveal-on-scroll">
+        <div class="jin-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">03 · 皇室、门阀与北方雄主</div>
+              <h2 class="section-title">交互式人物关系网络图谱</h2>
+            </div>
+
+            <div class="network-toolbar">
+              <select id="network-link-filter" class="jin-select" aria-label="按关系性质筛选">
+                <option value="all">全部关系性质</option>
+                <option value="kinship">血缘 / 宗室</option>
+                <option value="marriage">婚姻 / 外戚</option>
+                <option value="minister">君臣 / 辅政</option>
+                <option value="rival">政敌 / 废立篡夺</option>
+                <option value="war">征伐 / 灭国敌对</option>
+              </select>
+
+              <div class="zoom-controls" aria-label="网络图缩放控制">
+                <button type="button" class="zoom-btn" id="net-zoom-in" title="放大图谱">＋</button>
+                <button type="button" class="zoom-btn" id="net-zoom-out" title="缩小图谱">－</button>
+                <button type="button" class="zoom-btn" id="net-zoom-reset" title="重置网络视图">重置</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 关系维度多选开关 -->
+          <div class="jin-card network-filter-bar">
+            <div class="toolbar-group">
+              <span class="toolbar-label">人物维度</span>
+              <div class="checkbox-pills" id="network-dimension-toggles">
+                <label class="check-pill is-checked">
+                  <input type="checkbox" value="royal" checked />
+                  <span>皇室血缘与八王</span>
+                </label>
+                <label class="check-pill is-checked">
+                  <input type="checkbox" value="consort" checked />
+                  <span>后宫与外戚联姻</span>
+                </label>
+                <label class="check-pill is-checked">
+                  <input type="checkbox" value="noble" checked />
+                  <span>门阀士族与权臣</span>
+                </label>
+                <label class="check-pill is-checked">
+                  <input type="checkbox" value="northern" checked />
+                  <span>北方雄主与名臣</span>
+                </label>
+              </div>
+            </div>
+            <button type="button" class="emp-mini-btn" id="net-clear-focus">清除节点聚焦（显示全网）</button>
+          </div>
+
+          <div class="network-layout">
+            <div class="jin-card network-canvas-card">
+              <div class="network-legend-row" id="network-legend-row"></div>
+              <div id="network-graph-container" class="network-graph-container"></div>
+              <div class="network-hint">
+                操作提示：拖拽节点调整布局 · 滚轮缩放画布 · 点击任意人物节点，即高亮其一度关系网（其余半透明退隐）并在右侧显示生平与关联详情。
+              </div>
+            </div>
+
+            <aside class="jin-card person-detail-card jin-scrollbar" id="person-detail-card" aria-live="polite">
+              <div id="person-detail-body"></div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <div class="jin-container">
+        <div class="scroll-divider"><span>卷四 · 五胡十六国</span></div>
+      </div>
+
+      <!-- ==================================================================
+           模块四：五胡十六国政权图谱与族群分布可视化
+           ================================================================== -->
+      <section id="kingdoms-section" class="jin-section reveal-on-scroll">
+        <div class="jin-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">04 · 十六国割据与演进流向</div>
+              <h2 class="section-title">五胡十六国政权图谱与族群分布</h2>
+            </div>
+            <span class="muted-meta tabular-nums" id="kingdom-count-meta">共展示 19 个北方政权（传统16国 + 冉魏、西燕、代/北魏）</span>
+          </div>
+
+          <!-- 多维筛选栏：族群 / 时期 / 灭亡去向 -->
+          <div class="jin-card kingdom-filters-card">
+            <div class="toolbar-group">
+              <span class="toolbar-label">建立族群</span>
+              <div class="filter-pills" id="kingdom-eth-filters">
+                <button type="button" class="filter-pill active" data-eth="all">全部族群</button>
+                <button type="button" class="filter-pill" data-eth="xiongnu">匈奴 / 卢水胡</button>
+                <button type="button" class="filter-pill" data-eth="xianbei">鲜卑</button>
+                <button type="button" class="filter-pill" data-eth="jie">羯</button>
+                <button type="button" class="filter-pill" data-eth="di">氐 / 巴氐</button>
+                <button type="button" class="filter-pill" data-eth="qiang">羌</button>
+                <button type="button" class="filter-pill" data-eth="han">汉</button>
+              </div>
+            </div>
+
+            <div class="toolbar-group">
+              <span class="toolbar-label">存续时期</span>
+              <div class="filter-pills" id="kingdom-period-filters">
+                <button type="button" class="filter-pill active" data-period="all">全部时期</button>
+                <button type="button" class="filter-pill" data-period="early">前期十六国（304–383）</button>
+                <button type="button" class="filter-pill" data-period="late">后期十六国（383–439）</button>
+                <button type="button" class="filter-pill" data-period="transition">过渡与统一（冉魏/西燕/代北魏）</button>
+              </div>
+            </div>
+
+            <div class="toolbar-group">
+              <span class="toolbar-label">灭亡去向</span>
+              <select id="kingdom-fate-filter" class="jin-select" aria-label="按灭亡去向筛选政权">
+                <option value="all">全部灭亡去向</option>
+                <option value="前秦">被前秦所灭</option>
+                <option value="后燕">被后燕所灭</option>
+                <option value="后秦">被后秦所灭</option>
+                <option value="东晋">被东晋所灭</option>
+                <option value="北魏">被北魏所灭</option>
+                <option value="其他">其他（后赵 / 前燕 / 西秦 / 北凉 / 北燕 / 胡夏）</option>
+                <option value="未亡">未亡（北魏终统北方）</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 十六国政权卡片矩阵 -->
+          <div class="kingdoms-grid" id="kingdoms-grid"></div>
+
+          <!-- 政权更替桑基图 + 族群统计对比图 -->
+          <div class="charts-split-grid">
+            <div class="jin-card stat-card">
+              <div class="stat-card-head">
+                <div>
+                  <h3 class="stat-title">政权更替流向图（西晋 → 十六国分合 → 北魏一统）</h3>
+                  <p class="stat-sub">展现永嘉之乱分裂、前秦短暂统一、淝水二次分裂至439年北方重归一统的吞并脉络</p>
+                </div>
+                <span class="jin-seal-outline">演进桑基图</span>
+              </div>
+              <div id="kingdom-sankey-chart" class="echarts-box"></div>
+            </div>
+
+            <div class="jin-card stat-card">
+              <div class="stat-card-head">
+                <div>
+                  <h3 class="stat-title">北方政权存续年数与族群统计</h3>
+                  <p class="stat-sub">鲜卑建国最多（含前燕/后燕/西燕/南燕/西秦/南凉/代北魏），前凉汉族政权国祚颇久</p>
+                </div>
+                <span class="jin-seal-outline">国祚分布</span>
+              </div>
+              <div id="kingdom-duration-chart" class="echarts-box"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="jin-container">
+        <div class="scroll-divider"><span>卷五 · 大事编年</span></div>
+      </div>
+
+      <!-- ==================================================================
+           模块五：重大历史事件编年与沉浸式时间流
+           ================================================================== -->
+      <section id="events-section" class="jin-section reveal-on-scroll">
+        <div class="jin-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">05 · 34 件关键史事编年</div>
+              <h2 class="section-title">重大历史事件编年与沉浸式时间流</h2>
+            </div>
+
+            <div class="filter-pills" id="event-category-filters" role="tablist" aria-label="按类别筛选历史事件">
+              <button type="button" class="filter-pill active" data-category="all">全部史事（34）</button>
+              <button type="button" class="filter-pill" data-category="coup">政变夺权</button>
+              <button type="button" class="filter-pill" data-category="war">南北战争</button>
+              <button type="button" class="filter-pill" data-category="migration">民族迁徙与建国</button>
+              <button type="button" class="filter-pill" data-category="culture">制度文化</button>
+            </div>
+          </div>
+
+          <div class="events-timeline-wrap" id="events-timeline-wrap"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 右侧滑出详情抽屉 -->
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <aside class="detail-drawer" id="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title-el">
+      <div class="drawer-header">
+        <span class="jin-seal-outline" id="drawer-badge-el">史料档案</span>
+        <button type="button" class="drawer-close-btn" id="drawer-close-btn" aria-label="关闭详情抽屉">×</button>
+      </div>
+      <div class="drawer-body jin-scrollbar" id="drawer-body"></div>
+    </aside>
+
+    <!-- 全局悬浮提示框 -->
+    <div class="jin-tooltip" id="jin-tooltip" hidden></div>
+
+    <!-- 页脚 -->
+    <footer class="jin-footer">
+      <div class="jin-container footer-inner">
+        <div>
+          <div class="footer-brand">两晋与五胡十六国历史全景图鉴 · 公元 266–439 年</div>
+          <p class="footer-note">
+            史实依据：《晋书》（房玄龄等）、《魏书》（魏收）、《宋书》（沈约）、《资治通鉴》（司马光）。遵循正史与学界通说编纂，适配宣纸浅色与墨黑夜览阅读。
+          </p>
+        </div>
+        <div class="footer-meta tabular-nums">
+          <span>双轨甘特轴 · 两晋十五帝 · 十六国与过渡政权 · 人物力导向网 · 34件史事</span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
