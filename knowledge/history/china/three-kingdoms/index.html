@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>三国帝王纪：魏蜀吴政权与历史脉络全览（184–280）</title>
+    <meta
+      name="description"
+      content="三国帝王纪：魏蜀吴政权与历史脉络全览（184—280年）。纯静态交互式正史数据可视化网页：三泳道并行全景时间轴、魏蜀吴十一帝及三位奠基者详档、正史与演义辨析、D3人物关系图谱、国祚寿数与司马代魏权变统计。"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23A62C2B'/%3E%3Crect x='5' y='5' width='54' height='54' rx='7' fill='none' stroke='%23F7F4EB' stroke-width='2' stroke-opacity='0.85'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='serif' font-weight='bold' font-size='26' fill='%23F7F4EB'%3E%E4%B8%89%E5%9C%8B%3C/text%3E%3C/svg%3E"
+    />
+
+    <!-- 防闪烁主题初始化：优先读取 localStorage，默认宣纸浅色模式 -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('three-kingdoms-theme');
+          var theme = saved === 'dark' || saved === 'light' ? saved : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+
+    <!-- Google Fonts: Noto Serif SC + Noto Sans SC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- 核心视觉样式（相对路径，适配 GitHub Pages） -->
+    <link rel="stylesheet" href="./css/style.css" />
+
+    <!-- 可视化库 CDN（D3 v7 + ECharts v5） -->
+    <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+
+    <!-- 纯前端 ES6 Module 入口 -->
+    <script type="module" src="./js/main.js"></script>
+  </head>
+
+  <body class="tk-body tk-scrollbar">
+    <!-- 顶部固定典籍导航栏 -->
+    <header class="tk-navbar" id="top-nav">
+      <div class="tk-top-stripe" aria-hidden="true"></div>
+      <div class="tk-container navbar-inner">
+        <a href="#hero" class="brand-link" aria-label="返回顶部">
+          <span class="tk-seal">三國</span>
+          <div class="brand-text">
+            <span class="brand-title">三国帝王纪</span>
+            <span class="brand-sub tabular-nums">公元 184–280 年 · 魏蜀吴全览</span>
+          </div>
+        </a>
+
+        <!-- 桌面端章节导航 -->
+        <nav class="desktop-nav" aria-label="章节导航">
+          <a href="#timeline-section" class="nav-pill active" data-section="timeline-section">并行时间轴</a>
+          <a href="#emperors-section" class="nav-pill" data-section="emperors-section">帝王世系</a>
+          <a href="#network-section" class="nav-pill" data-section="network-section">人物关系图</a>
+          <a href="#stats-section" class="nav-pill" data-section="stats-section">政权统计</a>
+        </nav>
+
+        <div class="nav-actions">
+          <!-- 全局快速搜索 / 定位 -->
+          <div class="search-wrapper" id="global-search-wrapper">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.35-4.35"></path>
+            </svg>
+            <input
+              type="search"
+              id="global-search-input"
+              class="search-input"
+              placeholder="搜皇帝、年号、人物、战役…"
+              autocomplete="off"
+              aria-label="全局快速定位三国史料"
+            />
+            <kbd class="search-shortcut" aria-hidden="true">/</kbd>
+            <div class="search-dropdown tk-scrollbar" id="global-search-dropdown" role="listbox" hidden></div>
+          </div>
+
+          <!-- 宣纸浅色 / 墨黑夜览 一键切换 -->
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="theme-toggle-btn"
+            aria-label="切换宣纸浅色与墨黑夜览主题"
+            title="一键切换宣纸浅色 / 墨黑夜览"
+          >
+            <span class="theme-icon theme-icon-sun" aria-hidden="true">☀</span>
+            <span class="theme-icon theme-icon-moon" aria-hidden="true">☾</span>
+            <span class="theme-label" id="theme-toggle-label">墨黑夜览</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 移动端快捷导航条 -->
+      <div class="mobile-nav tk-scrollbar" aria-label="移动端章节导航">
+        <a href="#timeline-section" class="nav-pill active" data-section="timeline-section">并行时间轴</a>
+        <a href="#emperors-section" class="nav-pill" data-section="emperors-section">帝王世系</a>
+        <a href="#network-section" class="nav-pill" data-section="network-section">人物关系图</a>
+        <a href="#stats-section" class="nav-pill" data-section="stats-section">政权统计</a>
+      </div>
+    </header>
+
+    <main>
+      <!-- 0. 开篇总览 Hero Section -->
+      <section id="hero" class="hero-section">
+        <div class="tk-container hero-grid">
+          <div class="hero-copy">
+            <div class="hero-badge-row">
+              <span class="seal-tag">《三国志》《后汉书》《资治通鉴》正史编纂</span>
+              <span class="hero-span-tag tabular-nums">公元 184 年 — 280 年 · 凡九十六载</span>
+            </div>
+            <h1 class="hero-title">
+              三国帝王纪
+              <span class="hero-subtitle">魏蜀吴政权更迭、世系兴衰与历史脉络全览</span>
+            </h1>
+            <p class="hero-desc">
+              始于公元 184 年黄巾起义与群雄割据，经赤壁三分、魏蜀吴相继建国鼎立，终于 280 年西晋灭吴、天下复归于一。本图谱严别正史实录与《三国演义》虚构演绎，完整收录<strong>三国十一位正统皇帝与三位奠基者</strong>，以三泳道时间轴、世系详档、人物力导向网络与数据看板，立体还原近百年大分裂时代的权力结构与历史转折。
+            </p>
+
+            <!-- 时代分期导览条 -->
+            <div class="era-flow-strip" aria-label="三国历史演进三段式">
+              <span class="era-step is-han"><strong>184–220</strong> 汉末群雄序幕</span>
+              <span class="era-arrow" aria-hidden="true">→</span>
+              <span class="era-step is-three"><strong>220–265</strong> 三国鼎立并峙</span>
+              <span class="era-arrow" aria-hidden="true">→</span>
+              <span class="era-step is-jin"><strong>265–280</strong> 司马代魏与晋灭吴</span>
+            </div>
+
+            <div class="hero-cta-group">
+              <a href="#timeline-section" class="btn-primary-tk">探索三泳道并行时间轴 ↓</a>
+              <a href="#emperors-section" class="btn-secondary-tk">查阅十四位君主详档</a>
+              <a href="#network-section" class="btn-ghost-tk">透视人物关系图谱</a>
+            </div>
+          </div>
+
+          <!-- 右侧三方政权对照卡片 -->
+          <aside class="hero-overview-card tk-card" aria-label="魏蜀吴三方政权概览">
+            <div class="card-header-seal">
+              <span class="tk-seal-outline">三方阵营格局</span>
+              <span class="muted-meta tabular-nums">正史纪年对照</span>
+            </div>
+
+            <div class="regime-summary-list">
+              <button type="button" class="regime-overview-item is-wei" data-jump-regime="wei">
+                <div class="regime-dot-head">
+                  <span class="regime-seal-mini">魏</span>
+                  <div>
+                    <strong>曹魏 · 220–265</strong>
+                    <small>都洛阳 · 曹操奠基 · 历五帝</small>
+                  </div>
+                  <span class="regime-years tabular-nums">45年</span>
+                </div>
+                <p>屯田制与九品中正制整合北方士族，后期皇室孤立，终由司马氏经高平陵之变逐步代魏。</p>
+              </button>
+
+              <button type="button" class="regime-overview-item is-shu" data-jump-regime="shu">
+                <div class="regime-dot-head">
+                  <span class="regime-seal-mini">蜀</span>
+                  <div>
+                    <strong>蜀汉 · 221–263</strong>
+                    <small>都成都 · 刘备称帝 · 历二帝</small>
+                  </div>
+                  <span class="regime-years tabular-nums">42年</span>
+                </div>
+                <p>以“兴复汉室”立国，依托《蜀科》法治与吴蜀同盟北伐曹魏，国小力疲，景耀末年先亡。</p>
+              </button>
+
+              <button type="button" class="regime-overview-item is-wu" data-jump-regime="wu">
+                <div class="regime-dot-head">
+                  <span class="regime-seal-mini">吴</span>
+                  <div>
+                    <strong>孙吴 · 229–280</strong>
+                    <small>都建业 · 孙坚孙策奠基 · 历四帝</small>
+                  </div>
+                  <span class="regime-years tabular-nums">51年</span>
+                </div>
+                <p>据长江天险开发江南、经略海上；南鲁党争重创朝局，孙皓暴虐失人心，280年降晋。</p>
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           模块一：三国并行全景时间轴（184 — 220 — 280）
+           ================================================================== -->
+      <section id="timeline-section" class="tk-section reveal-on-scroll">
+        <div class="tk-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">01 · 并行时空与纪年对齐</div>
+              <h2 class="section-title">三国并行全景时间轴（184–280）</h2>
+            </div>
+            <div class="timeline-controls-bar">
+              <div class="zoom-controls" aria-label="时间轴缩放与复位">
+                <button type="button" class="zoom-btn" id="tl-zoom-in" title="放大时间轴">＋</button>
+                <button type="button" class="zoom-btn" id="tl-zoom-out" title="缩小时间轴">－</button>
+                <button type="button" class="zoom-btn zoom-btn-reset" id="tl-zoom-reset" title="重置全景">全景</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 快速年代跳转 + 事件类型筛选 -->
+          <div class="timeline-toolbar tk-card">
+            <div class="toolbar-group">
+              <span class="toolbar-label">年代跳转</span>
+              <div class="quick-jump-pills tk-scrollbar" id="timeline-era-jumps">
+                <button type="button" class="jump-pill active" data-range="184,280">全景 184–280</button>
+                <button type="button" class="jump-pill" data-range="184,220" data-focus-year="184">184 汉末序幕</button>
+                <button type="button" class="jump-pill" data-range="198,225" data-focus-year="208">208 赤壁三分</button>
+                <button type="button" class="jump-pill" data-range="218,235" data-focus-year="220">220 魏代汉</button>
+                <button type="button" class="jump-pill" data-range="225,252" data-focus-year="229">229 三国鼎立</button>
+                <button type="button" class="jump-pill" data-range="238,266" data-focus-year="249">249 高平陵之变</button>
+                <button type="button" class="jump-pill" data-range="258,280" data-focus-year="263">263–280 归晋终局</button>
+              </div>
+            </div>
+
+            <div class="toolbar-group">
+              <span class="toolbar-label">事件筛选</span>
+              <div class="filter-pills" id="timeline-event-filters" role="group" aria-label="按事件类别筛选时间轴节点"></div>
+            </div>
+          </div>
+
+          <!-- D3 三泳道 SVG 主画布 -->
+          <div class="tk-card viz-card timeline-viz-card">
+            <div class="viz-card-head">
+              <div class="viz-caption">
+                三条泳道按公元年份严格上下对齐。点击任意帝王条块，即刻框选其执政区间并对照同期另两国君主，同步联动下方详档与关系图谱；拖拽或滚轮可平移缩放。
+              </div>
+              <div class="viz-legend-inline">
+                <span class="legend-chip"><i class="swatch is-wei"></i> 曹魏</span>
+                <span class="legend-chip"><i class="swatch is-shu"></i> 蜀汉</span>
+                <span class="legend-chip"><i class="swatch is-wu"></i> 孙吴</span>
+                <span class="legend-chip"><i class="swatch is-founder"></i> 虚线框为奠基/未称帝期</span>
+              </div>
+            </div>
+
+            <div id="parallel-timeline-chart" class="d3-timeline-container"></div>
+
+            <!-- 同期三国执政实时对照条 -->
+            <div class="concurrent-compare-bar" id="concurrent-compare-bar" aria-live="polite"></div>
+          </div>
+
+          <!-- 重大历史事件细览卡片流（与事件筛选联动） -->
+          <div class="events-subblock">
+            <div class="events-subhead">
+              <h3 class="sub-heading">重大战役与历史转折节点 <small id="event-count-badge" class="tabular-nums"></small></h3>
+              <span class="muted-meta">点击时间轴上的菱形节点或下方卡片可高亮定位</span>
+            </div>
+            <div class="events-grid tk-scrollbar" id="timeline-event-cards"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           模块二：帝王世系与在位详情面板
+           ================================================================== -->
+      <section id="emperors-section" class="tk-section reveal-on-scroll">
+        <div class="tk-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">02 · 正统世系与奠基谱系</div>
+              <h2 class="section-title">魏蜀吴帝王世系与在位详情</h2>
+            </div>
+            <div class="filter-pills" id="regime-filter-pills" role="tablist" aria-label="按政权筛选君主">
+              <button type="button" class="filter-pill active" data-regime="all">全部十四位</button>
+              <button type="button" class="filter-pill" data-regime="wei">曹魏（奠基1+5帝）</button>
+              <button type="button" class="filter-pill" data-regime="shu">蜀汉（2帝）</button>
+              <button type="button" class="filter-pill" data-regime="wu">孙吴（奠基2+4帝）</button>
+            </div>
+          </div>
+
+          <!-- 君主世系快速选择卡网格 -->
+          <div class="ruler-selector-grid" id="ruler-selector-grid"></div>
+
+          <!-- 联动帝王详细档案面板 -->
+          <article class="tk-card emperor-detail-panel" id="emperor-detail-panel" aria-live="polite"></article>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           模块三：交互式人物关系图谱
+           ================================================================== -->
+      <section id="network-section" class="tk-section reveal-on-scroll">
+        <div class="tk-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">03 · 君臣、宗室与权臣网络</div>
+              <h2 class="section-title">交互式人物关系图谱</h2>
+            </div>
+
+            <div class="network-toolbar">
+              <select id="network-scope-select" class="tk-select" aria-label="选择图谱范围或聚焦帝王">
+                <option value="selected-emperor">聚焦当前选中君主关系圈</option>
+                <option value="wei">曹魏阵营全景网络</option>
+                <option value="shu">蜀汉阵营全景网络</option>
+                <option value="wu">孙吴阵营全景网络</option>
+                <option value="all">三国核心人物总览</option>
+              </select>
+
+              <select id="network-relation-filter" class="tk-select" aria-label="按关系类型筛选连线">
+                <option value="all">全部关系类型</option>
+                <option value="family">父子 / 宗室</option>
+                <option value="marriage">夫妻 / 太后</option>
+                <option value="entrust">托孤 / 辅政</option>
+                <option value="rival">政敌 / 争储</option>
+                <option value="usurp">废立 / 篡权</option>
+                <option value="ally">盟友 / 将相</option>
+              </select>
+
+              <div class="zoom-controls" aria-label="图谱缩放控制">
+                <button type="button" class="zoom-btn" id="net-zoom-in" title="放大">＋</button>
+                <button type="button" class="zoom-btn" id="net-zoom-out" title="缩小">－</button>
+                <button type="button" class="zoom-btn zoom-btn-reset" id="net-zoom-reset" title="重置布局">重置</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="network-layout">
+            <div class="tk-card network-canvas-card">
+              <div class="network-legend-row" id="network-legend-row"></div>
+              <div id="network-graph-container" class="network-graph-container"></div>
+              <div class="network-hint">
+                交互提示：拖拽节点调整位置 · 滚轮缩放平移 · 点击任意人物节点，右侧弹出其正史生平与关联事件卡片
+              </div>
+            </div>
+
+            <aside class="tk-card person-detail-card" id="person-detail-card" aria-live="polite">
+              <div id="person-detail-body"></div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           模块四：数据统计与政权对比视图
+           ================================================================== -->
+      <section id="stats-section" class="tk-section reveal-on-scroll">
+        <div class="tk-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">04 · 国祚、寿数与权变统计</div>
+              <h2 class="section-title">三国数据统计与政权对比</h2>
+            </div>
+          </div>
+
+          <div class="stats-top-grid">
+            <!-- 1. 三国国祚时长对比 -->
+            <div class="tk-card stat-card">
+              <div class="stat-card-head">
+                <div>
+                  <h3 class="stat-title">三国国祚时长对比</h3>
+                  <p class="stat-sub">按正式称帝建元至政权覆亡计：孙吴最长（51年），曹魏（45年），蜀汉（42年）</p>
+                </div>
+                <span class="tk-seal-outline">国祚比较</span>
+              </div>
+              <div id="regime-duration-chart" class="echarts-box echarts-sm"></div>
+              <div class="regime-kpi-notes">
+                <span><strong>曹魏 45 年</strong>（220–265 · 五帝）</span>
+                <span><strong>蜀汉 42 年</strong>（221–263 · 二帝）</span>
+                <span><strong>孙吴 51 年</strong>（229–280 · 四帝；黄武起58年）</span>
+              </div>
+            </div>
+
+            <!-- 2. 曹魏「曹氏皇权 vs 司马氏权臣」权力更迭进度条 -->
+            <div class="tk-card stat-card">
+              <div class="stat-card-head">
+                <div>
+                  <h3 class="stat-title">曹魏「曹氏皇权 vs 司马氏权臣」权力更迭</h3>
+                  <p class="stat-sub">点击下方七个关键年代节点，观察魏室皇权如何逐步让渡于河内司马氏</p>
+                </div>
+                <span class="tk-seal-outline">权变进度</span>
+              </div>
+
+              <div class="power-shift-widget" id="wei-power-shift-widget">
+                <div class="power-stage-tabs" id="wei-stage-tabs" role="tablist" aria-label="曹魏权力更迭阶段"></div>
+
+                <div class="power-bar-meta">
+                  <span class="power-side is-cao">曹氏皇权 <strong id="cao-share-val" class="tabular-nums">90%</strong></span>
+                  <span class="power-stage-year tabular-nums" id="wei-stage-emperor">220年 · 魏文帝曹丕</span>
+                  <span class="power-side is-sima">司马氏权臣 <strong id="sima-share-val" class="tabular-nums">10%</strong></span>
+                </div>
+
+                <div class="power-progress-track" role="img" aria-label="曹氏皇权与司马氏权臣势力对比进度条">
+                  <div class="power-progress-cao" id="power-progress-cao" style="width: 90%;"></div>
+                  <div class="power-progress-sima" id="power-progress-sima" style="width: 10%;"></div>
+                </div>
+
+                <div class="power-stage-detail" id="wei-stage-detail"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. 各位皇帝在位时长与寿命对比柱状图 -->
+          <div class="tk-card stat-card stat-card-wide">
+            <div class="stat-card-head">
+              <div>
+                <h3 class="stat-title">三国皇帝在位时长与寿命对比</h3>
+                <p class="stat-sub">
+                  蜀汉后主刘禅在位 <strong>41 年</strong> 居三国之首；吴大帝孙权享年 <strong>71 岁</strong> 居首（统治江东凡 52 年）；曹髦 <strong>20 岁</strong> 遇弑、孙亮 <strong>18 岁</strong> 早夭。
+                </p>
+              </div>
+              <div class="segmented-control" role="tablist" aria-label="统计范围切换">
+                <button type="button" class="seg-btn active" data-stats-scope="emperors" role="tab" aria-selected="true">
+                  十一位正统皇帝
+                </button>
+                <button type="button" class="seg-btn" data-stats-scope="all" role="tab" aria-selected="false">
+                  含三位奠基者
+                </button>
+              </div>
+            </div>
+            <div id="emperor-reign-life-chart" class="echarts-box echarts-lg"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 全局悬浮提示框 -->
+    <div class="tk-tooltip" id="tk-tooltip" hidden></div>
+
+    <!-- 页脚 -->
+    <footer class="tk-footer">
+      <div class="tk-container footer-inner">
+        <div>
+          <div class="footer-brand">三国帝王纪：魏蜀吴政权与历史脉络全览 · 公元 184–280 年</div>
+          <p class="footer-note">
+            史实依据：《三国志》（陈寿撰、裴松之注）、《后汉书》（范晔）、《晋书》（房玄龄等）、《资治通鉴》（司马光）。严格剔除《三国演义》虚构情节。
+          </p>
+        </div>
+        <div class="footer-meta tabular-nums">
+          <span>十四君主世系 · 三泳道时间轴 · 人物关系网络 · 四维政权统计</span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
