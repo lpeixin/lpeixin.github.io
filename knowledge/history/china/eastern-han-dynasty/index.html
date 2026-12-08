@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>东汉皇权与帝国脉络（公元25年—220年）</title>
+    <meta
+      name="description"
+      content="东汉皇权与帝国脉络（公元25年—220年）交互式历史数据可视化图谱：十四帝世系与幼帝寿数解析、五股政治势力消长图、D3核心人物关系网络、重大历史事件时间流。"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23A63429'/%3E%3Crect x='5' y='5' width='54' height='54' rx='7' fill='none' stroke='%23F6F3EB' stroke-width='2' stroke-opacity='0.85'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='serif' font-weight='bold' font-size='32' fill='%23F6F3EB'%3E%E6%BC%A2%3C/text%3E%3C/svg%3E"
+    />
+
+    <!-- 防闪烁主题初始化：优先读取 localStorage，默认宣纸浅色模式 -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('eastern-han-theme');
+          var theme = saved === 'dark' || saved === 'light' ? saved : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+
+    <!-- Google Fonts: Noto Serif SC + Noto Sans SC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- 核心视觉样式（相对路径，适配 GitHub Pages） -->
+    <link rel="stylesheet" href="./css/style.css" />
+
+    <!-- 可视化与动画库 CDN -->
+    <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+
+    <!-- 纯前端 ES6 Module 入口 -->
+    <script type="module" src="./js/main.js"></script>
+  </head>
+
+  <body class="eh-body eh-scrollbar">
+    <!-- 顶部固定典籍导航栏 -->
+    <header class="eh-navbar" id="top-nav">
+      <div class="eh-top-stripe"></div>
+      <div class="eh-container navbar-inner">
+        <a href="#hero" class="brand-link" aria-label="返回顶部">
+          <span class="eh-seal">東漢</span>
+          <div class="brand-text">
+            <span class="brand-title">东汉皇权与帝国脉络</span>
+            <span class="brand-sub tabular-nums">公元 25–220 年 · 十四帝 · 百九十五载</span>
+          </div>
+        </a>
+
+        <!-- 桌面端章节快速跳转 -->
+        <nav class="desktop-nav" aria-label="章节导航">
+          <a href="#emperors-section" class="nav-pill active" data-section="emperors-section">帝王世系</a>
+          <a href="#power-section" class="nav-pill" data-section="power-section">权力格局</a>
+          <a href="#network-section" class="nav-pill" data-section="network-section">人物关系网</a>
+          <a href="#events-section" class="nav-pill" data-section="events-section">重大事件</a>
+        </nav>
+
+        <div class="nav-actions">
+          <!-- 全局快速搜索框 -->
+          <div class="search-wrapper" id="global-search-wrapper">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.35-4.35"></path>
+            </svg>
+            <input
+              type="search"
+              id="global-search-input"
+              class="search-input"
+              placeholder="搜帝王、人物、年号、事件…"
+              autocomplete="off"
+              aria-label="快速搜索东汉历史"
+            />
+            <kbd class="search-shortcut" aria-hidden="true">/</kbd>
+            <div class="search-dropdown eh-scrollbar" id="global-search-dropdown" role="listbox" hidden></div>
+          </div>
+
+          <!-- 宣纸浅色 / 墨黑夜览 一键切换 -->
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="theme-toggle-btn"
+            aria-label="切换宣纸浅色与墨黑夜览主题"
+            title="一键切换宣纸浅色 / 墨黑夜览"
+          >
+            <span class="theme-icon theme-icon-sun" aria-hidden="true">☀</span>
+            <span class="theme-icon theme-icon-moon" aria-hidden="true">☾</span>
+            <span class="theme-label" id="theme-toggle-label">墨黑夜览</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 移动端快捷导航条 -->
+      <div class="mobile-nav eh-scrollbar" aria-label="移动端章节导航">
+        <a href="#emperors-section" class="nav-pill active" data-section="emperors-section">帝王世系</a>
+        <a href="#power-section" class="nav-pill" data-section="power-section">权力格局</a>
+        <a href="#network-section" class="nav-pill" data-section="network-section">人物关系网</a>
+        <a href="#events-section" class="nav-pill" data-section="events-section">重大事件</a>
+      </div>
+    </header>
+
+    <main>
+      <!-- 1. 开篇总览 Hero Section -->
+      <section id="hero" class="hero-section">
+        <div class="eh-container hero-grid">
+          <div class="hero-copy hero-stagger">
+            <div class="hero-badge-row">
+              <span class="seal-tag">《后汉书》《资治通鉴》正史纪年</span>
+              <span class="hero-span-tag tabular-nums">公元 25 年 — 220 年</span>
+            </div>
+            <h1 class="hero-title">
+              东汉皇权与帝国脉络
+              <span class="hero-subtitle">从光武中兴到群雄割据的百九十五年制度兴衰</span>
+            </h1>
+            <p class="hero-desc">
+              公元 25 年光武帝刘秀于鄗南称帝、定都洛阳，以“退功臣、进文吏”与经学礼制重建汉室，经明、章二帝臻于鼎盛。然和帝以后<strong>幼帝频出、寿数短促</strong>，帝国长期在<strong>太后临朝、外戚专权与宦官弄权</strong>的循环中消耗元气；两次党锢之祸令士林离心，黄巾起义与州牧改制最终释放地方军阀力量，历经长安、许昌流离，于 220 年禅代于曹魏。
+            </p>
+
+            <!-- 都城迁徙条 -->
+            <div class="capital-journey" aria-label="东汉都城迁徙脉络">
+              <span class="capital-label">都城迁徙</span>
+              <div class="capital-steps tabular-nums">
+                <span class="capital-node is-primary">洛阳 <small>25–190</small></span>
+                <span class="capital-arrow" aria-hidden="true">→</span>
+                <span class="capital-node">长安 <small>190–196</small></span>
+                <span class="capital-arrow" aria-hidden="true">→</span>
+                <span class="capital-node">许昌 <small>196–220</small></span>
+              </div>
+            </div>
+
+            <div class="hero-cta-group">
+              <a href="#emperors-section" class="btn-primary-eh">纵览十四帝世系与寿数 ↓</a>
+              <a href="#power-section" class="btn-secondary-eh">解析五方权力消长</a>
+              <a href="#network-section" class="btn-ghost-eh">探索人物关系网络</a>
+            </div>
+          </div>
+
+          <aside class="hero-overview-card eh-card hero-stagger" aria-label="东汉宏观结构指标">
+            <div class="card-header-seal">
+              <span class="eh-seal-outline">帝国结构概览</span>
+              <span class="muted-meta tabular-nums">25—220 · 195年</span>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-box">
+                <div class="kpi-label">国祚与世系</div>
+                <div class="kpi-value tabular-nums">195 年 · 14 帝</div>
+                <div class="kpi-sub">含前少帝刘懿、后少帝刘辩，传世十代</div>
+              </div>
+              <div class="kpi-box kpi-highlight-red">
+                <div class="kpi-label">幼帝频出困局</div>
+                <div class="kpi-value tabular-nums">9 / 14 帝未成年即位</div>
+                <div class="kpi-sub">殇帝百日、冲帝1.5岁、质帝7岁、献帝8岁</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">旁支入继比例</div>
+                <div class="kpi-value tabular-nums">5 帝旁支嗣位</div>
+                <div class="kpi-sub">安、前少、质、桓、灵皆由外戚或藩系迎立</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">寿命极值对比</div>
+                <div class="kpi-value tabular-nums">1 岁 vs 62 岁</div>
+                <div class="kpi-sub">前三位成年开基平均在位21年；中期7帝多早逝</div>
+              </div>
+            </div>
+
+            <!-- 四大历史阶段导览 -->
+            <div class="phase-strip-mini" aria-label="东汉四大历史阶段">
+              <a href="#emperors-section" class="phase-chip" data-phase="early-prosperity" style="--chip-color: var(--accent-ochre);">
+                <strong>25–88</strong> 光武明章
+              </a>
+              <a href="#emperors-section" class="phase-chip" data-phase="consort-eunuch-cycle" style="--chip-color: var(--accent-purple);">
+                <strong>88–159</strong> 戚宦交替
+              </a>
+              <a href="#emperors-section" class="phase-chip" data-phase="partisan-crisis" style="--chip-color: var(--accent-cyan);">
+                <strong>159–184</strong> 党锢危机
+              </a>
+              <a href="#emperors-section" class="phase-chip" data-phase="turmoil-warlords" style="--chip-color: var(--accent-red);">
+                <strong>184–220</strong> 民变割据
+              </a>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 因果导读 1 -->
+      <div class="eh-container">
+        <div class="narrative-bridge reveal-on-scroll">
+          <span class="bridge-tag">脉络导读 · 壹</span>
+          <p>
+            东汉为何从“明章之治”急转为戚宦博弈？答案藏在<strong>皇位继承数据</strong>中：自章帝三十一岁早逝后，连续十一位皇帝中有九位未成年登基，五位由旁支藩王入继，幼主无力亲政使太后临朝成为常态。
+          </p>
+        </div>
+      </div>
+
+      <!-- 2. 帝王世系与在位数据可视化（核心交互区） -->
+      <section id="emperors-section" class="eh-section reveal-on-scroll">
+        <div class="eh-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">01 · 皇权继承与寿数解剖</div>
+              <h2 class="section-title">十四帝世系时间轴与幼帝症结</h2>
+            </div>
+            <div class="section-controls">
+              <div class="segmented-control" role="tablist" aria-label="帝王可视化模式切换">
+                <button type="button" class="seg-btn active" data-emperor-view="timeline" role="tab" aria-selected="true">
+                  在位时间轴（25–220）
+                </button>
+                <button type="button" class="seg-btn" data-emperor-view="ages" role="tab" aria-selected="false">
+                  即位年龄与享年对比
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 四大历史阶段色带图例 -->
+          <div class="phase-legend-bar" id="phase-legend-bar"></div>
+
+          <!-- 主可视化画布卡片 -->
+          <div class="eh-card viz-card">
+            <div class="viz-card-head">
+              <div class="viz-caption" id="emperor-viz-caption">
+                纵列按继统顺序排列全部 14 位皇帝，横轴为公元纪年（25—220）。点击任意帝王条块或下方印鉴卡片展开完整档案抽屉。
+              </div>
+              <div class="viz-legend-inline">
+                <span class="legend-dot-item"><i class="dot-badge is-child"></i> 未成年即位（&lt;18岁）</span>
+                <span class="legend-dot-item"><i class="dot-badge is-collateral"></i> 旁支入继</span>
+                <span class="legend-dot-item"><i class="dot-badge is-short"></i> 短祚（≤2年）</span>
+              </div>
+            </div>
+
+            <!-- 视图 A：D3 交互式时间轴 -->
+            <div id="emperor-timeline-wrap" class="emperor-viz-pane">
+              <div id="emperor-timeline-chart" class="d3-timeline-container"></div>
+            </div>
+
+            <!-- 视图 B：ECharts 即位年龄与享年对比条形图 -->
+            <div id="emperor-ages-wrap" class="emperor-viz-pane" hidden>
+              <div id="emperor-ages-chart" class="echarts-box"></div>
+            </div>
+          </div>
+
+          <!-- 十四帝快速索引卡片网格 -->
+          <div class="emperor-cards-header">
+            <h3 class="sub-heading">十四帝档案速览 <small>点击卡片查阅庙号、年号、政绩弊政与人物关联</small></h3>
+            <div class="filter-pills" id="emperor-phase-filters">
+              <button type="button" class="filter-pill active" data-phase="all">全部十四帝</button>
+              <button type="button" class="filter-pill" data-phase="early-prosperity">中兴盛世</button>
+              <button type="button" class="filter-pill" data-phase="consort-eunuch-cycle">戚宦交替</button>
+              <button type="button" class="filter-pill" data-phase="partisan-crisis">党锢危机</button>
+              <button type="button" class="filter-pill" data-phase="turmoil-warlords">民变割据</button>
+            </div>
+          </div>
+          <div class="emperor-card-grid" id="emperor-card-grid"></div>
+        </div>
+      </section>
+
+      <!-- 因果导读 2 -->
+      <div class="eh-container">
+        <div class="narrative-bridge reveal-on-scroll">
+          <span class="bridge-tag">脉络导读 · 贰</span>
+          <p>
+            幼帝无法独自对抗外戚，成年后便借助身边最易信赖的<strong>内廷宦官</strong>发动政变（92年和帝借郑众、159年桓帝借五侯）。外戚倒台非但未能恢复皇权，反而把朝柄让渡给宦官，激化了与<strong>清流士族</strong>的对撞，并为<strong>地方豪强与州牧</strong>蓄势腾出空间。
+          </p>
+        </div>
+      </div>
+
+      <!-- 3. 权力格局演变图（动态数据可视化） -->
+      <section id="power-section" class="eh-section reveal-on-scroll">
+        <div class="eh-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">02 · 政治结构消长模型</div>
+              <h2 class="section-title">东汉五股政治势力权力格局演变（25–220）</h2>
+            </div>
+            <div class="section-controls">
+              <div class="segmented-control" role="tablist" aria-label="权力格局图表形式">
+                <button type="button" class="seg-btn active" data-power-view="area" role="tab" aria-selected="true">
+                  堆叠格局面积图
+                </button>
+                <button type="button" class="seg-btn" data-power-view="river" role="tab" aria-selected="false">
+                  动态趋势流图
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 五势力交互图例（点击单选聚焦） -->
+          <div class="power-force-toggles" id="power-force-toggles"></div>
+
+          <div class="power-layout">
+            <div class="eh-card power-chart-card">
+              <div class="viz-card-head">
+                <div class="viz-caption">
+                  点击上方势力标签可单独聚焦其兴衰曲线；点击图中任意时间节点，右侧同步解读当期政局与关键事件。
+                </div>
+                <button type="button" class="btn-mini-reset" id="power-reset-focus" hidden>显示全部势力</button>
+              </div>
+              <div id="power-balance-chart" class="echarts-box power-echarts-box"></div>
+            </div>
+
+            <!-- 时间节点联动解读面板 -->
+            <aside class="eh-card power-inspector-card" id="power-inspector-card" aria-live="polite">
+              <div class="inspector-eyebrow">时间切片政局解析</div>
+              <div class="inspector-year-row">
+                <span class="inspector-year tabular-nums" id="inspector-year">89年 · 窦氏专政</span>
+                <button type="button" class="link-chip" id="inspector-emperor-btn">查看当朝皇帝</button>
+              </div>
+              <h3 class="inspector-headline" id="inspector-headline">和帝幼冲，窦太后临朝、窦宪燕然勒功</h3>
+              <p class="inspector-desc" id="inspector-desc"></p>
+
+              <div class="inspector-bars" id="inspector-bars"></div>
+
+              <div class="inspector-footer">
+                <button type="button" class="btn-secondary-eh btn-sm" id="inspector-event-btn">跳转关联历史事件 →</button>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- 因果导读 3 -->
+      <div class="eh-container">
+        <div class="narrative-bridge reveal-on-scroll">
+          <span class="bridge-tag">脉络导读 · 叁</span>
+          <p>
+            制度的张力最终体现在<strong>人的博弈</strong>之中：外戚窦宪与宦官郑众、梁冀与单超五侯、清流李膺陈蕃与权宦曹节，直至何进与十常侍玉石俱焚、董卓与曹操相继登台——在下方图谱中点击任意人物，即可透视其一阶政治恩怨网络。
+          </p>
+        </div>
+      </div>
+
+      <!-- 4. 核心人物关系网络图 -->
+      <section id="network-section" class="eh-section reveal-on-scroll">
+        <div class="eh-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">03 · 朝堂与乱世人际图谱</div>
+              <h2 class="section-title">核心人物关系网络（可拖拽 · 可缩放 · 一阶联动）</h2>
+            </div>
+            <div class="network-toolbar">
+              <select id="network-phase-filter" class="eh-select" aria-label="按历史阶段筛选人物">
+                <option value="all">全部历史阶段</option>
+                <option value="early-prosperity">光武中兴与明章之治</option>
+                <option value="consort-eunuch-cycle">戚宦交替专权</option>
+                <option value="partisan-crisis">党锢与帝国危机</option>
+                <option value="turmoil-warlords">黄巾起义与群雄割据</option>
+              </select>
+              <select id="network-group-filter" class="eh-select" aria-label="按阵营筛选人物">
+                <option value="all">全部政治阵营</option>
+                <option value="emperor">帝王</option>
+                <option value="empress">后妃 / 太后</option>
+                <option value="consort">外戚</option>
+                <option value="eunuch">宦官</option>
+                <option value="minister">重臣 / 名将 / 学者</option>
+                <option value="warlord">民变 / 军阀</option>
+              </select>
+              <div class="zoom-controls" aria-label="画布缩放控制">
+                <button type="button" class="zoom-btn" id="net-zoom-in" title="放大">＋</button>
+                <button type="button" class="zoom-btn" id="net-zoom-out" title="缩小">－</button>
+                <button type="button" class="zoom-btn zoom-btn-reset" id="net-zoom-reset" title="重置视图">重置</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="network-layout">
+            <!-- D3 Force Graph 画布 -->
+            <div class="eh-card network-canvas-card">
+              <div class="network-legend-row" id="network-legend-row"></div>
+              <div id="network-graph-container" class="network-graph-container"></div>
+              <div class="network-hint">
+                提示：拖拽节点调整位置 · 滚轮缩放画布 · 点击节点高亮其一阶关系网并在右侧查看详传
+              </div>
+            </div>
+
+            <!-- 右侧人物生平卡片 -->
+            <aside class="eh-card network-detail-card" id="network-detail-card">
+              <div class="person-card-empty" id="person-detail-body"></div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- 因果导读 4 -->
+      <div class="eh-container">
+        <div class="narrative-bridge reveal-on-scroll">
+          <span class="bridge-tag">脉络导读 · 肆</span>
+          <p>
+            当中央士族在党锢中寒心、卖官鬻爵榨干基层生计，公元 184 年黄巾起义点燃积薪；四年后的“州牧改制”将军事与财税权永久下放地方。帝国在战火中勉强维持形式三十六年，终由制度变革与军事强权走向曹魏代汉。
+          </p>
+        </div>
+      </div>
+
+      <!-- 5. 重大历史事件脉络（可筛选时间流） -->
+      <section id="events-section" class="eh-section reveal-on-scroll">
+        <div class="eh-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">04 · 关键历史转折点</div>
+              <h2 class="section-title">东汉重大历史事件脉络（23–220）</h2>
+            </div>
+            <div class="filter-pills" id="event-category-filters" role="group" aria-label="按事件类别筛选"></div>
+          </div>
+
+          <div class="events-timeline" id="events-timeline-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 帝王详情侧边滑出抽屉 -->
+    <div class="drawer-backdrop" id="emperor-drawer-backdrop" hidden></div>
+    <aside
+      class="emperor-drawer eh-scrollbar"
+      id="emperor-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-emperor-title"
+      hidden
+    >
+      <div class="drawer-topbar">
+        <div class="drawer-nav-btns">
+          <button type="button" class="drawer-step-btn" id="drawer-prev-btn">← 上一帝</button>
+          <button type="button" class="drawer-step-btn" id="drawer-next-btn">下一帝 →</button>
+        </div>
+        <button type="button" class="drawer-close-btn" id="drawer-close-btn" aria-label="关闭详情面板">✕</button>
+      </div>
+      <div class="drawer-body" id="emperor-drawer-body"></div>
+    </aside>
+
+    <!-- 全局悬浮提示框 -->
+    <div class="eh-tooltip" id="eh-tooltip" hidden></div>
+
+    <!-- 页脚 -->
+    <footer class="eh-footer">
+      <div class="eh-container footer-inner">
+        <div>
+          <div class="footer-brand">东汉皇权与帝国脉络 · 公元 25–220 年</div>
+          <p class="footer-note">
+            史实依据：《后汉书》（范晔）、《资治通鉴》（司马光）、《三国志》（陈寿），严别正史纪年与演义虚构情节。
+          </p>
+        </div>
+        <div class="footer-meta tabular-nums">
+          <span>十四帝档案 · 五势力模型 · 人物关系图谱 · 十五重大节点</span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
