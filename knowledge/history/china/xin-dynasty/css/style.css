@@ -1669,6 +1669,10 @@ footer {
 /* ==========================================================================
    侧边详情抽屉、悬浮提示与返回顶部
    ========================================================================== */
+[hidden] {
+  display: none !important;
+}
+
 .drawer-backdrop {
   position: fixed;
   inset: 0;
@@ -1690,6 +1694,12 @@ footer {
   display: flex;
   flex-direction: column;
   animation: drawerSlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.event-drawer[hidden],
+.drawer-backdrop[hidden],
+.xin-tooltip[hidden] {
+  display: none;
 }
 
 @keyframes drawerSlideIn {
