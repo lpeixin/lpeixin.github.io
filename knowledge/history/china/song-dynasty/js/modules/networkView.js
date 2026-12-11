@@ -22,11 +22,11 @@
 
     var state = {
       mode: 'tree', // 'tree' | 'force'
-      emperorFilter: 'all', // 'all' or emperorId
+      networkRegime: 'song', // 'song' | 'liao' | 'xixia' | 'jin' | 'cross'
+      emperorFilter: 'all',
       roleFilter: 'all',
       selectedPersonId: null,
-      selectedTreeNodeId: 'xiaozong',
-      focusedEmperorId: 'taizu'
+      selectedTreeNodeId: 'xiaozong'
     };
 
     var svgContainerEl, toolbarEl, inspectorEl, legendEl;
@@ -92,9 +92,29 @@
       }
     }
 
-    function focusEmperorInForce(emperorId) {
+    function setRegimeFilter(regime) {
+      if (!regime || regime === 'all') return;
+      if (regime === 'northern' || regime === 'southern') state.networkRegime = 'song';
+      else if (regime === 'liao' || regime === 'xixia' || regime === 'jin') state.networkRegime = regime;
+      state.emperorFilter = 'all';
+      state.selectedPersonId = null;
+      if (state.mode === 'force') {
+        renderAll();
+      }
+    }
+
+    function focusEmperorInForce(emperorId, dynastyHint) {
       state.mode = 'force';
-      state.emperorFilter = emperorId;
+      if (dynastyHint === 'cross') {
+        state.networkRegime = 'cross';
+        state.emperorFilter = 'all';
+      } else if (dynastyHint === 'liao' || dynastyHint === 'xixia' || dynastyHint === 'jin') {
+        state.networkRegime = dynastyHint;
+        state.emperorFilter = emperorId;
+      } else {
+        state.networkRegime = 'song';
+        state.emperorFilter = emperorId;
+      }
       state.roleFilter = 'all';
       state.selectedPersonId = null;
       syncModeButtons();
@@ -104,7 +124,6 @@
     function focusEmperorInTree(emperorId) {
       state.mode = 'tree';
       state.selectedTreeNodeId = emperorId;
-      state.focusedEmperorId = emperorId;
       syncModeButtons();
       renderAll();
     }
@@ -123,6 +142,43 @@
       renderLegend();
       renderCanvas();
       renderInspector();
+    }
+
+    function getRegimeDataset(regimeKey) {
+      var d = global.SongData;
+      if (regimeKey === 'liao') {
+        return {
+          emperors: d.LIAO_EMPERORS || [],
+          people: d.LIAO_PEOPLE || [],
+          relations: d.LIAO_RELATIONS || []
+        };
+      }
+      if (regimeKey === 'xixia') {
+        return {
+          emperors: d.XIXIA_EMPERORS || [],
+          people: d.XIXIA_PEOPLE || [],
+          relations: d.XIXIA_RELATIONS || []
+        };
+      }
+      if (regimeKey === 'jin') {
+        return {
+          emperors: d.JIN_EMPERORS || [],
+          people: d.JIN_PEOPLE || [],
+          relations: d.JIN_RELATIONS || []
+        };
+      }
+      if (regimeKey === 'cross') {
+        return {
+          emperors: [],
+          people: (d.CROSS_REGIME_NETWORK && d.CROSS_REGIME_NETWORK.nodes) || [],
+          relations: (d.CROSS_REGIME_NETWORK && d.CROSS_REGIME_NETWORK.links) || []
+        };
+      }
+      return {
+        emperors: d.NORTHERN_EMPERORS.concat(d.SOUTHERN_EMPERORS),
+        people: d.NORTHERN_PEOPLE.concat(d.SOUTHERN_PEOPLE),
+        relations: d.NORTHERN_RELATIONS.concat(d.SOUTHERN_RELATIONS)
+      };
     }
 
     function renderToolbar() {
@@ -149,13 +205,30 @@
         return;
       }
 
-      // 力导向图工具栏
-      var allEmps = global.SongData.NORTHERN_EMPERORS.concat(global.SongData.SOUTHERN_EMPERORS);
-      var optionsHtml = '<option value="all">全局人物关系网（北宋 + 南宋）</option>';
-      allEmps.forEach(function (emp) {
-        var sel = state.emperorFilter === emp.id ? ' selected' : '';
-        optionsHtml += '<option value="' + emp.id + '"' + sel + '>' + emp.dynastyLabel + ' · ' + emp.templeName + '（' + emp.personalName + '）时期</option>';
-      });
+      var ds = getRegimeDataset(state.networkRegime);
+      var regimeTabs = [
+        { key: 'song', label: '两宋' },
+        { key: 'liao', label: '辽（契丹）' },
+        { key: 'xixia', label: '西夏（党项）' },
+        { key: 'jin', label: '金（女真）' },
+        { key: 'cross', label: '跨政权博弈' }
+      ].map(function (t) {
+        var active = state.networkRegime === t.key ? ' active' : '';
+        return '<button type="button" class="seg-btn' + active + '" data-net-regime="' + t.key + '">' + t.label + '</button>';
+      }).join('');
+
+      var empSelectHtml = '';
+      if (state.networkRegime !== 'cross') {
+        var optionsHtml = '<option value="all">本政权全部时期</option>';
+        ds.emperors.forEach(function (emp) {
+          var sel = state.emperorFilter === emp.id ? ' selected' : '';
+          optionsHtml += '<option value="' + emp.id + '"' + sel + '>' + emp.templeName + '（' + emp.personalName + '）时期</option>';
+        });
+        empSelectHtml =
+          '<select id="network-emperor-select" style="padding:6px 10px;border-radius:8px;border:1px solid rgba(61,90,88,0.22);background:#F7F4ED;font-size:12.5px;color:#26292B;">' +
+            optionsHtml +
+          '</select>';
+      }
 
       var roleButtons = [
         { key: 'all', label: '全部角色' },
@@ -171,12 +244,23 @@
 
       toolbarEl.innerHTML =
         '<div class="filter-group">' +
-          '<label for="network-emperor-select" class="filter-label">朝代筛选</label>' +
-          '<select id="network-emperor-select" style="padding:6px 10px;border-radius:8px;border:1px solid rgba(61,90,88,0.22);background:#F7F4ED;font-size:13px;color:#26292B;">' +
-            optionsHtml +
-          '</select>' +
+          '<div class="segmented-group" id="network-regime-tabs">' + regimeTabs + '</div>' +
+          empSelectHtml +
         '</div>' +
         '<div class="segmented-group" id="network-role-filter">' + roleButtons + '</div>';
+
+      var regTabsEl = document.getElementById('network-regime-tabs');
+      if (regTabsEl) {
+        regTabsEl.addEventListener('click', function (e) {
+          var btn = e.target.closest('button[data-net-regime]');
+          if (!btn) return;
+          state.networkRegime = btn.getAttribute('data-net-regime');
+          state.emperorFilter = 'all';
+          state.roleFilter = 'all';
+          state.selectedPersonId = null;
+          renderAll();
+        });
+      }
 
       var selEl = document.getElementById('network-emperor-select');
       if (selEl) {
@@ -263,11 +347,9 @@
       currentSvg = svg;
       currentZoom = zoom;
 
-      // 默认居中适配
       var initialScale = Math.min(width / 1120, height / 760) * 1.05;
       svg.call(zoom.transform, d3.zoomIdentity.translate(Math.max(0, (width - 1120 * initialScale) / 2), 14).scale(Math.max(0.52, Math.min(initialScale, 0.95))));
 
-      // 双系分区标签
       g.append('rect')
         .attr('x', 24).attr('y', 108)
         .attr('width', 450).attr('height', 1020)
@@ -297,7 +379,6 @@
       var nodeMap = {};
       tree.nodes.forEach(function (n) { nodeMap[n.id] = n; });
 
-      // 绘制连接线
       tree.links.forEach(function (lk) {
         var s = nodeMap[lk.source];
         var t = nodeMap[lk.target];
@@ -339,7 +420,6 @@
         }
       });
 
-      // 绘制节点
       var nodesG = g.selectAll('.tree-node')
         .data(tree.nodes)
         .enter()
@@ -408,23 +488,23 @@
     }
 
     /* --------------------------------------------------------------------
-       模式二：核心人物关系网（D3 力导向图）
+       模式二：核心人物关系网（D3 力导向图，支持五政权/跨政权切换）
        -------------------------------------------------------------------- */
     function getFilteredNetworkData() {
-      var SongData = global.SongData;
-      var allPeople = SongData.NORTHERN_PEOPLE.concat(SongData.SOUTHERN_PEOPLE);
-      var allRelations = SongData.NORTHERN_RELATIONS.concat(SongData.SOUTHERN_RELATIONS);
+      var ds = getRegimeDataset(state.networkRegime);
+      var allPeople = ds.people;
+      var allRelations = ds.relations;
 
       var peopleById = {};
       allPeople.forEach(function (p) { peopleById[p.id] = p; });
 
       var filteredRelations = allRelations.filter(function (r) {
-        if (state.emperorFilter === 'all') return true;
+        if (state.networkRegime === 'cross' || state.emperorFilter === 'all') return true;
         return r.emperorIds && r.emperorIds.indexOf(state.emperorFilter) !== -1;
       });
 
       var filteredPeople = allPeople.filter(function (p) {
-        var empOk = state.emperorFilter === 'all' || (p.emperorIds && p.emperorIds.indexOf(state.emperorFilter) !== -1);
+        var empOk = state.networkRegime === 'cross' || state.emperorFilter === 'all' || (p.emperorIds && p.emperorIds.indexOf(state.emperorFilter) !== -1);
         var roleOk = state.roleFilter === 'all' || p.role === state.roleFilter;
         return empOk && roleOk;
       });
@@ -457,7 +537,7 @@
       var height = 540;
 
       if (!data.nodes.length) {
-        svgContainerEl.innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#5C6468;font-size:14px;">当前筛选条件下暂无对应人物节点，请切换筛选条件。</div>';
+        svgContainerEl.innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#5C6468;font-size:14px;">当前筛选条件下暂无对应人物节点，请切换角色或时期筛选。</div>';
         return;
       }
 
@@ -478,7 +558,6 @@
       currentSvg = svg;
       currentZoom = zoom;
 
-      // 点击画布空白处清除高亮
       svg.on('click', function (event) {
         if (event.target === svg.node()) {
           state.selectedPersonId = null;
@@ -487,11 +566,14 @@
         }
       });
 
+      var linkDist = (state.networkRegime === 'song' && state.emperorFilter === 'all') ? 90 : 122;
+      var charge = (state.networkRegime === 'song' && state.emperorFilter === 'all') ? -230 : -370;
+
       var simulation = d3.forceSimulation(data.nodes)
-        .force('link', d3.forceLink(data.links).id(function (d) { return d.id; }).distance(state.emperorFilter === 'all' ? 92 : 120))
-        .force('charge', d3.forceManyBody().strength(state.emperorFilter === 'all' ? -240 : -380))
+        .force('link', d3.forceLink(data.links).id(function (d) { return d.id; }).distance(linkDist))
+        .force('charge', d3.forceManyBody().strength(charge))
         .force('center', d3.forceCenter(width / 2, height / 2))
-        .force('collision', d3.forceCollide().radius(function (d) { return d.role === 'emperor' ? 34 : 26; }));
+        .force('collision', d3.forceCollide().radius(function (d) { return d.role === 'emperor' ? 35 : 27; }));
 
       currentSimulation = simulation;
 
@@ -503,6 +585,7 @@
         .attr('stroke', 'rgba(61, 90, 88, 0.35)')
         .attr('stroke-width', 1.6);
 
+      var showLabelsByDefault = state.networkRegime !== 'song' || state.emperorFilter !== 'all';
       var linkLabelSel = linkGroup.selectAll('text')
         .data(data.links)
         .enter()
@@ -510,7 +593,7 @@
         .attr('font-size', '9.5px')
         .attr('fill', '#5C6468')
         .attr('text-anchor', 'middle')
-        .text(function (d) { return state.emperorFilter === 'all' ? '' : d.label; });
+        .text(function (d) { return showLabelsByDefault ? d.label : ''; });
 
       var nodeSel = g.append('g')
         .selectAll('g')
@@ -585,11 +668,12 @@
 
     function updateForceHighlight(nodeSel, linkSel, linkLabelSel, links) {
       var selected = state.selectedPersonId;
+      var showDefault = state.networkRegime !== 'song' || state.emperorFilter !== 'all';
       if (!selected) {
         nodeSel.attr('opacity', 1);
         nodeSel.select('circle').attr('stroke', '#FAF8F2').attr('stroke-width', 2);
         linkSel.attr('stroke', 'rgba(61, 90, 88, 0.35)').attr('stroke-width', 1.6).attr('opacity', 1);
-        linkLabelSel.text(function (d) { return state.emperorFilter === 'all' ? '' : d.label; });
+        linkLabelSel.text(function (d) { return showDefault ? d.label : ''; });
         return;
       }
 
@@ -631,9 +715,6 @@
       });
     }
 
-    /* --------------------------------------------------------------------
-       右侧详情检查栏
-       -------------------------------------------------------------------- */
     function renderInspector() {
       if (!inspectorEl) return;
 
@@ -694,22 +775,22 @@
         return;
       }
 
-      // 力导向人物关系侧栏
-      var SongData = global.SongData;
-      var allPeople = SongData.NORTHERN_PEOPLE.concat(SongData.SOUTHERN_PEOPLE);
-      var allRelations = SongData.NORTHERN_RELATIONS.concat(SongData.SOUTHERN_RELATIONS);
+      var ds = getRegimeDataset(state.networkRegime);
       var peopleMap = {};
-      allPeople.forEach(function (p) { peopleMap[p.id] = p; });
+      ds.people.forEach(function (p) { peopleMap[p.id] = p; });
 
       var person = state.selectedPersonId ? peopleMap[state.selectedPersonId] : null;
       if (!person) {
+        var sampleIds = ds.people.slice(0, 6).map(function (p) { return p.id; });
         inspectorEl.innerHTML =
           '<span class="song-seal-outline">图谱交互导览</span>' +
           '<h3 style="margin:12px 0 8px;font-size:19px;">点击任意人物节点</h3>' +
-          '<p style="font-size:13.5px;color:#5C6468;line-height:1.7;">点击左侧网络中任意人物节点，即可高亮其直接关联君臣/后妃/政敌，并在此查看生平与关系脉络（如「变法派 vs 保守派」「主战派 vs 主和派」「垂帘听政」）。</p>' +
+          '<p style="font-size:13.5px;color:#5C6468;line-height:1.7;">当前展示「' +
+            ({ song: '两宋', liao: '辽（契丹）', xixia: '西夏（党项）', jin: '金（女真）', cross: '宋辽夏金跨政权博弈' }[state.networkRegime]) +
+          '」人物关系网络。点击节点可高亮直接关联并查看历史脉络。</p>' +
           '<div class="sub-label" style="margin-top:16px;">代表人物速选</div>' +
           '<div class="tag-cloud">' +
-            ['p-zhaokuangyin', 'p-wanganshi', 'p-simaguang', 'p-sushi', 'p-yuefei', 'p-qinhui', 'p-wentianxiang'].map(function (pid) {
+            sampleIds.map(function (pid) {
               var p = peopleMap[pid];
               return p ? '<button type="button" class="quick-emperor-chip" data-pick-person="' + pid + '">' + p.name + '</button>' : '';
             }).join('') +
@@ -725,7 +806,7 @@
         return;
       }
 
-      var rels = allRelations.filter(function (r) {
+      var rels = ds.relations.filter(function (r) {
         return r.source === person.id || r.target === person.id;
       });
 
@@ -757,11 +838,10 @@
       inspectorEl.querySelectorAll('[data-jump-person]').forEach(function (item) {
         item.addEventListener('click', function () {
           var nextId = item.getAttribute('data-jump-person');
-          // 若当前按朝代过滤且对方不在过滤中，切回全部或保持提示
           state.selectedPersonId = nextId;
-          if (state.emperorFilter !== 'all') {
+          if (state.emperorFilter !== 'all' && state.networkRegime !== 'cross') {
             var targetPerson = peopleMap[nextId];
-            if (targetPerson && targetPerson.emperorIds.indexOf(state.emperorFilter) === -1) {
+            if (targetPerson && targetPerson.emperorIds && targetPerson.emperorIds.indexOf(state.emperorFilter) === -1) {
               state.emperorFilter = 'all';
               renderAll();
               return;
@@ -790,6 +870,7 @@
 
     return {
       init: init,
+      setRegimeFilter: setRegimeFilter,
       focusEmperorInForce: focusEmperorInForce,
       focusEmperorInTree: focusEmperorInTree
     };

@@ -15,6 +15,9 @@
   --song-gold: #C5A059;
   --song-ink: #26292B;
   --song-ink-muted: #5C6468;
+  --regime-liao: #4A6572;
+  --regime-xixia: #A67C52;
+  --regime-jin: #8C5A3C;
   --song-border: rgba(61, 90, 88, 0.16);
   --song-border-strong: rgba(197, 160, 89, 0.45);
   --song-shadow: 0 10px 28px -12px rgba(38, 41, 43, 0.1);
@@ -1801,5 +1804,226 @@ button {
   .network-canvas-wrap {
     height: 430px;
     min-height: 430px;
+  }
+}
+
+/* ==========================================================================
+   增量扩展：多政权并立全局筛选、平行泳道、徽章与四政权对比样式
+   ========================================================================== */
+.global-regime-bar {
+  background: rgba(239, 236, 227, 0.72);
+  border-top: 1px solid rgba(61, 90, 88, 0.12);
+  padding: 8px 0;
+}
+
+.global-regime-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.global-regime-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--song-ink-muted);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.global-regime-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.regime-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--song-border);
+  background: var(--song-card);
+  color: var(--song-ink-muted);
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.regime-pill:hover {
+  color: var(--song-ink);
+  border-color: var(--song-celadon);
+}
+
+.regime-pill.active {
+  background: var(--song-celadon-deep);
+  border-color: var(--song-celadon-deep);
+  color: var(--song-paper);
+  font-weight: 600;
+}
+
+.regime-pill[data-regime="northern"].active { background: var(--song-celadon); border-color: var(--song-celadon); }
+.regime-pill[data-regime="southern"].active { background: var(--song-cinnabar); border-color: var(--song-cinnabar); }
+.regime-pill[data-regime="liao"].active { background: var(--regime-liao); border-color: var(--regime-liao); }
+.regime-pill[data-regime="xixia"].active { background: var(--regime-xixia); border-color: var(--regime-xixia); }
+.regime-pill[data-regime="jin"].active { background: var(--regime-jin); border-color: var(--regime-jin); }
+
+.regime-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+/* 平行泳道时间轴图例与准星同步面板 */
+.swatch-liao { background: var(--regime-liao); }
+.swatch-xixia { background: var(--regime-xixia); }
+.swatch-jin { background: var(--regime-jin); }
+
+.timeline-sync-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: rgba(247, 244, 237, 0.92);
+  border: 1px solid rgba(61, 90, 88, 0.18);
+  font-size: 12.5px;
+}
+
+.hud-year-pill {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--song-cinnabar);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(184, 59, 59, 0.1);
+  border: 1px solid rgba(184, 59, 59, 0.25);
+  min-width: 76px;
+  text-align: center;
+}
+
+.hud-monarchs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  flex: 1;
+}
+
+.hud-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--song-ink);
+}
+
+.hud-item small {
+  color: var(--song-ink-muted);
+  font-size: 11.5px;
+}
+
+/* 帝王档案：辽、西夏、金政权徽章与专属板块 */
+.badge-liao {
+  background: rgba(74, 101, 114, 0.15);
+  color: #364C57;
+  border: 1px solid rgba(74, 101, 114, 0.38);
+}
+
+.badge-xixia {
+  background: rgba(166, 124, 82, 0.16);
+  color: #7D5935;
+  border: 1px solid rgba(166, 124, 82, 0.4);
+}
+
+.badge-jin {
+  background: rgba(140, 90, 60, 0.15);
+  color: #6E432A;
+  border: 1px solid rgba(140, 90, 60, 0.38);
+}
+
+.emp-tab.regime-liao.active { background: linear-gradient(135deg, #4A6572, #374D57); border-color: #4A6572; }
+.emp-tab.regime-xixia.active { background: linear-gradient(135deg, #A67C52, #825F3D); border-color: #A67C52; }
+.emp-tab.regime-jin.active { background: linear-gradient(135deg, #8C5A3C, #6A432B); border-color: #8C5A3C; }
+.emp-tab.regime-southern.active { background: linear-gradient(135deg, #B83B3B, #8E2C2C); border-color: #B83B3B; }
+
+.song-relation-box {
+  padding: 16px 20px;
+  border-left: 4px solid var(--song-celadon-deep);
+}
+
+/* 跨政权事件标签 */
+.regime-pair-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(38, 41, 43, 0.08);
+  color: var(--song-ink);
+  border: 1px solid rgba(38, 41, 43, 0.14);
+}
+
+/* 四政权宏观对比卡片 */
+.four-regimes-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.four-regime-card {
+  padding: 18px;
+  border-top: 3px solid var(--song-celadon-deep);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.four-regime-card.card-liao { border-top-color: var(--regime-liao); }
+.four-regime-card.card-xixia { border-top-color: var(--regime-xixia); }
+.four-regime-card.card-jin { border-top-color: var(--regime-jin); }
+
+.four-regime-stats {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--song-ink-muted);
+}
+
+.four-regime-stats span {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--song-paper);
+  border: 1px solid var(--song-border);
+}
+
+.four-regime-meta {
+  font-size: 12.5px;
+  color: var(--song-ink-muted);
+  line-height: 1.6;
+}
+
+.four-regime-meta strong {
+  color: var(--song-ink);
+}
+
+@media (max-width: 1120px) {
+  .four-regimes-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .four-regimes-grid {
+    grid-template-columns: 1fr;
   }
 }

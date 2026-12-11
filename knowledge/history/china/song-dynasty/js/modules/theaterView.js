@@ -5,7 +5,7 @@
 
   SongModules.TheaterView = (function () {
     var state = {
-      dynasty: 'all', // 'all' | 'northern' | 'southern'
+      dynasty: 'all', // 'all' | 'cross' | 'northern' | 'southern' | 'liao' | 'xixia' | 'jin'
       type: 'all',
       query: ''
     };
@@ -21,6 +21,18 @@
 
       bindFilters();
       renderShowcase();
+      renderEventList();
+    }
+
+    function setRegimeFilter(regime) {
+      state.dynasty = regime || 'all';
+      var dynGroup = document.getElementById('event-dynasty-filter');
+      if (dynGroup) {
+        dynGroup.querySelectorAll('button[data-dynasty]').forEach(function (b) {
+          if (b.getAttribute('data-dynasty') === state.dynasty) b.classList.add('active');
+          else b.classList.remove('active');
+        });
+      }
       renderEventList();
     }
 
@@ -88,12 +100,38 @@
       });
     }
 
+    function inferRegimePair(emp, ev) {
+      if (ev.regimePair && ev.regimePair.length) return ev.regimePair;
+      var title = ev.title + ' ' + ev.summary;
+      var pairs = [];
+      if (emp.dynasty === 'northern' || emp.dynasty === 'southern') pairs.push('宋');
+      if (title.indexOf('辽') !== -1 || title.indexOf('澶渊') !== -1 || title.indexOf('高梁河') !== -1 || title.indexOf('雍熙') !== -1) {
+        if (pairs.indexOf('辽') === -1) pairs.push('辽');
+      }
+      if (title.indexOf('西夏') !== -1 || title.indexOf('庆历和议') !== -1 || title.indexOf('永乐城') !== -1 || title.indexOf('平夏城') !== -1) {
+        if (pairs.indexOf('西夏') === -1) pairs.push('西夏');
+      }
+      if (title.indexOf('金') !== -1 || title.indexOf('靖康') !== -1 || title.indexOf('绍兴和议') !== -1 || title.indexOf('采石') !== -1 || title.indexOf('隆兴') !== -1 || title.indexOf('开禧') !== -1) {
+        if (pairs.indexOf('金') === -1) pairs.push('金');
+      }
+      if (title.indexOf('蒙古') !== -1 || title.indexOf('元军') !== -1 || title.indexOf('崖山') !== -1 || title.indexOf('襄樊') !== -1) {
+        if (pairs.indexOf('蒙/元') === -1) pairs.push('蒙/元');
+      }
+      return pairs.length ? pairs : [emp.dynastyLabel.replace(/（.*）/, '')];
+    }
+
     function collectAllEvents() {
-      var SongData = global.SongData;
-      var emps = SongData.NORTHERN_EMPERORS.concat(SongData.SOUTHERN_EMPERORS);
+      var d = global.SongData;
+      var emps = d.NORTHERN_EMPERORS
+        .concat(d.SOUTHERN_EMPERORS)
+        .concat(d.LIAO_EMPERORS || [])
+        .concat(d.XIXIA_EMPERORS || [])
+        .concat(d.JIN_EMPERORS || []);
+
       var events = [];
       emps.forEach(function (emp) {
         emp.events.forEach(function (ev) {
+          var pair = inferRegimePair(emp, ev);
           events.push({
             id: ev.id,
             year: ev.year,
@@ -105,10 +143,35 @@
             dynasty: emp.dynasty,
             dynastyLabel: emp.dynastyLabel,
             emperorId: emp.id,
-            emperorLabel: emp.templeName + ' ' + emp.personalName
+            emperorLabel: emp.templeName + ' ' + emp.personalName,
+            regimePair: pair,
+            isCross: pair.length > 1,
+            regimes: [emp.dynasty]
           });
         });
       });
+
+      // 合并显式跨政权事件（按标题/年份去重优先展示跨政权标签）
+      var crossList = d.CROSS_REGIME_EVENTS || [];
+      crossList.forEach(function (cev) {
+        events.push({
+          id: cev.id,
+          year: cev.year,
+          title: cev.title,
+          type: cev.type,
+          isTurningPoint: cev.isTurningPoint,
+          summary: cev.summary,
+          detail: cev.detail,
+          dynasty: 'cross',
+          dynastyLabel: '跨政权联动',
+          emperorId: cev.emperorId,
+          emperorLabel: cev.emperorLabel,
+          regimePair: cev.regimePair,
+          isCross: true,
+          regimes: cev.regimes || []
+        });
+      });
+
       events.sort(function (a, b) { return a.year - b.year; });
       return events;
     }
@@ -119,13 +182,22 @@
       var q = state.query.toLowerCase();
 
       var filtered = all.filter(function (ev) {
-        var dynOk = state.dynasty === 'all' || ev.dynasty === state.dynasty;
+        var dynOk = false;
+        if (state.dynasty === 'all') {
+          dynOk = ev.dynasty !== 'cross'; // 全部视角展示各朝完整史实，避免同一年跨政权条目重复
+        } else if (state.dynasty === 'cross') {
+          dynOk = ev.dynasty === 'cross' || ev.isCross;
+        } else {
+          dynOk = ev.dynasty === state.dynasty || (ev.regimes && ev.regimes.indexOf(state.dynasty) !== -1);
+        }
+
         var typeOk = state.type === 'all' || ev.type === state.type;
         var qOk = !q ||
           ev.title.toLowerCase().indexOf(q) !== -1 ||
           ev.summary.toLowerCase().indexOf(q) !== -1 ||
           ev.detail.toLowerCase().indexOf(q) !== -1 ||
           ev.emperorLabel.toLowerCase().indexOf(q) !== -1 ||
+          ev.regimePair.join('-').toLowerCase().indexOf(q) !== -1 ||
           String(ev.year).indexOf(q) !== -1;
         return dynOk && typeOk && qOk;
       });
@@ -137,7 +209,7 @@
       if (!filtered.length) {
         listEl.innerHTML =
           '<div class="song-card" style="grid-column:1/-1;padding:32px;text-align:center;color:#5C6468;">' +
-            '未检索到匹配的历史事件，请调整朝代、类型或搜索关键词。' +
+            '未检索到匹配的历史事件，请调整政权、类型或搜索关键词。' +
           '</div>';
         return;
       }
@@ -147,11 +219,20 @@
           ? '<span class="event-type-tag type-turn">核心转折</span>'
           : '';
         var typeClass = ev.type === '王朝转折' ? 'type-turn' : (ev.type === '政治变法' ? 'type-reform' : '');
+        var pairBadge = ev.regimePair && ev.regimePair.length > 1
+          ? '<span class="regime-pair-tag">[' + ev.regimePair.join('-') + ']</span>'
+          : '';
+        var borderColor = '';
+        if (ev.dynasty === 'liao') borderColor = 'border-left-color:#4A6572;';
+        else if (ev.dynasty === 'xixia') borderColor = 'border-left-color:#A67C52;';
+        else if (ev.dynasty === 'jin') borderColor = 'border-left-color:#8C5A3C;';
+
         return (
-          '<article class="song-card theater-event-card' + (ev.isTurningPoint ? ' is-turning' : '') + '">' +
+          '<article class="song-card theater-event-card' + (ev.isTurningPoint ? ' is-turning' : '') + '" style="' + borderColor + '">' +
             '<div class="theater-card-top">' +
               '<span class="theater-year">' + ev.year + ' 年 · ' + ev.dynastyLabel + '</span>' +
-              '<div style="display:flex;gap:6px;align-items:center;">' +
+              '<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">' +
+                pairBadge +
                 turnBadge +
                 '<span class="event-type-tag ' + typeClass + '">' + ev.type + '</span>' +
               '</div>' +
@@ -176,7 +257,8 @@
     }
 
     return {
-      init: init
+      init: init,
+      setRegimeFilter: setRegimeFilter
     };
   })();
 })(window);

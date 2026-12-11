@@ -23,9 +23,12 @@
     <!-- D3 v7 & ECharts v5 CDN -->
     <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
-    <!-- 数据模块（北宋、南宋、转折与宏观脉络） -->
+    <!-- 数据模块（北宋、南宋、辽、西夏、金、跨政权转折与宏观脉络） -->
     <script defer src="./js/data/northern_song.js"></script>
     <script defer src="./js/data/southern_song.js"></script>
+    <script defer src="./js/data/liao.js"></script>
+    <script defer src="./js/data/xixia.js"></script>
+    <script defer src="./js/data/jin.js"></script>
     <script defer src="./js/data/transitions.js"></script>
     <!-- 视图交互模块 -->
     <script defer src="./js/modules/timelineView.js"></script>
@@ -76,10 +79,37 @@
       <!-- 移动端快捷导航 -->
       <div class="mobile-nav song-scrollbar" aria-label="移动端导航">
         <a href="#timeline-section" class="nav-pill active" data-section="timeline-section">全景时间轴</a>
-        <a href="#profile-section" class="nav-pill" data-section="profile-section">十八帝档案</a>
+        <a href="#profile-section" class="nav-pill" data-section="profile-section">帝王档案</a>
         <a href="#network-section" class="nav-pill" data-section="network-section">世系与关系网</a>
         <a href="#theater-section" class="nav-pill" data-section="theater-section">转折与大事记</a>
         <a href="#dashboard-section" class="nav-pill" data-section="dashboard-section">数据洞察</a>
+      </div>
+
+      <!-- 全局政权筛选器（并立视角联动） -->
+      <div class="global-regime-bar">
+        <div class="song-container global-regime-inner">
+          <span class="global-regime-label">多政权并立视角</span>
+          <div class="global-regime-pills song-scrollbar" id="global-regime-filter" role="group" aria-label="全局政权筛选">
+            <button type="button" class="regime-pill active" data-regime="all">
+              <span>全部政权（并立视角）</span>
+            </button>
+            <button type="button" class="regime-pill" data-regime="northern">
+              <i class="regime-dot" style="background:#6E8B85;"></i><span>北宋 (960–1127)</span>
+            </button>
+            <button type="button" class="regime-pill" data-regime="southern">
+              <i class="regime-dot" style="background:#B83B3B;"></i><span>南宋 (1127–1279)</span>
+            </button>
+            <button type="button" class="regime-pill" data-regime="liao">
+              <i class="regime-dot" style="background:#4A6572;"></i><span>辽 · 契丹 (916–1125)</span>
+            </button>
+            <button type="button" class="regime-pill" data-regime="xixia">
+              <i class="regime-dot" style="background:#A67C52;"></i><span>西夏 · 党项 (1038–1227)</span>
+            </button>
+            <button type="button" class="regime-pill" data-regime="jin">
+              <i class="regime-dot" style="background:#8C5A3C;"></i><span>金 · 女真 (1115–1234)</span>
+            </button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -99,7 +129,7 @@
             </h1>
             <p class="hero-desc">
               公元960年赵匡胤陈桥兵变、定都汴京；1127年靖康之变后宋室南渡、偏安临安；至1279年崖山陆秀夫负帝投海，历十八帝三百一十九载。
-              本应用以<strong>双朝代动态时间轴</strong>、<strong>十八帝全景档案</strong>、<strong>太祖太宗双系世系树与人物力导向网</strong>、<strong>历史转折剧场</strong>与<strong>数据洞察看板</strong>，全景呈现大宋兴衰脉络。
+              本应用以两宋为主轴，融入同期<strong>辽（916–1125）</strong>、<strong>西夏（1038–1227）</strong>与<strong>金（1115–1234）</strong>三大边疆政权，通过<strong>四政权平行泳道时间轴</strong>、<strong>四十七帝全景档案</strong>、<strong>世系与跨政权博弈图谱</strong>及<strong>宏观对比看板</strong>，还原多极并立的东亚史诗。
             </p>
             <div class="hero-cta-group">
               <a href="#timeline-section" class="btn-primary-song">探索两宋全景时间轴 ↓</a>
@@ -143,22 +173,22 @@
         </div>
       </section>
 
-      <!-- 模块一：两宋全景时间轴与王朝脉络 -->
+      <!-- 模块一：多政权平行泳道时间轴（916–1279） -->
       <section id="timeline-section" class="song-section reveal-on-scroll">
         <div class="song-container">
           <div class="section-header">
             <div>
-              <div class="section-eyebrow">模块一 · 盛衰经纬</div>
-              <h2 class="section-title">两宋全景时间轴与王朝兴衰脉络</h2>
+              <div class="section-eyebrow">模块一 · 盛衰经纬与多极并立</div>
+              <h2 class="section-title">宋辽夏金四政权平行时间轴（916–1279）</h2>
               <p class="section-desc">
-                以 <strong>1127 年「靖康之变」</strong> 为分水岭，按在位时长比例展现十八帝谱系，并叠加国运兴衰指数曲线与同期北方政权（辽、西夏、金、蒙古/元）对照条。点击任意皇帝或转折点即可联动下钻。
+                时间轴起自 <strong>916 年辽太祖建国</strong>、止于 <strong>1279 年南宋崖山覆亡</strong>，以 4 条平行泳道同步呈现北宋/南宋（18帝）、辽（9帝）、西夏（10帝）与金（10帝）。移动鼠标可触发<strong>垂直时间准星</strong>，实时对照同年在位君主。
               </p>
             </div>
             <div class="timeline-controls">
-              <div class="segmented-group" id="timeline-dynasty-filter" role="group" aria-label="朝代筛选">
-                <button type="button" class="seg-btn active" data-era="all">两宋全景 (960–1279)</button>
-                <button type="button" class="seg-btn" data-era="northern">北宋 · 汴京 (960–1127)</button>
-                <button type="button" class="seg-btn" data-era="southern">南宋 · 临安 (1127–1279)</button>
+              <div class="segmented-group" id="timeline-dynasty-filter" role="group" aria-label="时间跨度筛选">
+                <button type="button" class="seg-btn active" data-era="all">并立全景 (916–1279)</button>
+                <button type="button" class="seg-btn" data-era="northern">北宋·辽·夏交锋 (916–1127)</button>
+                <button type="button" class="seg-btn" data-era="southern">南宋·金·夏对峙 (1115–1279)</button>
               </div>
               <div class="zoom-controls" aria-label="时间轴缩放">
                 <span class="zoom-label">时间比例</span>
@@ -172,13 +202,23 @@
           <div class="song-card timeline-stage">
             <div class="timeline-legend-bar">
               <div class="legend-items">
-                <span class="legend-item"><i class="swatch swatch-north"></i>北宋（定都汴京）</span>
-                <span class="legend-item"><i class="swatch swatch-south"></i>南宋（定都临安）</span>
+                <span class="legend-item"><i class="swatch swatch-north"></i>北宋</span>
+                <span class="legend-item"><i class="swatch swatch-south"></i>南宋</span>
+                <span class="legend-item"><i class="swatch swatch-liao"></i>辽（契丹）</span>
+                <span class="legend-item"><i class="swatch swatch-xixia"></i>西夏（党项）</span>
+                <span class="legend-item"><i class="swatch swatch-jin"></i>金（女真）</span>
                 <span class="legend-item"><i class="swatch swatch-watershed"></i>1127 靖康分水岭</span>
-                <span class="legend-item"><i class="swatch swatch-curve"></i>王朝兴衰指数</span>
-                <span class="legend-item"><i class="swatch swatch-regime"></i>北方并立政权</span>
+                <span class="legend-item"><i class="swatch swatch-curve"></i>宋国运指数</span>
               </div>
-              <div class="timeline-hint">提示：悬停曲线查看年表详情，横向滑动或拖拽时间轴，点击皇帝色块查看完整档案</div>
+              <div class="timeline-hint">悬停准星同步四朝君主 · 点击任意泳道帝王查看完整档案</div>
+            </div>
+
+            <!-- 垂直年份准星实时对照栏 -->
+            <div class="timeline-sync-hud" id="timeline-sync-hud">
+              <span class="hud-year-pill" id="hud-year-label">1125 年</span>
+              <div class="hud-monarchs" id="hud-monarchs-list">
+                <span class="hud-item">移动鼠标至下方时间轴，实时对照宋、辽、西夏、金同年在位君主</span>
+              </div>
             </div>
 
             <div class="timeline-scroll-viewport song-scrollbar" id="timeline-viewport">
@@ -191,25 +231,25 @@
         </div>
       </section>
 
-      <!-- 模块二：十八帝全景档案 -->
+      <!-- 模块二：帝王全景档案（两宋18帝 + 辽夏金29帝） -->
       <section id="profile-section" class="song-section section-alt reveal-on-scroll">
         <div class="song-container">
           <div class="section-header">
             <div>
               <div class="section-eyebrow">模块二 · 帝王本纪</div>
-              <h2 class="section-title">十八帝全景档案与在位大事记</h2>
+              <h2 class="section-title">四十七帝全景档案与和战大事记</h2>
               <p class="section-desc">
-                完整收录北宋九帝与南宋九帝生平、年号、继位方式、核心政绩、弊政得失及历史评价。点击在位事件可展开详细史实。
+                统一收录北宋 9 帝、南宋 9 帝、辽 9 帝、西夏 10 帝、金 10 帝生平、特色制度、年号、政绩弊政及与宋关系摘要，随顶部政权筛选器无缝联动。
               </p>
             </div>
             <div class="emperor-pager">
               <button type="button" id="prev-emperor-btn" class="btn-outline-song">← 上一帝</button>
-              <span class="pager-counter" id="emperor-pager-counter">1 / 18</span>
+              <span class="pager-counter" id="emperor-pager-counter">1 / 47</span>
               <button type="button" id="next-emperor-btn" class="btn-outline-song">下一帝 →</button>
             </div>
           </div>
 
-          <!-- 十八帝索引切换条 -->
+          <!-- 帝王索引切换条 -->
           <div class="emperor-selector-strip song-scrollbar" id="emperor-selector-strip"></div>
 
           <!-- 皇帝详情主容器 -->
@@ -278,11 +318,15 @@
           <!-- 筛选条 + 事件时间线剧场 -->
           <div class="song-card theater-filter-bar">
             <div class="filter-group">
-              <span class="filter-label">朝代</span>
+              <span class="filter-label">政权</span>
               <div class="segmented-group" id="event-dynasty-filter">
-                <button type="button" class="seg-btn active" data-dynasty="all">全部两宋</button>
-                <button type="button" class="seg-btn" data-dynasty="northern">北宋 (960–1127)</button>
-                <button type="button" class="seg-btn" data-dynasty="southern">南宋 (1127–1279)</button>
+                <button type="button" class="seg-btn active" data-dynasty="all">全部政权</button>
+                <button type="button" class="seg-btn" data-dynasty="cross">跨政权交互</button>
+                <button type="button" class="seg-btn" data-dynasty="northern">北宋</button>
+                <button type="button" class="seg-btn" data-dynasty="southern">南宋</button>
+                <button type="button" class="seg-btn" data-dynasty="liao">辽</button>
+                <button type="button" class="seg-btn" data-dynasty="xixia">西夏</button>
+                <button type="button" class="seg-btn" data-dynasty="jin">金</button>
               </div>
             </div>
             <div class="filter-group">
@@ -351,16 +395,31 @@
             <div class="song-card chart-card">
               <div class="chart-card-head">
                 <div>
-                  <h3 class="chart-title">皇位传承方式与重大事件结构</h3>
+                  <h3 class="chart-title">两宋皇位传承方式结构</h3>
                   <p class="chart-sub">揭示两宋“宗室过继”“内禅”“垂帘”与非正常继统比例</p>
                 </div>
               </div>
               <div id="chart-succession-pie" class="echarts-box"></div>
             </div>
+
+            <!-- 图表4：宋辽夏金四政权宏观对比 -->
+            <div class="song-card chart-card chart-card-wide">
+              <div class="chart-card-head">
+                <div>
+                  <h3 class="chart-title">宋 · 辽 · 西夏 · 金 四政权宏观对比</h3>
+                  <p class="chart-sub">国祚时长（宋319年、辽209年、西夏189年、金119年）、帝王人数与平均在位时长量化对照</p>
+                </div>
+                <div class="chart-tag">多极并立定量对比</div>
+              </div>
+              <div id="chart-four-regimes" class="echarts-box"></div>
+            </div>
           </div>
 
           <!-- 北宋 vs 南宋 结构化对比卡 -->
           <div id="dynasty-comparison-cards" class="comparison-cards-grid"></div>
+
+          <!-- 宋辽夏金四政权制度与兴衰对比卡 -->
+          <div id="four-regimes-cards" class="four-regimes-grid"></div>
         </div>
       </section>
     </main>
@@ -399,12 +458,18 @@
       </div>
     </div>
 
-    <!-- 快速选择十八帝模态框 -->
+    <!-- 快速选择四十七帝模态框 -->
     <div id="emperor-picker-backdrop" class="modal-backdrop" aria-hidden="true">
-      <div class="emperor-picker-modal song-card" role="dialog" aria-modal="true" aria-label="快速切换十八帝">
+      <div class="emperor-picker-modal song-card" role="dialog" aria-modal="true" aria-label="快速切换四政权帝王">
         <div class="picker-head">
-          <h3>选择两宋十八帝</h3>
+          <h3>选择四政权历代帝王（47 帝）</h3>
           <button type="button" id="close-picker-btn" class="icon-btn" aria-label="关闭">✕</button>
+        </div>
+        <div class="segmented-group" id="picker-regime-tabs" style="margin-bottom:14px;">
+          <button type="button" class="seg-btn active" data-picker-regime="song">两宋 (18)</button>
+          <button type="button" class="seg-btn" data-picker-regime="liao">辽朝 (9)</button>
+          <button type="button" class="seg-btn" data-picker-regime="xixia">西夏 (10)</button>
+          <button type="button" class="seg-btn" data-picker-regime="jin">金朝 (10)</button>
         </div>
         <div id="emperor-picker-grid" class="picker-grid"></div>
       </div>

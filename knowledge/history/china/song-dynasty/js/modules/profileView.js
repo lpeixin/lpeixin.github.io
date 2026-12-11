@@ -5,6 +5,7 @@
 
   SongModules.ProfileView = (function () {
     var selectedEmperorId = 'taizu';
+    var regimeFilter = 'all';
     var callbacks = {};
     var selectorStripEl, profileContainerEl, counterEl;
     var drawerBackdropEl, drawerContentEl;
@@ -12,6 +13,7 @@
     function init(options) {
       callbacks = options || {};
       selectedEmperorId = options.selectedEmperorId || 'taizu';
+      regimeFilter = options.activeRegime || 'all';
       selectorStripEl = document.getElementById('emperor-selector-strip');
       profileContainerEl = document.getElementById('emperor-profile-container');
       counterEl = document.getElementById('emperor-pager-counter');
@@ -24,7 +26,21 @@
     }
 
     function getAllEmperors() {
-      return global.SongData.NORTHERN_EMPERORS.concat(global.SongData.SOUTHERN_EMPERORS);
+      var d = global.SongData;
+      return d.NORTHERN_EMPERORS
+        .concat(d.SOUTHERN_EMPERORS)
+        .concat(d.LIAO_EMPERORS || [])
+        .concat(d.XIXIA_EMPERORS || [])
+        .concat(d.JIN_EMPERORS || []);
+    }
+
+    function getVisibleEmperors() {
+      var all = getAllEmperors();
+      if (regimeFilter === 'all') return all;
+      var filtered = all.filter(function (e) {
+        return e.dynasty === regimeFilter || e.regime === regimeFilter;
+      });
+      return filtered.length ? filtered : all;
     }
 
     function findEmperor(id) {
@@ -35,8 +51,27 @@
       return list[0];
     }
 
+    function getBadgeClass(emp) {
+      if (emp.dynasty === 'liao') return 'badge-liao';
+      if (emp.dynasty === 'xixia') return 'badge-xixia';
+      if (emp.dynasty === 'jin') return 'badge-jin';
+      if (emp.dynasty === 'southern') return 'badge-south';
+      return 'badge-north';
+    }
+
     function setSelectedEmperor(id) {
       selectedEmperorId = id;
+      renderSelectorStrip();
+      renderProfile();
+    }
+
+    function setRegimeFilter(regime) {
+      regimeFilter = regime || 'all';
+      var visible = getVisibleEmperors();
+      var stillVisible = visible.some(function (e) { return e.id === selectedEmperorId; });
+      if (!stillVisible && visible.length) {
+        selectedEmperorId = visible[0].id;
+      }
       renderSelectorStrip();
       renderProfile();
     }
@@ -47,19 +82,19 @@
 
       if (prevBtn) {
         prevBtn.addEventListener('click', function () {
-          var all = getAllEmperors();
-          var idx = all.findIndex(function (e) { return e.id === selectedEmperorId; });
-          var nextIdx = (idx - 1 + all.length) % all.length;
-          if (callbacks.onSelectEmperor) callbacks.onSelectEmperor(all[nextIdx].id, false);
+          var list = getVisibleEmperors();
+          var idx = list.findIndex(function (e) { return e.id === selectedEmperorId; });
+          var nextIdx = idx === -1 ? 0 : (idx - 1 + list.length) % list.length;
+          if (callbacks.onSelectEmperor) callbacks.onSelectEmperor(list[nextIdx].id, false);
         });
       }
 
       if (nextBtn) {
         nextBtn.addEventListener('click', function () {
-          var all = getAllEmperors();
-          var idx = all.findIndex(function (e) { return e.id === selectedEmperorId; });
-          var nextIdx = (idx + 1) % all.length;
-          if (callbacks.onSelectEmperor) callbacks.onSelectEmperor(all[nextIdx].id, false);
+          var list = getVisibleEmperors();
+          var idx = list.findIndex(function (e) { return e.id === selectedEmperorId; });
+          var nextIdx = idx === -1 ? 0 : (idx + 1) % list.length;
+          if (callbacks.onSelectEmperor) callbacks.onSelectEmperor(list[nextIdx].id, false);
         });
       }
 
@@ -74,18 +109,23 @@
 
     function renderSelectorStrip() {
       if (!selectorStripEl) return;
-      var all = getAllEmperors();
+      var list = getVisibleEmperors();
       var html = '';
+      var prevDynasty = null;
 
-      all.forEach(function (emp, idx) {
-        if (idx === 9) {
-          html += '<div class="emp-tab-sep" aria-hidden="true">1127<br/>南渡</div>';
+      list.forEach(function (emp) {
+        if (prevDynasty && prevDynasty !== emp.dynasty) {
+          var sepTxt = emp.dynasty === 'southern' ? '1127<br/>南渡' : emp.dynastyLabel.replace('（', '<br/>').replace('）', '');
+          html += '<div class="emp-tab-sep" aria-hidden="true">' + sepTxt + '</div>';
         }
+        prevDynasty = emp.dynasty;
         var active = emp.id === selectedEmperorId ? ' active' : '';
+        var regimeCls = ' regime-' + emp.dynasty;
+        var shortTitle = emp.templeName.replace('宋', '').replace('辽', '').replace('夏', '').replace('金', '');
         html +=
-          '<button type="button" class="emp-tab' + active + '" data-emp-tab="' + emp.id + '">' +
-            '<span class="emp-tab-era">第' + emp.order + '帝 · ' + emp.dynastyLabel + '</span>' +
-            '<span class="emp-tab-name">' + emp.templeName.replace('宋', '') + ' · ' + emp.personalName + '</span>' +
+          '<button type="button" class="emp-tab' + regimeCls + active + '" data-emp-tab="' + emp.id + '">' +
+            '<span class="emp-tab-era">' + emp.dynastyLabel + ' · 第' + emp.order + '帝</span>' +
+            '<span class="emp-tab-name">' + shortTitle + ' · ' + emp.personalName + '</span>' +
             '<span class="emp-tab-years">' + emp.reignStart + '–' + emp.reignEnd + '</span>' +
           '</button>';
       });
@@ -93,8 +133,7 @@
       selectorStripEl.innerHTML = html;
 
       var activeBtn = selectorStripEl.querySelector('.emp-tab.active');
-      if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
-        // 仅横向平滑对齐，不干扰页面纵向滚动
+      if (activeBtn) {
         var offsetLeft = activeBtn.offsetLeft - selectorStripEl.clientWidth / 2 + activeBtn.clientWidth / 2;
         selectorStripEl.scrollTo({ left: Math.max(0, offsetLeft), behavior: 'smooth' });
       }
@@ -107,16 +146,17 @@
       });
 
       if (counterEl) {
-        var emp = findEmperor(selectedEmperorId);
-        counterEl.textContent = emp.order + ' / 18';
+        var pos = list.findIndex(function (e) { return e.id === selectedEmperorId; });
+        counterEl.textContent = (pos !== -1 ? pos + 1 : 1) + ' / ' + list.length;
       }
     }
 
     function renderProfile() {
       if (!profileContainerEl) return;
       var emp = findEmperor(selectedEmperorId);
-      var badgeClass = emp.dynasty === 'northern' ? 'badge-north' : 'badge-south';
+      var badgeClass = getBadgeClass(emp);
       var pinyinHtml = emp.pinyinHint ? '<span class="pinyin-hint">' + emp.pinyinHint + '</span>' : '';
+      var isFrontier = emp.dynasty === 'liao' || emp.dynasty === 'xixia' || emp.dynasty === 'jin';
 
       var eraHtml = emp.eraNames.map(function (era) {
         return '<span class="era-pill">' + era + '</span>';
@@ -126,22 +166,38 @@
         return '<span class="keyword-pill">' + kw + '</span>';
       }).join('');
 
-      var achievementsHtml = emp.achievements.map(function (a) {
-        return '<li>' + a + '</li>';
-      }).join('');
+      var systemTagsHtml = (emp.systemTags && emp.systemTags.length)
+        ? '<div class="era-names-wrap"><div class="sub-label">特色制度标签</div><div class="tag-cloud">' +
+            emp.systemTags.map(function (t) { return '<span class="era-pill" style="border-color:rgba(184,59,59,0.28);">' + t + '</span>'; }).join('') +
+          '</div></div>'
+        : '';
 
-      var flawsHtml = emp.flaws.map(function (f) {
-        return '<li>' + f + '</li>';
-      }).join('');
+      var songRelHtml = emp.songRelationSummary
+        ? '<div class="song-card song-relation-box">' +
+            '<div class="sub-label">与同时期宋朝关系摘要</div>' +
+            '<p class="verdict-text">' + emp.songRelationSummary + '</p>' +
+          '</div>'
+        : '';
+
+      var ethnicityRow = emp.ethnicity
+        ? '<div class="meta-row"><span class="meta-key">族属与氏族</span><span class="meta-val">' + emp.ethnicity + '</span></div>'
+        : '';
+
+      var achievementsHtml = emp.achievements.map(function (a) { return '<li>' + a + '</li>'; }).join('');
+      var flawsHtml = emp.flaws.map(function (f) { return '<li>' + f + '</li>'; }).join('');
 
       var sortedEvents = emp.events.slice().sort(function (a, b) { return a.year - b.year; });
       var eventsHtml = sortedEvents.map(function (ev, idx) {
         var tagClass = ev.type === '王朝转折' ? 'type-turn' : (ev.type === '政治变法' ? 'type-reform' : '');
+        var pairHtml = (ev.regimePair && ev.regimePair.length > 1)
+          ? '<span class="regime-pair-tag">[' + ev.regimePair.join('-') + ']</span>'
+          : '';
         return (
           '<div class="reign-event-item' + (idx === 0 ? ' open' : '') + '">' +
             '<button type="button" class="reign-event-trigger">' +
               '<span class="reign-event-left">' +
                 '<span class="event-year-badge">' + ev.year + '年</span>' +
+                pairHtml +
                 '<span class="event-type-tag ' + tagClass + '">' + ev.type + '</span>' +
                 '<span class="event-title-txt">' + ev.title + '</span>' +
               '</span>' +
@@ -154,6 +210,10 @@
           '</div>'
         );
       }).join('');
+
+      var secondaryActionBtn = isFrontier
+        ? '<button type="button" class="btn-outline-song" id="focus-cross-btn">查看跨政权博弈</button>'
+        : '<button type="button" class="btn-outline-song" id="focus-tree-btn">定位皇室世系树</button>';
 
       profileContainerEl.innerHTML =
         '<div class="profile-grid">' +
@@ -168,6 +228,7 @@
               '<div class="profile-realname">名讳：' + emp.personalName + pinyinHtml + '</div>' +
             '</div>' +
             '<div class="meta-table">' +
+              ethnicityRow +
               '<div class="meta-row"><span class="meta-key">在位起止</span><span class="meta-val">' + emp.reignStart + ' – ' + emp.reignEnd + ' 年（约 ' + emp.reignYears + ' 年）</span></div>' +
               '<div class="meta-row"><span class="meta-key">生卒寿命</span><span class="meta-val">' + emp.birthYear + ' – ' + emp.deathYear + ' 年（享年 ' + emp.lifespan + ' 岁）</span></div>' +
               '<div class="meta-row"><span class="meta-key">皇室世系</span><span class="meta-val">' + emp.lineage + '</span></div>' +
@@ -177,17 +238,19 @@
               '<div class="sub-label">在位年号</div>' +
               '<div class="tag-cloud">' + eraHtml + '</div>' +
             '</div>' +
+            systemTagsHtml +
             '<div class="era-names-wrap">' +
               '<div class="sub-label">时代关键词</div>' +
               '<div class="tag-cloud">' + keywordHtml + '</div>' +
             '</div>' +
             '<div class="profile-actions">' +
-              '<button type="button" class="btn-outline-song" id="focus-network-btn">查看本朝关系网</button>' +
-              '<button type="button" class="btn-outline-song" id="focus-tree-btn">定位皇室世系树</button>' +
+              '<button type="button" class="btn-outline-song" id="focus-network-btn">查看本政权关系网</button>' +
+              secondaryActionBtn +
             '</div>' +
           '</aside>' +
 
           '<div class="profile-detail-col">' +
+            songRelHtml +
             '<div class="assessment-grid">' +
               '<div class="song-card dossier-card">' +
                 '<h3><span class="accent-dot dot-celadon"></span>核心政绩与建树</h3>' +
@@ -211,7 +274,6 @@
           '</div>' +
         '</div>';
 
-      // 事件手风琴展开
       profileContainerEl.querySelectorAll('.reign-event-trigger').forEach(function (trigger) {
         trigger.addEventListener('click', function () {
           var item = trigger.closest('.reign-event-item');
@@ -222,7 +284,7 @@
       var netBtn = document.getElementById('focus-network-btn');
       if (netBtn) {
         netBtn.addEventListener('click', function () {
-          if (callbacks.onFocusNetwork) callbacks.onFocusNetwork(emp.id);
+          if (callbacks.onFocusNetwork) callbacks.onFocusNetwork(emp.id, emp.dynasty);
         });
       }
 
@@ -232,23 +294,48 @@
           if (callbacks.onFocusTree) callbacks.onFocusTree(emp.id);
         });
       }
+
+      var crossBtn = document.getElementById('focus-cross-btn');
+      if (crossBtn) {
+        crossBtn.addEventListener('click', function () {
+          if (callbacks.onFocusNetwork) callbacks.onFocusNetwork(emp.id, 'cross');
+        });
+      }
     }
 
     function openDrawer(emperorId) {
       if (!drawerBackdropEl || !drawerContentEl) return;
       var emp = findEmperor(emperorId);
       var pinyinHtml = emp.pinyinHint ? '<span class="pinyin-hint">' + emp.pinyinHint + '</span>' : '';
+      var badgeClass = getBadgeClass(emp);
+
+      var extraMeta = emp.ethnicity
+        ? '<div class="meta-row"><span class="meta-key">族属与都城</span><span class="meta-val">' + emp.ethnicity + ' · ' + emp.capital + '</span></div>'
+        : '<div class="meta-row"><span class="meta-key">都城</span><span class="meta-val">' + emp.capital + '</span></div>';
+
+      var sysBlock = (emp.systemTags && emp.systemTags.length)
+        ? '<div class="sub-label">特色制度</div><div class="tag-cloud" style="margin-bottom:14px;">' +
+            emp.systemTags.map(function (t) { return '<span class="era-pill">' + t + '</span>'; }).join('') +
+          '</div>'
+        : '';
+
+      var songRelBlock = emp.songRelationSummary
+        ? '<div class="sub-label">与宋关系摘要</div><p style="font-size:13px;line-height:1.65;margin:0 0 14px;padding:10px 12px;border-left:3px solid #3D5A58;background:#EFECE3;">' + emp.songRelationSummary + '</p>'
+        : '';
 
       drawerContentEl.innerHTML =
-        '<div class="profile-dynasty-badge ' + (emp.dynasty === 'northern' ? 'badge-north' : 'badge-south') + '">' +
+        '<div class="profile-dynasty-badge ' + badgeClass + '">' +
           emp.dynastyLabel + '第 ' + emp.order + ' 帝 · ' + emp.capital +
         '</div>' +
-        '<h2 id="drawer-emperor-title" style="margin:10px 0 4px;font-size:26px;">' + emp.templeName + ' · ' + emp.personalName + pinyinHtml + '</h2>' +
+        '<h2 id="drawer-emperor-title" style="margin:10px 0 4px;font-size:25px;">' + emp.templeName + ' · ' + emp.personalName + pinyinHtml + '</h2>' +
         '<div style="font-size:13px;color:#5C6468;margin-bottom:14px;">在位 ' + emp.reignStart + '–' + emp.reignEnd + '年（' + emp.reignYears + '年） · 享年 ' + emp.lifespan + ' 岁</div>' +
         '<div class="meta-table" style="margin-bottom:16px;">' +
+          extraMeta +
           '<div class="meta-row"><span class="meta-key">继位方式</span><span class="meta-val">' + emp.successionMethod + '</span></div>' +
           '<div class="meta-row"><span class="meta-key">年号</span><span class="meta-val">' + emp.eraNames.join('、') + '</span></div>' +
         '</div>' +
+        sysBlock +
+        songRelBlock +
         '<div class="sub-label">时代关键词</div>' +
         '<div class="tag-cloud" style="margin-bottom:16px;">' + emp.keywords.map(function (k) { return '<span class="keyword-pill">' + k + '</span>'; }).join('') + '</div>' +
         '<div class="sub-label">核心政绩</div>' +
@@ -278,6 +365,7 @@
     return {
       init: init,
       setSelectedEmperor: setSelectedEmperor,
+      setRegimeFilter: setRegimeFilter,
       openDrawer: openDrawer,
       closeDrawer: closeDrawer
     };

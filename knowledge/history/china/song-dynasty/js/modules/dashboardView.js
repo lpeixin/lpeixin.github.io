@@ -10,6 +10,7 @@
     function init(options) {
       callbacks = options || {};
       renderComparisonCards();
+      renderFourRegimesCards();
 
       if (!global.echarts) {
         renderEchartsFallback();
@@ -19,11 +20,12 @@
       initReignLifespanChart();
       initRadarChart();
       initSuccessionChart();
+      initFourRegimesChart();
 
       global.addEventListener('resize', resizeAll);
       if (typeof ResizeObserver !== 'undefined') {
         var ro = new ResizeObserver(function () { resizeAll(); });
-        ['chart-reign-lifespan', 'chart-dynasty-radar', 'chart-succession-pie'].forEach(function (id) {
+        ['chart-reign-lifespan', 'chart-dynasty-radar', 'chart-succession-pie', 'chart-four-regimes'].forEach(function (id) {
           var el = document.getElementById(id);
           if (el) ro.observe(el);
         });
@@ -102,12 +104,7 @@
           type: 'category',
           data: names,
           axisLine: { lineStyle: { color: 'rgba(61,90,88,0.28)' } },
-          axisLabel: {
-            color: '#26292B',
-            fontSize: 11,
-            interval: 0,
-            lineHeight: 15
-          }
+          axisLabel: { color: '#26292B', fontSize: 11, interval: 0, lineHeight: 15 }
         },
         yAxis: {
           type: 'value',
@@ -264,12 +261,99 @@
             radius: ['42%', '68%'],
             center: ['50%', '45%'],
             itemStyle: { borderRadius: 6, borderColor: '#FAF8F2', borderWidth: 2 },
-            label: {
-              color: '#26292B',
-              fontSize: 11.5,
-              formatter: '{c} 帝'
-            },
+            label: { color: '#26292B', fontSize: 11.5, formatter: '{c} 帝' },
             data: pieData
+          }
+        ]
+      });
+    }
+
+    function initFourRegimesChart() {
+      var el = document.getElementById('chart-four-regimes');
+      if (!el || !global.SongData.FOUR_REGIMES_COMPARISON) return;
+      var echarts = global.echarts;
+      var regimes = global.SongData.FOUR_REGIMES_COMPARISON.regimes;
+
+      var chart = echarts.init(el);
+      charts.push(chart);
+
+      chart.setOption({
+        tooltip: {
+          trigger: 'axis',
+          axisPointer: { type: 'shadow' },
+          backgroundColor: 'rgba(38,41,43,0.94)',
+          borderColor: 'rgba(197,160,89,0.5)',
+          textStyle: { color: '#F7F4ED', fontSize: 12 },
+          formatter: function (params) {
+            var idx = params[0].dataIndex;
+            var r = regimes[idx];
+            return (
+              '<strong style="color:#E7C988;">' + r.name + '</strong>（' + r.span + '）<br/>' +
+              '国祚时长：<b>' + r.years + ' 年</b><br/>' +
+              '传世帝王：<b>' + r.emperors + ' 帝</b><br/>' +
+              '平均在位：<b>' + r.avgReign + ' 年/帝</b>'
+            );
+          }
+        },
+        legend: {
+          top: 4,
+          right: 12,
+          data: ['国祚总年数（年）', '平均在位时长（年/帝）', '传世帝王数（位）'],
+          textStyle: { color: '#5C6468', fontSize: 12 }
+        },
+        grid: { left: 48, right: 48, top: 44, bottom: 38 },
+        xAxis: {
+          type: 'category',
+          data: regimes.map(function (r) { return r.name + '\n(' + r.span + ')'; }),
+          axisLine: { lineStyle: { color: 'rgba(61,90,88,0.28)' } },
+          axisLabel: { color: '#26292B', fontSize: 11.5, interval: 0, lineHeight: 16 }
+        },
+        yAxis: [
+          {
+            type: 'value',
+            name: '国祚（年）',
+            nameTextStyle: { color: '#5C6468', fontSize: 11 },
+            splitLine: { lineStyle: { color: 'rgba(61,90,88,0.1)', type: 'dashed' } },
+            axisLabel: { color: '#5C6468', fontSize: 11 }
+          },
+          {
+            type: 'value',
+            name: '年/帝 · 帝数',
+            max: 35,
+            nameTextStyle: { color: '#5C6468', fontSize: 11 },
+            splitLine: { show: false },
+            axisLabel: { color: '#5C6468', fontSize: 11 }
+          }
+        ],
+        series: [
+          {
+            name: '国祚总年数（年）',
+            type: 'bar',
+            barMaxWidth: 36,
+            data: regimes.map(function (r) {
+              return { value: r.years, itemStyle: { color: r.color, borderRadius: [5, 5, 0, 0] } };
+            }),
+            label: { show: true, position: 'top', formatter: '{c}年', color: '#26292B', fontSize: 11.5, fontWeight: 600 }
+          },
+          {
+            name: '平均在位时长（年/帝）',
+            type: 'line',
+            yAxisIndex: 1,
+            symbol: 'circle',
+            symbolSize: 8,
+            lineStyle: { color: '#C5A059', width: 2.5 },
+            itemStyle: { color: '#C5A059' },
+            data: regimes.map(function (r) { return r.avgReign; })
+          },
+          {
+            name: '传世帝王数（位）',
+            type: 'line',
+            yAxisIndex: 1,
+            symbol: 'diamond',
+            symbolSize: 8,
+            lineStyle: { color: '#B83B3B', width: 2, type: 'dashed' },
+            itemStyle: { color: '#B83B3B' },
+            data: regimes.map(function (r) { return r.emperors; })
           }
         ]
       });
@@ -301,8 +385,37 @@
       }).join('');
     }
 
+    function renderFourRegimesCards() {
+      var container = document.getElementById('four-regimes-cards');
+      if (!container || !global.SongData.FOUR_REGIMES_COMPARISON) return;
+      var regimes = global.SongData.FOUR_REGIMES_COMPARISON.regimes;
+
+      container.innerHTML = regimes.map(function (r) {
+        var cls = '';
+        if (r.shortName === '辽朝') cls = 'card-liao';
+        else if (r.shortName === '西夏') cls = 'card-xixia';
+        else if (r.shortName === '金朝') cls = 'card-jin';
+
+        return (
+          '<article class="song-card four-regime-card ' + cls + '">' +
+            '<div>' +
+              '<div style="font-size:11.5px;color:#5C6468;font-weight:600;">' + r.span + ' · ' + r.capital + '</div>' +
+              '<h4 style="margin:2px 0 0;font-size:17px;">' + r.name + '</h4>' +
+            '</div>' +
+            '<div class="four-regime-stats">' +
+              '<span>国祚 <b>' + r.years + '年</b></span>' +
+              '<span><b>' + r.emperors + '帝</b> · 均' + r.avgReign + '年</span>' +
+            '</div>' +
+            '<div class="four-regime-meta"><strong>政治制度：</strong>' + r.system + '</div>' +
+            '<div class="four-regime-meta"><strong>经济形态：</strong>' + r.economy + '</div>' +
+            '<div class="four-regime-meta"><strong>兴衰结局：</strong>' + r.fallReason + '</div>' +
+          '</article>'
+        );
+      }).join('');
+    }
+
     function renderEchartsFallback() {
-      ['chart-reign-lifespan', 'chart-dynasty-radar', 'chart-succession-pie'].forEach(function (id) {
+      ['chart-reign-lifespan', 'chart-dynasty-radar', 'chart-succession-pie', 'chart-four-regimes'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) {
           el.innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#5C6468;font-size:13px;">未能加载 ECharts 图表脚本（请检查网络连通性）。</div>';
