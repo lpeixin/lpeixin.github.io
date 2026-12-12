@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>战国七雄历史全景图谱（前475—前221）· 争霸、变法与大一统序曲</title>
+    <meta
+      name="description"
+      content="战国时期（公元前475年—公元前221年）纯静态交互式历史数据可视化网页：七雄并行时间轴、政权确立与国君档案、D3人物关系力导向图谱、重大史事与战役检索库、秦灭六国及变法洞察图表。"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%239E2A2B'/%3E%3Crect x='5' y='5' width='54' height='54' rx='7' fill='none' stroke='%23F7F4ED' stroke-width='2' stroke-opacity='0.88'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='serif' font-weight='bold' font-size='26' fill='%23F7F4ED'%3E%E6%88%B0%E5%9C%8B%3C/text%3E%3C/svg%3E"
+    />
+
+    <!-- 防闪烁主题初始化：优先读取 localStorage，默认宣纸浅色模式 -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('warring-states-theme');
+          var theme = saved === 'dark' || saved === 'light' ? saved : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+
+    <!-- Google Fonts: Noto Serif SC + Noto Sans SC + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS Play CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              serif: ['"Noto Serif SC"', '"Songti SC"', '"STSong"', 'SimSun', 'serif'],
+              sans: ['"Noto Sans SC"', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+            }
+          }
+        }
+      };
+    </script>
+
+    <!-- 新中式双主题样式系统 -->
+    <link rel="stylesheet" href="./styles.css" />
+
+    <!-- 可视化与图标库 CDN：D3 v7、ECharts v5、Lucide Icons -->
+    <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+    <!-- 解耦历史数据模块（兼容 GitHub Pages 与本地直接双击打开） -->
+    <script defer src="./data/states.js"></script>
+    <script defer src="./data/monarchs.js"></script>
+    <script defer src="./data/figures.js"></script>
+    <script defer src="./data/relations.js"></script>
+    <script defer src="./data/events.js"></script>
+
+    <!-- 各视图渲染模块与主应用逻辑 -->
+    <script defer src="./js/timeline.js"></script>
+    <script defer src="./js/monarchs.js"></script>
+    <script defer src="./js/graph.js"></script>
+    <script defer src="./js/events.js"></script>
+    <script defer src="./js/charts.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+
+  <body class="ws-body ws-scrollbar">
+    <!-- 顶部固定新中式导航栏 -->
+    <header class="ws-navbar" id="top-nav">
+      <div class="ws-top-border" aria-hidden="true"></div>
+      <div class="ws-container navbar-inner">
+        <a href="#hero" class="brand-link" aria-label="返回顶部">
+          <span class="ws-seal" aria-hidden="true">戰國</span>
+          <div class="brand-meta">
+            <span class="brand-title">战国七雄历史全景图谱</span>
+            <span class="brand-sub tabular-nums">前475—前221 · 齐楚燕韩赵魏秦</span>
+          </div>
+        </a>
+
+        <nav class="desktop-nav" aria-label="五大视图导航">
+          <a href="#timeline-section" class="nav-link active" data-section="timeline-section">并行时间轴</a>
+          <a href="#monarchs-section" class="nav-link" data-section="monarchs-section">国君档案</a>
+          <a href="#network-section" class="nav-link" data-section="network-section">人物图谱</a>
+          <a href="#events-section" class="nav-link" data-section="events-section">大事战役</a>
+          <a href="#insights-section" class="nav-link" data-section="insights-section">格局洞察</a>
+        </nav>
+
+        <div class="nav-controls">
+          <!-- 全局史料速检 -->
+          <div class="search-box" id="global-search-box">
+            <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
+            <input
+              type="search"
+              id="global-search-input"
+              class="search-input"
+              placeholder="搜七雄、国君、将相、战役…"
+              autocomplete="off"
+              aria-label="全局检索战国史料"
+            />
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+            <div class="search-dropdown ws-scrollbar" id="global-search-dropdown" role="listbox" hidden></div>
+          </div>
+
+          <!-- 宣纸浅色 / 墨黑夜览 一键切换 -->
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="theme-toggle-btn"
+            aria-label="切换宣纸浅色与墨黑夜览模式"
+            title="切换宣纸浅色 / 墨黑夜览模式"
+          >
+            <span class="theme-icon-wrap" aria-hidden="true">
+              <i data-lucide="sun" class="icon-sun"></i>
+              <i data-lucide="moon" class="icon-moon"></i>
+            </span>
+            <span class="theme-btn-label" id="theme-toggle-label">墨黑夜览</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 移动端横向滚动导航 -->
+      <div class="mobile-nav ws-scrollbar" aria-label="移动端视图导航">
+        <a href="#timeline-section" class="nav-link active" data-section="timeline-section">并行时间轴</a>
+        <a href="#monarchs-section" class="nav-link" data-section="monarchs-section">国君档案</a>
+        <a href="#network-section" class="nav-link" data-section="network-section">人物图谱</a>
+        <a href="#events-section" class="nav-link" data-section="events-section">大事战役</a>
+        <a href="#insights-section" class="nav-link" data-section="insights-section">格局洞察</a>
+      </div>
+    </header>
+
+    <main>
+      <!-- ====================================================================
+           序章总览：战国大势 Hero & 七雄印信条
+           ==================================================================== -->
+      <section id="hero" class="hero-section">
+        <div class="ws-container">
+          <div class="hero-layout">
+            <div class="hero-content">
+              <div class="hero-eyebrow">
+                <span class="seal-tag">正史考据 · 史记 / 战国策 / 资治通鉴</span>
+                <span class="period-badge tabular-nums">公元前 475 年 — 前 221 年</span>
+              </div>
+
+              <h1 class="hero-title">
+                战国七雄：<span class="accent-cinnabar">列国变法争锋</span>与大一统序曲
+              </h1>
+
+              <p class="hero-desc">
+                自三家分晋、田氏代齐破除宗法旧序，至秦王政扫灭六国、定海内为一。两百五十四年间，齐、楚、燕、韩、赵、魏、秦七雄并峙，以变法革旧制，以铁骑与连横合纵逐鹿中原，最终由西陲之秦汇入大一统帝国时代。
+              </p>
+
+              <!-- 时代演进四阶段导览 -->
+              <div class="phase-strip" id="hero-phase-strip" aria-label="战国格局演变四阶段"></div>
+
+              <div class="hero-actions">
+                <a href="#timeline-section" class="btn-primary-ws">
+                  <span>进入七雄并行时间轴</span>
+                  <i data-lucide="arrow-down" class="w-4 h-4"></i>
+                </a>
+                <a href="#network-section" class="btn-secondary-ws">
+                  <i data-lucide="share-2" class="w-4 h-4"></i>
+                  <span>探索人物关系图谱</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- 右侧：七雄专属印信与档案速览面板 -->
+            <aside class="hero-states-card ws-card" aria-label="战国七雄概览">
+              <div class="card-head-row">
+                <div>
+                  <span class="ws-seal-outline">战国七雄印谱</span>
+                  <p class="card-head-sub">点击任一诸侯国直达政权脉络与国君档案</p>
+                </div>
+                <span class="muted-tag tabular-nums">七国并峙</span>
+              </div>
+              <div class="hero-states-grid" id="hero-states-grid"></div>
+              <div class="hero-kpi-strip" id="hero-kpi-grid"></div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           视图一：战国大势与七雄并行时间轴
+           ==================================================================== -->
+      <section id="timeline-section" class="ws-section ws-section-alt">
+        <div class="ws-container">
+          <div class="section-header">
+            <div class="section-title-group">
+              <span class="section-kicker">视图一 · 纵向深潜与横向同期透视</span>
+              <h2 class="section-title">战国大势与七雄并行泳道时间轴</h2>
+              <p class="section-desc">
+                以公元前 481 年至前 221 年为尺度（含三家分晋、田氏代齐前置节点），并行展示齐、楚、燕、韩、赵、魏、秦七国大事件与国君执政脉络。悬停任意年份可触发纵向标尺，直观对照“同一时期各国正在发生什么”。
+              </p>
+            </div>
+          </div>
+
+          <!-- 时间轴控制栏 -->
+          <div class="timeline-toolbar ws-card">
+            <div class="toolbar-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">格局阶段：</span>
+                <div class="pill-group" id="timeline-phase-filters"></div>
+              </div>
+              <div class="toolbar-group zoom-controls">
+                <span class="toolbar-label">视角缩放：</span>
+                <button type="button" class="icon-btn-ws" id="tl-zoom-out" title="缩小时间刻度" aria-label="缩小时间刻度">
+                  <i data-lucide="zoom-out" class="w-4 h-4"></i>
+                </button>
+                <span class="zoom-readout tabular-nums" id="tl-zoom-label">100%</span>
+                <button type="button" class="icon-btn-ws" id="tl-zoom-in" title="放大时间刻度" aria-label="放大时间刻度">
+                  <i data-lucide="zoom-in" class="w-4 h-4"></i>
+                </button>
+                <button type="button" class="btn-ghost-sm" id="tl-reset-view">重置全景</button>
+              </div>
+            </div>
+
+            <div class="toolbar-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">国家泳道：</span>
+                <div class="state-filter-pills" id="timeline-state-filters"></div>
+              </div>
+              <div class="toolbar-group">
+                <span class="toolbar-label">图例：</span>
+                <div class="legend-inline">
+                  <span class="legend-item"><i class="legend-shape is-reform"></i>变法</span>
+                  <span class="legend-item"><i class="legend-shape is-battle"></i>战役/灭国</span>
+                  <span class="legend-item"><i class="legend-shape is-diplomacy"></i>外交/政局</span>
+                  <span class="legend-item"><i class="legend-shape is-reign"></i>国君在位条</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 同期年份快照栏 -->
+          <div class="sync-inspector ws-card" id="timeline-sync-bar" aria-live="polite">
+            <div class="sync-year-badge">
+              <span class="sync-kicker">横向同期扫描</span>
+              <strong class="tabular-nums" id="sync-year-display">前 356 年</strong>
+            </div>
+            <div class="sync-context-list" id="timeline-sync-list">
+              <span class="sync-hint">移动鼠标至下方时间轴或点击任意节点，即时对照七国同期局势与执政君主。</span>
+            </div>
+          </div>
+
+          <!-- 并行泳道容器 -->
+          <div class="timeline-shell ws-card">
+            <div class="timeline-viewport ws-scrollbar" id="timeline-viewport">
+              <div class="timeline-canvas" id="timeline-canvas"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           视图二：七雄政权与核心国君档案
+           ==================================================================== -->
+      <section id="monarchs-section" class="ws-section">
+        <div class="ws-container">
+          <div class="section-header">
+            <div class="section-title-group">
+              <span class="section-kicker">视图二 · 政权源流、爵称演变与执政档案</span>
+              <h2 class="section-title">七雄政权脉络与核心国君档案</h2>
+              <p class="section-desc">
+                严谨区分先秦公、侯、王及始皇帝称号演变，梳理七国建国源流、都城迁徙、即位方式、变法实绩与兴衰转折。
+              </p>
+            </div>
+          </div>
+
+          <!-- 七雄切换 Tabs -->
+          <div class="state-tabs-bar" id="monarch-state-tabs" role="tablist" aria-label="按诸侯国筛选政权与国君"></div>
+
+          <!-- 政权确立过程与都城脉络卡片 -->
+          <div class="regime-origins-panel ws-card" id="regime-origins-panel"></div>
+
+          <!-- 筛选条（称号筛选 + 排序） -->
+          <div class="monarch-subbar">
+            <div class="pill-group" id="monarch-rank-filters">
+              <button type="button" class="filter-pill active" data-rank="all">全部爵称</button>
+              <button type="button" class="filter-pill" data-rank="公/侯">公 · 侯时期</button>
+              <button type="button" class="filter-pill" data-rank="王">称王时期</button>
+              <button type="button" class="filter-pill" data-rank="皇帝">始皇帝</button>
+            </div>
+            <div class="monarch-count-meta tabular-nums" id="monarch-count-meta"></div>
+          </div>
+
+          <!-- 国君档案卡片网格 -->
+          <div class="monarchs-grid" id="monarchs-grid"></div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           视图三：战国人物关系图谱（D3力导向网络）
+           ==================================================================== -->
+      <section id="network-section" class="ws-section ws-section-alt">
+        <div class="ws-container">
+          <div class="section-header">
+            <div class="section-title-group">
+              <span class="section-kicker">视图三 · 君臣、宗室、外戚与纵横网络</span>
+              <h2 class="section-title">战国人物力导向关系图谱</h2>
+              <p class="section-desc">
+                覆盖各国君主、王室子女与宗室、后妃与太后、重臣名将与策士。支持拖拽缩放、按国家与阵营过滤；点击任意节点可高亮一度关联网络，并在右侧查看生平、派系与关系细节。
+              </p>
+            </div>
+          </div>
+
+          <!-- 多维度图谱控制器 -->
+          <div class="graph-controls ws-card">
+            <div class="graph-control-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">按国家：</span>
+                <div class="pill-group" id="graph-state-filters"></div>
+              </div>
+              <div class="graph-actions-right">
+                <div class="graph-search-mini">
+                  <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                  <input
+                    type="search"
+                    id="graph-node-search"
+                    placeholder="定位人物（如 商鞅 / 宣太后）"
+                    aria-label="在关系图谱中定位人物"
+                  />
+                </div>
+                <button type="button" class="btn-ghost-sm" id="graph-reset-btn">重置视角</button>
+              </div>
+            </div>
+
+            <div class="graph-control-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">按阵营/主题：</span>
+                <div class="pill-group" id="graph-faction-filters"></div>
+              </div>
+            </div>
+
+            <div class="graph-control-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">人物身份：</span>
+                <div class="pill-group" id="graph-category-filters"></div>
+              </div>
+              <div class="legend-inline">
+                <span class="legend-item"><i class="node-shape-dot is-monarch"></i>君主</span>
+                <span class="legend-item"><i class="node-shape-dot is-royal"></i>宗室/四公子</span>
+                <span class="legend-item"><i class="node-shape-dot is-consort"></i>后妃太后</span>
+                <span class="legend-item"><i class="node-shape-dot is-minister"></i>将相策士</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 图谱主画布 + 右侧详情面板 -->
+          <div class="graph-workspace">
+            <div class="graph-stage ws-card" id="graph-stage">
+              <div class="graph-overlay-stats tabular-nums" id="graph-stats-badge">节点 0 · 关系 0</div>
+              <div class="graph-zoom-pad">
+                <button type="button" class="icon-btn-ws" id="graph-zoom-in" title="放大图谱" aria-label="放大图谱">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                </button>
+                <button type="button" class="icon-btn-ws" id="graph-zoom-out" title="缩小图谱" aria-label="缩小图谱">
+                  <i data-lucide="minus" class="w-4 h-4"></i>
+                </button>
+                <button type="button" class="icon-btn-ws" id="graph-fit-btn" title="居中适应" aria-label="居中适应">
+                  <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <svg id="ws-force-svg" class="force-svg" role="img" aria-label="战国人物关系力导向图"></svg>
+              <div class="graph-tooltip" id="graph-tooltip" hidden></div>
+            </div>
+
+            <aside class="graph-inspector ws-card ws-scrollbar" id="graph-inspector" aria-label="人物关系检视面板"></aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           视图四：重大历史事件与经典战役库
+           ==================================================================== -->
+      <section id="events-section" class="ws-section">
+        <div class="ws-container">
+          <div class="section-header">
+            <div class="section-title-group">
+              <span class="section-kicker">视图四 · 史事典藏与多维检索</span>
+              <h2 class="section-title">重大历史事件与经典战役库</h2>
+              <p class="section-desc">
+                系统收录战国变法改制、决定性战役、合纵连横博弈、宫廷政变、百家争鸣与秦灭六国全过程，支持多条件交叉筛选与关键词检索。
+              </p>
+            </div>
+          </div>
+
+          <div class="events-filter-panel ws-card">
+            <div class="events-filter-top">
+              <div class="events-search-wrap">
+                <i data-lucide="search" class="w-4 h-4 search-icon-inline"></i>
+                <input
+                  type="search"
+                  id="events-keyword-input"
+                  class="events-search-input"
+                  placeholder="搜索事件名、人物、地点或关键词（如 长平、商鞅、火牛阵、沙丘）…"
+                  aria-label="按关键词筛选战国历史事件"
+                />
+              </div>
+              <div class="events-result-count tabular-nums" id="events-count-label"></div>
+            </div>
+
+            <div class="events-filter-rows">
+              <div class="toolbar-group">
+                <span class="toolbar-label">事件类型：</span>
+                <div class="pill-group" id="events-type-filters"></div>
+              </div>
+              <div class="toolbar-group">
+                <span class="toolbar-label">涉及国家：</span>
+                <div class="pill-group" id="events-state-filters"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="events-grid" id="events-grid"></div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           视图五：战国格局数据洞察
+           ==================================================================== -->
+      <section id="insights-section" class="ws-section ws-section-alt">
+        <div class="ws-container">
+          <div class="section-header">
+            <div class="section-title-group">
+              <span class="section-kicker">视图五 · 量化视角与灭国推演</span>
+              <h2 class="section-title">战国格局演变数据洞察</h2>
+              <p class="section-desc">
+                以数据图表透视公元前 230 年至前 221 年秦灭六国推进轨迹、七国变法深度与制度韧性对比，以及战国中后期军事重心向秦倾斜的统计格局。
+              </p>
+            </div>
+          </div>
+
+          <!-- 图表一：秦灭六国动态进程图 -->
+          <article class="insight-panel ws-card">
+            <div class="insight-panel-head">
+              <div>
+                <h3 class="insight-title">秦灭六国动态进程推演（前230—前221）</h3>
+                <p class="insight-sub">先弱后强、远交近攻、十年定天下：韩 → 赵 → 魏 → 楚 → 燕 → 齐</p>
+              </div>
+              <div class="unification-controls">
+                <button type="button" class="btn-primary-sm" id="unify-play-btn">
+                  <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                  <span id="unify-play-label">推演进程</span>
+                </button>
+                <button type="button" class="btn-ghost-sm" id="unify-reset-btn">全览</button>
+              </div>
+            </div>
+
+            <div class="unify-step-bar" id="unify-step-bar" aria-label="灭国阶段步进选择"></div>
+
+            <div class="unification-grid">
+              <div class="chart-box-tall" id="chart-unification"></div>
+              <div class="unify-detail-box" id="unify-detail-box"></div>
+            </div>
+          </article>
+
+          <!-- 图表二与图表三：双栏对比 -->
+          <div class="insights-two-col">
+            <article class="insight-panel ws-card">
+              <div class="insight-panel-head">
+                <div>
+                  <h3 class="insight-title">七雄核心变法五维效能评估</h3>
+                  <p class="insight-sub">对比李悝、吴起、商鞅、申不害、邹忌、赵武灵王、乐毅改革举措与持续韧性</p>
+                </div>
+              </div>
+              <div class="chart-box-md" id="chart-reforms-radar"></div>
+              <div class="reform-compare-table-wrap ws-scrollbar" id="reform-compare-table"></div>
+            </article>
+
+            <article class="insight-panel ws-card">
+              <div class="insight-panel-head">
+                <div>
+                  <h3 class="insight-title">战国中后期军事重心倾斜图谱</h3>
+                  <p class="insight-sub">前354—前221重大战役胜负重心与七雄名将/四公子分布统计</p>
+                </div>
+              </div>
+              <div class="chart-box-md" id="chart-military-shift"></div>
+              <div class="chart-box-sm" id="chart-commanders-bar"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="ws-footer">
+      <div class="ws-container footer-inner">
+        <div>
+          <div class="footer-brand">
+            <span class="ws-seal-sm">戰國</span>
+            <strong>战国七雄历史全景图谱（公元前475—前221年）</strong>
+          </div>
+          <p class="footer-note">
+            史实参照《史记》《战国策》《资治通鉴》及《竹书纪年》通行考订；存在学界争议之处（如苏秦活动年代）均附简注说明。
+          </p>
+        </div>
+        <div class="footer-meta tabular-nums">
+          <span>纯静态零构建架构 · 支持宣纸浅色 / 墨黑夜览双主题</span>
+          <a href="#hero" class="footer-top-link">返回顶部 ↑</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- 全局右侧详情抽屉（国君 / 人物 / 历史事件 / 政权详情） -->
+    <div class="drawer-backdrop" id="detail-drawer-backdrop" hidden></div>
+    <aside
+      class="detail-drawer ws-scrollbar"
+      id="detail-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-title"
+      hidden
+    >
+      <div class="drawer-header">
+        <div class="drawer-header-meta">
+          <span class="drawer-kicker" id="drawer-kicker">史料详档</span>
+          <h3 class="drawer-title" id="drawer-title">详情</h3>
+        </div>
+        <button type="button" class="drawer-close-btn" id="drawer-close-btn" aria-label="关闭详情抽屉">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="drawer-body" id="drawer-body"></div>
+    </aside>
+  </body>
+</html>
