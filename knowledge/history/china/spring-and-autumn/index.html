@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>春秋时期历史全景图鉴（前770—前476/前403）· 礼崩乐坏与诸侯争霸</title>
+    <meta
+      name="description"
+      content="春秋时期（公元前770年—前476年/前403年）纯静态交互式历史数据可视化网页：诸侯国兴衰时空脉络图、十一国政权与君主世系档案、D3人物关系力导向图谱、重大历史事件编年图鉴及全局联动检索。"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23B83B2A'/%3E%3Crect x='5' y='5' width='54' height='54' rx='7' fill='none' stroke='%23F6F2E9' stroke-width='2' stroke-opacity='0.88'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='serif' font-weight='bold' font-size='25' fill='%23F6F2E9'%3E%E6%98%A5%E7%A7%8B%3C/text%3E%3C/svg%3E"
+    />
+
+    <!-- 防闪烁主题初始化：优先读取 localStorage，默认宣纸浅色模式 -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('spring-and-autumn-theme');
+          var theme = saved === 'dark' || saved === 'light' ? saved : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+
+    <!-- Google Fonts: Noto Serif SC + Noto Sans SC + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS Play CDN（结合自定义 CSS 变量打造新中式双主题） -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              serif: ['"Noto Serif SC"', '"Songti SC"', '"STSong"', 'SimSun', 'serif'],
+              sans: ['"Noto Sans SC"', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+            }
+          }
+        }
+      };
+    </script>
+
+    <!-- 新中式双主题样式系统 -->
+    <link rel="stylesheet" href="./css/style.css" />
+
+    <!-- 稳定 CDN：D3.js v7 与 Lucide Icons -->
+    <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+    <!-- 历史数据模块（挂载至 window.SPRING_AUTUMN_DATA，适配 GitHub Pages 与本地 file:// 双击直接打开） -->
+    <script defer src="./data/states.js"></script>
+    <script defer src="./data/characters.js"></script>
+    <script defer src="./data/events.js"></script>
+
+    <!-- 模块化交互可视化逻辑 -->
+    <script defer src="./js/timeline.js"></script>
+    <script defer src="./js/graph.js"></script>
+    <script defer src="./js/app.js"></script>
+  </head>
+
+  <body class="sa-body sa-scrollbar">
+    <!-- 顶部固定新中式导航栏 -->
+    <header class="sa-navbar" id="top-nav">
+      <div class="sa-top-border" aria-hidden="true"></div>
+      <div class="sa-container navbar-inner">
+        <a href="#hero" class="brand-link" aria-label="返回顶部">
+          <span class="sa-seal" aria-hidden="true">春秋</span>
+          <div class="brand-meta">
+            <span class="brand-title">春秋时期历史全景图鉴</span>
+            <span class="brand-sub tabular-nums">前770—前476/前403 · 礼崩乐坏 · 五霸迭兴</span>
+          </div>
+        </a>
+
+        <nav class="desktop-nav" aria-label="视图导航">
+          <a href="#hero" class="nav-link active" data-section="hero">宏观总览</a>
+          <a href="#timeline-section" class="nav-link" data-section="timeline-section">时空脉络</a>
+          <a href="#states-section" class="nav-link" data-section="states-section">政权君主</a>
+          <a href="#network-section" class="nav-link" data-section="network-section">人物图谱</a>
+          <a href="#events-section" class="nav-link" data-section="events-section">重大史事</a>
+        </nav>
+
+        <div class="nav-controls">
+          <!-- 全局搜索 -->
+          <div class="search-box" id="global-search-box">
+            <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
+            <input
+              type="search"
+              id="global-search-input"
+              class="search-input"
+              placeholder="搜国家、君主、人物、史事…"
+              autocomplete="off"
+              aria-label="全局检索春秋史料"
+            />
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+            <div class="search-dropdown sa-scrollbar" id="global-search-dropdown" role="listbox" hidden></div>
+          </div>
+
+          <!-- 宣纸浅色 / 墨黑夜览 切换按钮 -->
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="theme-toggle-btn"
+            aria-label="切换宣纸浅色与墨黑夜览模式"
+            title="切换宣纸浅色 / 墨黑夜览模式"
+          >
+            <span class="theme-icon-wrap" aria-hidden="true">
+              <i data-lucide="sun" class="icon-sun"></i>
+              <i data-lucide="moon" class="icon-moon"></i>
+            </span>
+            <span class="theme-btn-label" id="theme-toggle-label">墨黑夜览</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 移动端横向滚动导航 -->
+      <div class="mobile-nav sa-scrollbar" aria-label="移动端视图导航">
+        <a href="#hero" class="nav-link active" data-section="hero">宏观总览</a>
+        <a href="#timeline-section" class="nav-link" data-section="timeline-section">时空脉络</a>
+        <a href="#states-section" class="nav-link" data-section="states-section">政权君主</a>
+        <a href="#network-section" class="nav-link" data-section="network-section">人物图谱</a>
+        <a href="#events-section" class="nav-link" data-section="events-section">重大史事</a>
+      </div>
+    </header>
+
+    <main>
+      <!-- ====================================================================
+           模块一：顶部导览与宏观背景（Hero & 史学争议简注）
+           ==================================================================== -->
+      <section id="hero" class="hero-section">
+        <div class="sa-container">
+          <div class="hero-layout">
+            <div class="hero-content">
+              <div class="hero-eyebrow">
+                <span class="seal-tag">典籍考据 · 《左传》/《史记》/《国语》</span>
+                <span class="period-badge tabular-nums">公元前 770 年 — 前 476 年 / 前 403 年</span>
+              </div>
+
+              <h1 class="hero-title">
+                春秋全景：<span class="accent-cinnabar">礼崩乐坏</span>与<span class="accent-bronze">诸侯争霸</span>
+              </h1>
+
+              <p class="hero-desc">
+                自公元前770年周平王东迁洛邑始，王室衰微，“礼乐征伐自天子出”演变为“自诸侯出”，继而下移至“自大夫出”。三百余年间，齐、晋、楚、秦、宋、吴、越诸邦竞逐霸权，井田松动、刑书铸鼎、私学勃兴，直至三家分晋、田氏代齐开启战国新纪元。
+              </p>
+
+              <!-- 时代四阶段导览 -->
+              <div class="phase-strip" id="hero-phase-strip" aria-label="春秋演进四阶段"></div>
+
+              <!-- 史学争议简注（五霸名单与春秋下限） -->
+              <div class="hist-debates-row" id="hero-debates-row"></div>
+
+              <div class="hero-actions">
+                <a href="#timeline-section" class="btn-primary-sa">
+                  <span>进入诸侯时空脉络图</span>
+                  <i data-lucide="arrow-down" class="w-4 h-4"></i>
+                </a>
+                <a href="#network-section" class="btn-secondary-sa">
+                  <i data-lucide="share-2" class="w-4 h-4"></i>
+                  <span>探索人物关系图谱</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- 右侧：春秋十一政权印谱速览面板 -->
+            <aside class="hero-states-card sa-card reveal-on-scroll" aria-label="春秋十一政权概览">
+              <div class="card-head-row">
+                <div>
+                  <span class="sa-seal-outline">列国印谱速览</span>
+                  <p class="card-head-sub">点击任意诸侯国直达政权脉络、世系与史事</p>
+                </div>
+                <span class="muted-tag tabular-nums">东周 + 十国</span>
+              </div>
+              <div class="hero-states-grid" id="hero-states-grid"></div>
+              <div class="hero-kpi-strip" id="hero-kpi-strip"></div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           模块二：诸侯国兴衰时空脉络图（交互式时间轴 / 甘特泳道图）
+           ==================================================================== -->
+      <section id="timeline-section" class="sa-section sa-section-alt reveal-on-scroll">
+        <div class="sa-container">
+          <div class="section-header">
+            <span class="section-kicker">视图一 · 时空纵横与霸主兴替</span>
+            <h2 class="section-title">诸侯国兴衰时空脉络图（前770—前403）</h2>
+            <p class="section-desc">
+              横向可缩放、可拖拽的交互式时空泳道图，呈现东周王室与齐、晋、楚、秦、宋、吴、越、郑、鲁、卫的存续周期、称霸高峰期、君主在位脉络与重大节点，并明确标注“春秋五霸”两说及前481（获麟）/前476（敬王卒）/前403（分晋）断代分界线。
+            </p>
+          </div>
+
+          <!-- 控制栏 -->
+          <div class="timeline-toolbar sa-card">
+            <div class="toolbar-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">时代阶段：</span>
+                <div class="pill-group" id="timeline-phase-pills"></div>
+              </div>
+
+              <div class="toolbar-group zoom-controls">
+                <span class="toolbar-label">刻度缩放：</span>
+                <button type="button" class="icon-btn-sa" id="tl-zoom-out" title="缩小时间刻度" aria-label="缩小时间刻度">
+                  <i data-lucide="zoom-out" class="w-4 h-4"></i>
+                </button>
+                <span class="zoom-readout tabular-nums" id="tl-zoom-label">100%</span>
+                <button type="button" class="icon-btn-sa" id="tl-zoom-in" title="放大时间刻度" aria-label="放大时间刻度">
+                  <i data-lucide="zoom-in" class="w-4 h-4"></i>
+                </button>
+                <button type="button" class="btn-ghost-sm" id="tl-reset-btn">重置全景</button>
+              </div>
+            </div>
+
+            <div class="toolbar-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">春秋五霸视角：</span>
+                <div class="pill-group" id="timeline-hegemon-pills">
+                  <button type="button" class="filter-pill active" data-theory="all">全览列国</button>
+                  <button type="button" class="filter-pill" data-theory="schoolA">五霸说一（《史记》系：齐宋晋秦楚）</button>
+                  <button type="button" class="filter-pill" data-theory="schoolB">五霸说二（《荀子》系：齐晋楚吴越）</button>
+                </div>
+              </div>
+
+              <div class="legend-inline">
+                <span class="legend-item"><i class="legend-mark is-peak"></i>强盛/称霸高峰</span>
+                <span class="legend-item"><i class="legend-mark is-battle"></i>重大战役</span>
+                <span class="legend-item"><i class="legend-mark is-hegemony"></i>会盟尊攘</span>
+                <span class="legend-item"><i class="legend-mark is-coup"></i>内乱政变</span>
+                <span class="legend-item"><i class="legend-mark is-reform"></i>礼崩/变革</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 纵向同期标尺快报 -->
+          <div class="sync-inspector sa-card" id="timeline-sync-bar" aria-live="polite">
+            <div class="sync-year-badge">
+              <span class="sync-kicker">同期年份透视</span>
+              <strong class="tabular-nums" id="sync-year-display">前 632 年</strong>
+            </div>
+            <div class="sync-context-list" id="timeline-sync-list">
+              <span>在时间轴上滑动鼠标可实时对照该年份各诸侯国在位君主与周边大事件；点击任意节点即可联动筛选或弹出详档。</span>
+            </div>
+          </div>
+
+          <!-- D3 横向泳道图容器 -->
+          <div class="timeline-shell sa-card">
+            <div class="timeline-viewport sa-scrollbar" id="timeline-viewport">
+              <svg id="timeline-svg" class="timeline-svg" role="img" aria-label="春秋诸侯国兴衰时空脉络图"></svg>
+            </div>
+          </div>
+          <div class="tl-tooltip" id="timeline-tooltip" hidden></div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           模块三：国家政权与君主世系档案
+           ==================================================================== -->
+      <section id="states-section" class="sa-section reveal-on-scroll">
+        <div class="sa-container">
+          <div class="section-header">
+            <span class="section-kicker">视图二 · 政权源流、兴衰三段论与核心君主</span>
+            <h2 class="section-title">国家政权与君主世系档案</h2>
+            <p class="section-desc">
+              按国别梳理国姓、爵位、都城变迁与疆域，结构化展示从立国崛起、强盛称霸到衰落易主之脉络；点击任一君主卡片可展开完整档案并高亮其关联人物。
+            </p>
+          </div>
+
+          <!-- 十一国切换标签 -->
+          <div class="state-tabs-bar" id="state-tabs-bar" role="tablist" aria-label="选择诸侯国政权"></div>
+
+          <!-- 选中政权概况 + 三段兴衰脉络 -->
+          <div class="state-overview-panel sa-card" id="state-overview-panel"></div>
+
+          <!-- 君主世系横条 + 筛选统计 -->
+          <div class="toolbar-row" style="margin-bottom: 0.7rem;">
+            <div class="toolbar-group">
+              <span class="toolbar-label">核心君主世系序列：</span>
+              <span class="muted-tag tabular-nums" id="state-monarch-count"></span>
+            </div>
+            <div class="toolbar-group">
+              <button type="button" class="btn-ghost-sm" id="state-jump-graph-btn">
+                <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                <span>在关系图谱中查看该国</span>
+              </button>
+              <button type="button" class="btn-ghost-sm" id="state-jump-events-btn">
+                <i data-lucide="scroll-text" class="w-3.5 h-3.5"></i>
+                <span>筛选该国历史事件</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="monarch-lineage-strip sa-scrollbar" id="monarch-lineage-strip"></div>
+
+          <!-- 君主详档卡片网格 -->
+          <div class="monarchs-grid" id="monarchs-grid"></div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           模块四：核心人物关系交互图谱（D3 Force-Directed Graph）
+           ==================================================================== -->
+      <section id="network-section" class="sa-section sa-section-alt reveal-on-scroll">
+        <div class="sa-container">
+          <div class="section-header">
+            <span class="section-kicker">视图三 · 宗室、君臣、外戚与百家脉络</span>
+            <h2 class="section-title">核心人物关系交互图谱</h2>
+            <p class="section-desc">
+              支持拖拽、滚轮缩放与按经典历史主题或国家切换视角。点击任意人物节点，右侧将平滑滑出人物详情抽屉，展示生平、典籍引文与可点击跳转的人际关系网。
+            </p>
+          </div>
+
+          <div class="graph-controls sa-card">
+            <div class="graph-control-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">专题视角：</span>
+                <div class="pill-group" id="graph-theme-pills"></div>
+              </div>
+              <div class="toolbar-group">
+                <div class="graph-search-mini">
+                  <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                  <input
+                    type="search"
+                    id="graph-node-search"
+                    placeholder="图内定位（如 管仲 / 骊姬）"
+                    aria-label="在人物关系图谱中定位人物"
+                  />
+                </div>
+                <button type="button" class="btn-ghost-sm" id="graph-reset-btn">重置图谱</button>
+              </div>
+            </div>
+
+            <div class="graph-control-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">按国家筛选：</span>
+                <div class="pill-group" id="graph-state-pills"></div>
+              </div>
+            </div>
+
+            <div class="graph-control-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">人物身份：</span>
+                <div class="pill-group" id="graph-category-pills"></div>
+              </div>
+              <div class="legend-inline" id="graph-legend"></div>
+            </div>
+          </div>
+
+          <div class="graph-stage sa-card" id="graph-stage">
+            <div class="graph-overlay-stats tabular-nums" id="graph-stats-badge">节点 0 · 关系 0</div>
+            <div class="graph-zoom-pad">
+              <button type="button" class="icon-btn-sa" id="graph-zoom-in" title="放大图谱" aria-label="放大图谱">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+              </button>
+              <button type="button" class="icon-btn-sa" id="graph-zoom-out" title="缩小图谱" aria-label="缩小图谱">
+                <i data-lucide="minus" class="w-4 h-4"></i>
+              </button>
+              <button type="button" class="icon-btn-sa" id="graph-fit-btn" title="居中适应画布" aria-label="居中适应画布">
+                <i data-lucide="maximize-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div class="graph-hint-bar" id="graph-hint-bar">
+              提示：拖拽节点可调整布局，悬停连线高亮关系标签，点击任意人物打开右侧详情抽屉。
+            </div>
+            <svg id="sa-force-svg" class="force-svg" role="img" aria-label="春秋核心人物关系力导向图谱"></svg>
+            <div class="graph-tooltip" id="graph-tooltip" hidden></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           模块五：重大历史事件编年与分类图鉴
+           ==================================================================== -->
+      <section id="events-section" class="sa-section reveal-on-scroll">
+        <div class="sa-container">
+          <div class="section-header">
+            <span class="section-kicker">视图四 · 五大史事维度与编年详考</span>
+            <h2 class="section-title">重大历史事件编年与分类图鉴</h2>
+            <p class="section-desc">
+              按“礼崩乐坏、尊王攘夷/会盟、重大战役、内乱政变、制度与思想变革”五大类别收录 40 项春秋核心史事。点击卡片可展开起因、经过、结果与历史影响，或直跳关联人物与国别档案。
+            </p>
+          </div>
+
+          <div class="events-filter-panel sa-card">
+            <div class="events-filter-top">
+              <div class="events-search-wrap">
+                <i data-lucide="search" class="w-4 h-4 search-icon-inline"></i>
+                <input
+                  type="search"
+                  id="events-keyword-input"
+                  class="events-search-input"
+                  placeholder="搜索事件名、人物、地点或典籍（如 城濮、骊姬、初税亩、问鼎、获麟）…"
+                  aria-label="检索春秋历史事件"
+                />
+              </div>
+              <div class="events-meta-controls">
+                <span class="events-result-count tabular-nums" id="events-count-label"></span>
+                <button type="button" class="btn-ghost-sm" id="events-sort-btn">由古及今 ↑</button>
+                <button type="button" class="btn-ghost-sm" id="events-clear-btn">清空筛选</button>
+              </div>
+            </div>
+
+            <div class="toolbar-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">事件类别：</span>
+                <div class="pill-group" id="events-category-pills"></div>
+              </div>
+            </div>
+
+            <div class="toolbar-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">涉及政权：</span>
+                <div class="pill-group" id="events-state-pills"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="events-grid" id="events-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="sa-footer">
+      <div class="sa-container footer-inner">
+        <div>
+          <div class="footer-brand">
+            <span class="sa-seal-sm">春秋</span>
+            <strong>春秋时期历史全景图鉴（公元前770年—前476年 / 前403年）</strong>
+          </div>
+          <p class="footer-note">
+            全站史料严格参酌《春秋》《左传》《史记》《国语》《论语》《孙子兵法》与《资治通鉴》编纂；“春秋五霸”两说及春秋下限争议均予以客观标注。
+          </p>
+        </div>
+        <div class="footer-meta tabular-nums">
+          <span>零构建纯静态网页 · 宣纸浅色 / 墨黑夜览双主题</span>
+          <a href="#hero" class="footer-top-link">返回顶部 ↑</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- 全局右侧详情抽屉（人物 / 君主 / 历史事件 / 政权） -->
+    <div class="drawer-backdrop" id="detail-drawer-backdrop" hidden></div>
+    <aside
+      class="detail-drawer sa-scrollbar"
+      id="detail-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-title"
+      hidden
+    >
+      <div class="drawer-header">
+        <div>
+          <span class="drawer-kicker" id="drawer-kicker">史料详档</span>
+          <h3 class="drawer-title" id="drawer-title">详情</h3>
+        </div>
+        <button type="button" class="drawer-close-btn" id="drawer-close-btn" aria-label="关闭详情抽屉">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="drawer-body sa-scrollbar" id="drawer-body"></div>
+    </aside>
+  </body>
+</html>
