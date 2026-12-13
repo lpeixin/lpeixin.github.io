@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>大周宗周 · 西周历史全景图鉴（约前1046—前771）· 礼乐青铜与分封兴衰</title>
+    <meta
+      name="description"
+      content="西周时期（约公元前1046年—前771年）纯静态零构建交互式历史数据可视化网页：文王奠基与十二王及共和行政档案、ECharts西周兴衰曲线与在位时长对比、分封制十国与周礼宗法体系、多维人物关系力导向图及重大史事因果编年。"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%233B685B'/%3E%3Crect x='5' y='5' width='54' height='54' rx='7' fill='none' stroke='%23F6F2E9' stroke-width='2' stroke-opacity='0.88'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='serif' font-weight='bold' font-size='25' fill='%23F6F2E9'%3E%E8%A5%BF%E5%91%A8%3C/text%3E%3C/svg%3E"
+    />
+
+    <!-- 防闪烁主题初始化：优先读取 localStorage，默认宣纸青铜浅色模式 -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('western-zhou-theme');
+          var theme = saved === 'dark' || saved === 'light' ? saved : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+
+    <!-- Google Fonts: Noto Serif SC + Noto Sans SC + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              serif: ['"Noto Serif SC"', '"Songti SC"', '"STSong"', 'SimSun', 'serif'],
+              sans: ['"Noto Sans SC"', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+            }
+          }
+        }
+      };
+    </script>
+
+    <!-- 双主题与青铜宣纸样式 -->
+    <link rel="stylesheet" href="./css/style.css" />
+
+    <!-- Apache ECharts 5 & Lucide Icons CDN -->
+    <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+    <!-- 解耦历史数据模块 -->
+    <script defer src="./js/data/kings.js"></script>
+    <script defer src="./js/data/events.js"></script>
+    <script defer src="./js/data/relations.js"></script>
+    <script defer src="./js/data/feudal.js"></script>
+
+    <!-- 可视化与主交互模块 -->
+    <script defer src="./js/charts.js"></script>
+    <script defer src="./js/app.js"></script>
+  </head>
+
+  <body class="wz-body wz-scrollbar">
+    <!-- 顶部固定导航栏 -->
+    <header class="wz-navbar" id="top-nav">
+      <div class="wz-top-border" aria-hidden="true"></div>
+      <div class="wz-container navbar-inner">
+        <a href="#hero" class="brand-link" aria-label="返回顶部">
+          <span class="wz-seal" aria-hidden="true">西周</span>
+          <div class="brand-meta">
+            <span class="brand-title">西周历史全景图鉴</span>
+            <span class="brand-sub tabular-nums">约前1046—前771 · 礼乐青铜 · 宗法分封</span>
+          </div>
+        </a>
+
+        <nav class="desktop-nav" aria-label="视图导航">
+          <a href="#hero" class="nav-link active" data-section="hero">宏观总览</a>
+          <a href="#trajectory-section" class="nav-link" data-section="trajectory-section">国势兴衰</a>
+          <a href="#kings-section" class="nav-link" data-section="kings-section">周王世系</a>
+          <a href="#feudal-section" class="nav-link" data-section="feudal-section">分封礼乐</a>
+          <a href="#network-section" class="nav-link" data-section="network-section">人物图谱</a>
+          <a href="#events-section" class="nav-link" data-section="events-section">编年因果</a>
+        </nav>
+
+        <div class="nav-controls">
+          <!-- 全局史料速检 -->
+          <div class="search-box" id="global-search-box">
+            <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
+            <input
+              type="search"
+              id="global-search-input"
+              class="search-input"
+              placeholder="搜周王、重臣、封国、金文、史事…"
+              autocomplete="off"
+              aria-label="全局检索西周史料"
+            />
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+            <div class="search-dropdown wz-scrollbar" id="global-search-dropdown" role="listbox" hidden></div>
+          </div>
+
+          <!-- 宣纸青铜 / 墨黑鎏金 主题切换 -->
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="theme-toggle-btn"
+            aria-label="切换宣纸青铜浅色与墨黑鎏金夜览模式"
+            title="切换宣纸青铜 / 墨黑鎏金模式"
+          >
+            <span class="theme-icon-wrap" aria-hidden="true">
+              <i data-lucide="sun" class="icon-sun"></i>
+              <i data-lucide="moon" class="icon-moon"></i>
+            </span>
+            <span class="theme-btn-label" id="theme-toggle-label">墨黑夜览</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 移动端横向滚动导航 -->
+      <div class="mobile-nav wz-scrollbar" aria-label="移动端视图导航">
+        <a href="#hero" class="nav-link active" data-section="hero">宏观总览</a>
+        <a href="#trajectory-section" class="nav-link" data-section="trajectory-section">国势兴衰</a>
+        <a href="#kings-section" class="nav-link" data-section="kings-section">周王世系</a>
+        <a href="#feudal-section" class="nav-link" data-section="feudal-section">分封礼乐</a>
+        <a href="#network-section" class="nav-link" data-section="network-section">人物图谱</a>
+        <a href="#events-section" class="nav-link" data-section="events-section">编年因果</a>
+      </div>
+    </header>
+
+    <main>
+      <!-- ====================================================================
+           模块一：宏观总览与时代四幕（Hero & 青铜铭文概览）
+           ==================================================================== -->
+      <section id="hero" class="hero-section">
+        <div class="wz-container">
+          <div class="hero-layout">
+            <div class="hero-content reveal-on-scroll">
+              <div class="hero-eyebrow">
+                <span class="seal-tag">典籍金文互证 · 《尚书》《史记》《诗经》</span>
+                <span class="period-badge tabular-nums">约公元前 1046 年 — 前 771 年</span>
+              </div>
+
+              <h1 class="hero-title">
+                赫赫宗周：<span class="accent-bronze">礼乐青铜</span>与<span class="accent-cinnabar">分封兴衰</span>
+              </h1>
+
+              <p class="hero-desc">
+                起自周武王牧野克商、周公东征制礼作乐，经成康极盛与昭穆转折，至前841年国人暴动开启中国信史确切纪年；宣王一度中兴复归疲敝，终在幽王废嫡、犬戎破镐京中倾覆。两百七十五年间，“宗法、分封、礼乐、井田”四柱奠定了中华古典文明的基本礼俗与政治基因。
+              </p>
+
+              <!-- 时代演进四阶段导览 -->
+              <div class="phase-strip" id="hero-phase-strip" aria-label="西周演进四阶段"></div>
+
+              <!-- 纪年考据客观说明条 -->
+              <div class="chronology-note-box">
+                <i data-lucide="compass" class="w-4 h-4 shrink-0" style="color: var(--accent-bronze);"></i>
+                <div>
+                  <strong>纪年考据说明：</strong>
+                  <span>公元前841年（共和元年）及以后为《史记·十二诸侯年表》确切逐年纪年；前1046—前842年采用“夏商周断代工程”推算并兼注文献异说，图表与档案均明确区分“推算”与“确切”。</span>
+                </div>
+              </div>
+
+              <div class="hero-actions">
+                <a href="#trajectory-section" class="btn-primary-wz">
+                  <span>查看国势兴衰曲线</span>
+                  <i data-lucide="arrow-down" class="w-4 h-4"></i>
+                </a>
+                <a href="#network-section" class="btn-secondary-wz">
+                  <i data-lucide="share-2" class="w-4 h-4"></i>
+                  <span>探索人物关系网络</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- 右侧：宗周青铜铭文与宏观数据印鉴卡 -->
+            <aside class="hero-bronze-card wz-card reveal-on-scroll" aria-label="宗周宏观印鉴与金文重器">
+              <div class="bronze-corner tl" aria-hidden="true"></div>
+              <div class="bronze-corner tr" aria-hidden="true"></div>
+              <div class="bronze-corner bl" aria-hidden="true"></div>
+              <div class="bronze-corner br" aria-hidden="true"></div>
+
+              <div class="card-head-row">
+                <div>
+                  <span class="wz-seal-outline">宗周国祚印鉴</span>
+                  <p class="card-head-sub">双都共治：宗周镐京 · 东都成周（洛邑）</p>
+                </div>
+                <span class="muted-tag tabular-nums">约 275 年</span>
+              </div>
+
+              <div class="hero-kpi-grid" id="hero-kpi-grid"></div>
+
+              <div class="bronze-artifacts-head">
+                <span>传世与出土核心金文重器（点击关联对应君主/史事）</span>
+              </div>
+              <div class="bronze-artifacts-list" id="hero-bronze-list"></div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           模块二：西周国势兴衰曲线 & 诸王在位时长对比（Apache ECharts 5）
+           ==================================================================== -->
+      <section id="trajectory-section" class="wz-section wz-section-alt reveal-on-scroll">
+        <div class="wz-container">
+          <div class="section-header">
+            <span class="section-kicker">视图一 · 兴衰轨迹与纪年量化透视</span>
+            <h2 class="section-title">西周国势演化曲线与诸王在位对比</h2>
+            <p class="section-desc">
+              基于“王权集中度、疆域控制力、礼制稳定度、经济财政”四维史料综合评估，呈现从文王奠基至幽王倾覆的国势起伏；点击曲线任意节点或柱状条即可在右侧抽屉弹出该位君主完整档案。
+            </p>
+          </div>
+
+          <!-- 阶段视角联动条 -->
+          <div class="chart-toolbar wz-card">
+            <div class="toolbar-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">聚焦时段：</span>
+                <div class="pill-group" id="curve-stage-pills">
+                  <button type="button" class="filter-pill active" data-stage="all">全期脉络（文王—幽王）</button>
+                  <button type="button" class="filter-pill" data-stage="founding">奠基定鼎（文武成）</button>
+                  <button type="button" class="filter-pill" data-stage="prosperity">盛极转折（康昭）</button>
+                  <button type="button" class="filter-pill" data-stage="transition">中衰隐忧（穆共懿孝夷）</button>
+                  <button type="button" class="filter-pill" data-stage="crisis_end">共和宣幽（厉—幽）</button>
+                </div>
+              </div>
+              <div class="legend-inline">
+                <span class="legend-item"><i class="legend-dot is-exact"></i>确切纪年（前841年始）</span>
+                <span class="legend-item"><i class="legend-dot is-est"></i>断代推算纪年</span>
+              </div>
+            </div>
+            <div class="chart-note-bar" id="chart-stage-note">
+              点击下方图表中的任意君主节点，可即刻开启侧边详档并查看对应的青铜铭文实证与史事链路。
+            </div>
+          </div>
+
+          <div class="charts-dual-grid">
+            <!-- 图表一：兴衰曲线 -->
+            <div class="chart-panel wz-card">
+              <div class="chart-panel-head">
+                <div>
+                  <h3 class="chart-panel-title">西周综合国势兴衰曲线</h3>
+                  <p class="chart-panel-sub">成康峰值（98）→ 昭王南征转折 → 厉王暴动谷底（34）→ 宣王中兴（76）→ 幽王倾覆</p>
+                </div>
+                <span class="muted-tag">ECharts 折线面积图</span>
+              </div>
+              <div id="chart-rise-fall" class="echarts-box" role="img" aria-label="西周国势兴衰曲线图"></div>
+            </div>
+
+            <!-- 图表二：在位时长对比 -->
+            <div class="chart-panel wz-card">
+              <div class="chart-panel-head">
+                <div>
+                  <h3 class="chart-panel-title">诸王在位时长与纪年性质对比</h3>
+                  <p class="chart-panel-sub">穆王（约55年）、宣王（46年）居首；明确区分前841年后的确切纪年与前期推算值</p>
+                </div>
+                <span class="muted-tag">ECharts 横向对比图</span>
+              </div>
+              <div id="chart-reign-duration" class="echarts-box" role="img" aria-label="西周诸王在位时长对比图"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           模块三：周王世系与共和行政档案（文王 + 十二王 + 共和）
+           ==================================================================== -->
+      <section id="kings-section" class="wz-section reveal-on-scroll">
+        <div class="wz-container">
+          <div class="section-header">
+            <span class="section-kicker">视图二 · 世系承续、王室政纲与铭文实证</span>
+            <h2 class="section-title">西周王室世系与共和行政档案</h2>
+            <p class="section-desc">
+              完整收录奠基者周文王、开国武王至末代幽王共十二位天子及十四年共和行政时期。上方为可点击的世系传承带（特别标注孝王旁支继统与共和摄政），下方为详尽施政与金文实证档案。
+            </p>
+          </div>
+
+          <!-- 世系传承交互横条 -->
+          <div class="lineage-panel wz-card">
+            <div class="lineage-head">
+              <span class="toolbar-label">王统承继脉络（点击定位/开启详档）：</span>
+              <div class="pill-group" id="kings-stage-filters">
+                <button type="button" class="filter-pill active" data-stage="all">全部（14 档案）</button>
+                <button type="button" class="filter-pill" data-stage="founding">奠基开国</button>
+                <button type="button" class="filter-pill" data-stage="prosperity">成康盛衰</button>
+                <button type="button" class="filter-pill" data-stage="transition">穆共懿孝夷</button>
+                <button type="button" class="filter-pill" data-stage="crisis_end">厉·共和·宣·幽</button>
+              </div>
+            </div>
+            <div class="king-lineage-strip wz-scrollbar" id="king-lineage-strip"></div>
+          </div>
+
+          <!-- 诸王卡片网格 -->
+          <div class="kings-grid" id="kings-grid"></div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           模块四：分封制主要诸侯国与礼乐宗法体系
+           ==================================================================== -->
+      <section id="feudal-section" class="wz-section wz-section-alt reveal-on-scroll">
+        <div class="wz-container">
+          <div class="section-header">
+            <span class="section-kicker">视图三 · 封建亲戚以蕃屏周与礼乐四维</span>
+            <h2 class="section-title">分封制主要诸侯国与周礼宗法体系</h2>
+            <p class="section-desc">
+              左/上析解宗法大宗小宗、分封授土授民、九鼎八簋用鼎制度与井田国野二元结构；下依“姬姓宗室、异姓功臣、先代遗裔与边藩”系统梳理齐、鲁、燕、晋、卫、宋等十大典型诸侯国。
+            </p>
+          </div>
+
+          <!-- 核心制度交互标签页 -->
+          <div class="institution-shell wz-card">
+            <div class="institution-tabs" id="institution-tabs" role="tablist" aria-label="西周四大核心制度"></div>
+            <div class="institution-body" id="institution-body"></div>
+          </div>
+
+          <!-- 分封诸侯国筛选与卡片 -->
+          <div class="feudal-filter-bar">
+            <div class="toolbar-group">
+              <span class="toolbar-label">封国类别筛选：</span>
+              <div class="pill-group" id="feudal-category-pills"></div>
+            </div>
+            <span class="muted-tag tabular-nums" id="feudal-count-label">共 10 个核心诸侯国</span>
+          </div>
+
+          <div class="feudal-grid" id="feudal-grid"></div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           模块五：西周人物关系力导向图谱（Apache ECharts 5 Force Graph）
+           ==================================================================== -->
+      <section id="network-section" class="wz-section reveal-on-scroll">
+        <div class="wz-container">
+          <div class="section-header">
+            <span class="section-kicker">视图四 · 宗室、君臣、外戚与反叛网络</span>
+            <h2 class="section-title">西周核心人物多维关系力导向图</h2>
+            <p class="section-desc">
+              覆盖周王室天子、宗室摄政、诸侯始祖、名将史官与对立外戚，支持拖拽节点、滚轮缩放、专题视图切换及关系类型过滤；点击任一人物节点可即刻高亮一度关联网络并打开人物详档抽屉。
+            </p>
+          </div>
+
+          <div class="graph-controls wz-card">
+            <div class="graph-control-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">专题视角：</span>
+                <div class="pill-group" id="graph-theme-pills"></div>
+              </div>
+              <div class="toolbar-group">
+                <div class="graph-search-mini">
+                  <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                  <input
+                    type="search"
+                    id="graph-node-search"
+                    placeholder="定位人物（如 周公旦 / 召穆公 / 褒姒）"
+                    aria-label="在人物关系图谱中定位人物"
+                  />
+                </div>
+                <button type="button" class="btn-ghost-sm" id="graph-reset-btn">重置图谱</button>
+              </div>
+            </div>
+
+            <div class="graph-control-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">关系维度：</span>
+                <div class="pill-group" id="graph-rel-pills"></div>
+              </div>
+              <div class="legend-inline" id="graph-role-legend"></div>
+            </div>
+          </div>
+
+          <div class="graph-stage wz-card">
+            <div class="graph-overlay-stats tabular-nums" id="graph-stats-badge">节点 0 · 关系 0</div>
+            <div class="graph-hint-bar">
+              操作提示：可拖拽节点微调位置，滚轮缩放画布，悬停查看连线关系说明，点击人物节点开启侧边详情抽屉。
+            </div>
+            <div id="chart-force-graph" class="force-graph-box" role="img" aria-label="西周人物关系力导向图"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           模块六：重大历史事件编年与因果关联脉络
+           ==================================================================== -->
+      <section id="events-section" class="wz-section wz-section-alt reveal-on-scroll">
+        <div class="wz-container">
+          <div class="section-header">
+            <span class="section-kicker">视图五 · 编年长卷与因果链条追踪</span>
+            <h2 class="section-title">重大历史事件编年与因果关联</h2>
+            <p class="section-desc">
+              系统梳理从文王迁丰、牧野克商到平王东迁的 20 项关键历史拐点。每条史事均明确标注“前因”与“后果”链接，点击即可顺藤摸瓜追踪西周兴亡的深层因果链。
+            </p>
+          </div>
+
+          <div class="events-filter-panel wz-card">
+            <div class="events-filter-top">
+              <div class="events-search-wrap">
+                <i data-lucide="search" class="w-4 h-4 search-icon-inline"></i>
+                <input
+                  type="search"
+                  id="events-keyword-input"
+                  class="events-search-input"
+                  placeholder="检索事件、地点、典籍或青铜器（如 牧野、何尊、国人暴动、毛公鼎）…"
+                  aria-label="检索西周历史事件"
+                />
+              </div>
+              <div class="events-meta-controls">
+                <span class="events-result-count tabular-nums" id="events-count-label"></span>
+                <button type="button" class="btn-ghost-sm" id="events-sort-btn">由古及今 ↑</button>
+                <button type="button" class="btn-ghost-sm" id="events-clear-btn">清空筛选</button>
+              </div>
+            </div>
+
+            <div class="toolbar-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">事件类别：</span>
+                <div class="pill-group" id="events-category-pills"></div>
+              </div>
+            </div>
+
+            <div class="toolbar-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">所属时期：</span>
+                <div class="pill-group" id="events-stage-pills"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="events-timeline-list" id="events-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="wz-footer">
+      <div class="wz-container footer-inner">
+        <div>
+          <div class="footer-brand">
+            <span class="wz-seal-sm">西周</span>
+            <strong>西周历史全景图鉴（约公元前1046年—前771年）</strong>
+          </div>
+          <p class="footer-note">
+            史料编纂参酌《尚书》《诗经》《史记》《国语》《左传》《竹书纪年》、夏商周断代工程成果及利簋、何尊、大盂鼎、墙盘、卫盉、毛公鼎等西周出土金文；前841年以前王年为断代推算，特此说明。
+          </p>
+        </div>
+        <div class="footer-meta tabular-nums">
+          <span>纯静态零构建 · 宣纸青铜 / 墨黑鎏金双主题</span>
+          <a href="#hero" class="footer-top-link">返回顶部 ↑</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- 全局右侧交互详情抽屉（周王 / 人物 / 历史事件 / 诸侯封国） -->
+    <div class="drawer-backdrop" id="detail-drawer-backdrop" hidden></div>
+    <aside
+      class="detail-drawer wz-scrollbar"
+      id="detail-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-title"
+      hidden
+    >
+      <div class="drawer-header">
+        <div>
+          <span class="drawer-kicker" id="drawer-kicker">史料详档</span>
+          <h3 class="drawer-title" id="drawer-title">详情</h3>
+        </div>
+        <button type="button" class="drawer-close-btn" id="drawer-close-btn" aria-label="关闭详情抽屉">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="drawer-body wz-scrollbar" id="drawer-body"></div>
+    </aside>
+  </body>
+</html>
