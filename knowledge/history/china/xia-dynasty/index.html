@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>夏 · 华夏第一王朝 · 历史脉络与政权演变可视化图谱（约前2070—前1600）</title>
+    <meta
+      name="description"
+      content="纯静态、零后端依赖的夏朝历史数据可视化网页：涵盖14代17王（含后羿、寒浞无王时期）世系与时间轴、ECharts国运兴衰曲线、D3.js核心人物关系力导向网络、7次都城迁徙与8大历史事件、传世文献与二里头考古客观对比。"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23A63429'/%3E%3Crect x='5' y='5' width='54' height='54' rx='7' fill='none' stroke='%23F6F3EB' stroke-width='2' stroke-opacity='0.88'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='serif' font-weight='bold' font-size='28' fill='%23F6F3EB'%3E%E5%A4%8F%3C/text%3E%3C/svg%3E"
+    />
+
+    <!-- 防闪烁主题初始化：读取 localStorage，默认宣纸浅色模式 -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('xia-dynasty-theme');
+          var theme = saved === 'dark' || saved === 'light' ? saved : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+
+    <!-- Google Fonts: Noto Serif SC + Noto Sans SC + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- 双主题新中式视觉样式 -->
+    <link rel="stylesheet" href="./styles.css" />
+
+    <!-- ECharts 5 & D3.js v7 CDN -->
+    <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+    <!-- 解耦数据层、图表层、主交互层 -->
+    <script defer src="./data.js"></script>
+    <script defer src="./charts.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+
+  <body class="xia-body xia-scrollbar">
+    <!-- 极淡背景几何水印（二里头青铜爵与回纹意象） -->
+    <div class="xia-watermark-layer" aria-hidden="true">
+      <svg class="xia-watermark-svg" viewBox="0 0 1200 800" fill="none">
+        <g stroke="currentColor" stroke-width="1.35" opacity="0.055">
+          <!-- 左侧九鼎/礼器轮廓抽象 -->
+          <path d="M110 180 H270 L252 290 C235 330, 145 330, 128 290 Z" />
+          <path d="M145 180 V148 M235 180 V148 M152 318 L138 380 M228 318 L242 380" />
+          <!-- 右侧二里头青铜网格与方圆天地方位意象 -->
+          <rect x="920" y="95" width="170" height="170" rx="8" />
+          <circle cx="1005" cy="180" r="58" stroke-dasharray="5 4" />
+          <path d="M940 180 H1070 M1005 115 V245" />
+          <!-- 右下青铜回纹 -->
+          <path d="M890 610 H970 V690 H910 V635 H950 V670 H925" />
+          <path d="M1005 610 H1085 V690 H1025 V635 H1065 V670 H1040" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- 顶部吸顶导航栏与阅读进度条 -->
+    <header class="xia-navbar" id="top-nav">
+      <div class="reading-progress-track" aria-hidden="true">
+        <div class="reading-progress-bar" id="reading-progress-bar"></div>
+      </div>
+
+      <div class="xia-container navbar-inner">
+        <a href="#hero" class="brand-link" aria-label="返回顶部">
+          <span class="xia-seal" aria-hidden="true">夏</span>
+          <div class="brand-meta">
+            <span class="brand-title">夏 · 华夏第一王朝</span>
+            <span class="brand-sub tabular-nums">约前2070—前1600 · 14代17王</span>
+          </div>
+        </a>
+
+        <nav class="desktop-nav" aria-label="页面导航">
+          <a href="#hero" class="nav-link active" data-section="hero">导览总览</a>
+          <a href="#trajectory-section" class="nav-link" data-section="trajectory-section">国运兴衰</a>
+          <a href="#monarchs-section" class="nav-link" data-section="monarchs-section">世系与时间轴</a>
+          <a href="#network-section" class="nav-link" data-section="network-section">人物图谱</a>
+          <a href="#events-section" class="nav-link" data-section="events-section">都城与事件</a>
+          <a href="#academic-section" class="nav-link" data-section="academic-section">文献与考古</a>
+        </nav>
+
+        <div class="nav-controls">
+          <div class="search-box" id="global-search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              type="search"
+              id="global-search-input"
+              class="search-input"
+              placeholder="搜大禹、少康、寒浞、鸣条…"
+              autocomplete="off"
+              aria-label="全局检索夏朝史料"
+            />
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+            <div class="search-dropdown xia-scrollbar" id="global-search-dropdown" role="listbox" hidden></div>
+          </div>
+
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="theme-toggle-btn"
+            aria-label="切换宣纸浅色与墨黑夜览模式"
+            title="切换宣纸浅色 / 墨黑夜览"
+          >
+            <span class="theme-icon-wrap" aria-hidden="true">
+              <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+              <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+            </span>
+            <span class="theme-btn-label" id="theme-toggle-label">墨黑夜览</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mobile-nav xia-scrollbar" aria-label="移动端视图导航">
+        <a href="#hero" class="nav-link active" data-section="hero">导览总览</a>
+        <a href="#trajectory-section" class="nav-link" data-section="trajectory-section">国运兴衰</a>
+        <a href="#monarchs-section" class="nav-link" data-section="monarchs-section">世系时间轴</a>
+        <a href="#network-section" class="nav-link" data-section="network-section">人物图谱</a>
+        <a href="#events-section" class="nav-link" data-section="events-section">都城与事件</a>
+        <a href="#academic-section" class="nav-link" data-section="academic-section">文献与考古</a>
+      </div>
+    </header>
+
+    <main>
+      <!-- ====================================================================
+           模块一：顶部沉浸式导览（Hero Section）
+           ==================================================================== -->
+      <section id="hero" class="hero-section">
+        <div class="xia-container">
+          <div class="hero-layout">
+            <div class="hero-content reveal-on-scroll">
+              <div class="hero-eyebrow">
+                <span class="seal-tag">传世文献互校 × 二里头文化考古审视</span>
+                <span class="period-badge tabular-nums">约公元前2070年 — 约公元前1600年 · 14代17王 · 约471年</span>
+              </div>
+
+              <h1 class="hero-title">
+                <span class="accent-cinnabar">夏</span> · 华夏<span class="accent-bronze">第一王朝</span>
+              </h1>
+
+              <p class="hero-desc">
+                起自大禹治水会盟涂山、启代伯益开启“家天下”世袭之局，中经太康失国与后羿、寒浞代夏近四十载无王之变；至相之遗腹子少康砥砺中兴、帝予作甲东征臻于鼎盛，再经历不降内禅、孔甲乱政而国势日颓，终在公元前1600年前后覆灭于商汤鸣条之战。
+              </p>
+
+              <!-- 5大历史阶段导览芯片 -->
+              <div class="phase-strip" id="hero-phase-strip" aria-label="夏朝五大历史阶段"></div>
+
+              <div class="chronology-note-box">
+                <svg class="note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 16v-4M12 8h.01" />
+                </svg>
+                <div>
+                  <strong>纪年与历史严谨性说明：</strong>
+                  <span>夏朝纪年综合《竹书纪年》《史记》积年与“夏商周断代工程”研究成果，标注为“约公元前 XXX 年”；本图谱完整保留“后羿、寒浞代夏”无王中断期，并对传世文献差异与二里头考古讨论设专章客观对照。</span>
+                </div>
+              </div>
+
+              <div class="hero-actions">
+                <a href="#trajectory-section" class="btn-primary-xia">
+                  <span>查看国运兴衰曲线</span>
+                  <span aria-hidden="true">↓</span>
+                </a>
+                <a href="#monarchs-section" class="btn-secondary-xia">
+                  <span>14代17王世系与时间轴</span>
+                </a>
+                <a href="#network-section" class="btn-secondary-xia">
+                  <span>探索人物关系图谱</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- 右侧：夏朝宏观印鉴与核心指标卡 -->
+            <aside class="hero-bronze-card xia-card reveal-on-scroll" aria-label="夏朝宏观数据与快捷专题">
+              <div class="bronze-corner tl" aria-hidden="true"></div>
+              <div class="bronze-corner tr" aria-hidden="true"></div>
+              <div class="bronze-corner bl" aria-hidden="true"></div>
+              <div class="bronze-corner br" aria-hidden="true"></div>
+
+              <div class="card-head-row">
+                <div>
+                  <span class="xia-seal-outline">华夏首朝印鉴</span>
+                  <p class="card-head-sub">伊洛嵩山至豫东平原 · 世袭王权之滥觞</p>
+                </div>
+                <span class="muted-tag tabular-nums">约前2070—前1600</span>
+              </div>
+
+              <!-- 动态 Count-Up 宏观指标卡 -->
+              <div class="hero-kpi-grid" id="hero-kpi-grid"></div>
+
+              <div class="bronze-artifacts-head">
+                <span>关键历史脉络直达（点击开启详档或跳转专题）</span>
+              </div>
+              <div class="hero-relic-chips" id="hero-relic-chips"></div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- 极简青铜回纹分隔线 -->
+        <div class="bronze-divider" aria-hidden="true">
+          <svg viewBox="0 0 1200 22" preserveAspectRatio="none">
+            <pattern id="xia-leiwen" x="0" y="0" width="44" height="22" patternUnits="userSpaceOnUse">
+              <path d="M0 11 H8 V3 H32 V19 H14 V8 H24 V14 H19 M32 11 H44" fill="none" stroke="currentColor" stroke-width="1.25" />
+            </pattern>
+            <rect width="1200" height="22" fill="url(#xia-leiwen)" />
+          </svg>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           模块二：夏朝国运兴衰可视化（ECharts 动态折线/面积图）
+           ==================================================================== -->
+      <section id="trajectory-section" class="xia-section xia-section-alt reveal-on-scroll">
+        <div class="xia-container">
+          <div class="section-header">
+            <span class="section-kicker">模块一 · 兴衰轨迹与政权稳固度演变</span>
+            <h2 class="section-title">夏朝国运兴衰可视化曲线</h2>
+            <p class="section-desc">
+              横轴按世系顺序呈现夏朝 17 位君主及“后羿/寒浞代夏”无王时期；纵轴“政权稳固度/国运指数”为<strong>基于传世史书记载的定性可视化参考</strong>，直观勾勒“奠基（禹启）→ 跌落谷底（失国与无王代夏）→ 触底反弹（少康中兴）→ 鼎盛（予至不降）→ 乱政转衰（孔甲至发）→ 彻底覆灭（夏桀）”之脉络。
+            </p>
+          </div>
+
+          <div class="chart-toolbar xia-card">
+            <div class="toolbar-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">焦点阶段：</span>
+                <div class="pill-group" id="curve-stage-pills"></div>
+              </div>
+              <div class="legend-inline">
+                <span class="legend-item"><i class="legend-dot is-featured"></i>关键转折君主</span>
+                <span class="legend-item"><i class="legend-dot is-regular"></i>守成君主</span>
+                <span class="legend-item"><i class="legend-dot is-interregnum"></i>后羿/寒浞无王期</span>
+              </div>
+            </div>
+            <div class="chart-note-bar" id="chart-stage-note">
+              悬停节点可查看各时期国运参考指标与史事摘要；点击节点可直接从右侧滑出该君主或时期详细档案。
+            </div>
+          </div>
+
+          <div class="chart-panel xia-card">
+            <div class="chart-panel-head">
+              <div>
+                <h3 class="chart-panel-title">夏代政权稳固度 / 国运指数曲线（定性参考）</h3>
+                <p class="chart-panel-sub">
+                  禹（86）→ 太康失国（42）→ 后羿/寒浞代夏（18）→ 少康中兴（84）→ 帝予鼎盛（91）→ 孔甲乱政（52）→ 夏桀亡国（22）
+                </p>
+              </div>
+              <span class="muted-tag">ECharts 交互面积折线图</span>
+            </div>
+            <div id="chart-rise-fall" class="echarts-box" role="img" aria-label="夏朝国运兴衰折线面积图"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           模块三：14代17王交互式世系与时间轴（双视图 + 详档抽屉）
+           ==================================================================== -->
+      <section id="monarchs-section" class="xia-section reveal-on-scroll">
+        <div class="xia-container">
+          <div class="section-header">
+            <span class="section-kicker">模块二 · 十四代十七王全录与无王中断期</span>
+            <h2 class="section-title">夏朝历代君主世系与时间轴</h2>
+            <p class="section-desc">
+              完整收录“禹 → 启 → 太康 → 仲康 → 相 → [后羿/寒浞代夏] → 少康 → 予 → 槐 → 芒 → 泄 → 不降 → 扃 → 廑 → 孔甲 → 皋 → 发 → 履癸（夏桀）”全序列。支持切换<strong>时间轴视图</strong>与<strong>王位世系树视图</strong>，直观呈示“父死子继”、“兄终弟及”（太康传仲康、不降传扃）与“无王中断”。点击任意节点开启右侧详档抽屉。
+            </p>
+          </div>
+
+          <div class="kings-toolbar xia-card">
+            <div class="toolbar-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">视图切换：</span>
+                <div class="segmented-switch" role="tablist" aria-label="夏朝世系视图切换">
+                  <button type="button" class="seg-btn active" id="view-btn-cards" data-view="cards" role="tab" aria-selected="true">
+                    <span>时间轴视图</span>
+                  </button>
+                  <button type="button" class="seg-btn" id="view-btn-tree" data-view="tree" role="tab" aria-selected="false">
+                    <span>王位世系树视图</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="toolbar-group" id="kings-filter-wrap">
+                <span class="toolbar-label">时期筛选：</span>
+                <div class="pill-group" id="kings-stage-filters"></div>
+              </div>
+            </div>
+
+            <div class="kings-sub-legend">
+              <span class="legend-item"><i class="badge-dot is-filial"></i>父死子继</span>
+              <span class="legend-item"><i class="badge-dot is-fraternal"></i>兄终弟及（太康→仲康、不降→扃）</span>
+              <span class="legend-item"><i class="badge-dot is-cousin"></i>宗支回传（廑→孔甲）</span>
+              <span class="legend-item"><i class="badge-dot is-interregnum"></i>无王时期（后羿/寒浞代夏虚线标注）</span>
+            </div>
+          </div>
+
+          <div id="kings-cards-view">
+            <div class="kings-grid" id="monarchs-grid"></div>
+          </div>
+
+          <div id="kings-tree-view" hidden>
+            <div class="genealogy-shell xia-card">
+              <div class="genealogy-header">
+                <div>
+                  <h3 class="chart-panel-title">夏朝十四代十七王“父死子继 × 兄终弟及 × 无王中断”世系拓扑树</h3>
+                  <p class="chart-panel-sub">
+                    纵轴标示第 01 代至第 14 代代际与中间“无王中断”带；青铜实线示父子血脉，鎏金虚线示兄终弟及，石青虚线示从弟回传兄子。点击任意框体可查阅详情。
+                  </p>
+                </div>
+                <span class="muted-tag">可点击任意王位节点</span>
+              </div>
+              <div class="genealogy-canvas-wrap xia-scrollbar" id="genealogy-tree-container"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           模块四：核心人物关系交互图谱（D3.js v7 力导向网络）
+           ==================================================================== -->
+      <section id="network-section" class="xia-section xia-section-alt reveal-on-scroll">
+        <div class="xia-container">
+          <div class="section-header">
+            <span class="section-kicker">模块三 · 君臣、宗室、姻亲与篡夺网络</span>
+            <h2 class="section-title">夏朝核心人物关系交互图谱</h2>
+            <p class="section-desc">
+              基于正史与先秦典籍收录 40 位核心历史人物与方国势力，按<strong>夏朝君主</strong>、<strong>皇家子女与宗室</strong>、<strong>妻妾与母系</strong>、<strong>重要大臣与忠臣</strong>、<strong>敌对势力与方国首领</strong>五类着色。支持拖拽、缩放、角色/关系过滤与点击节点高亮一度连线及关系标签。
+            </p>
+          </div>
+
+          <div class="graph-controls xia-card">
+            <div class="graph-control-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">角色类别：</span>
+                <div class="pill-group" id="graph-role-pills"></div>
+              </div>
+              <div class="toolbar-group">
+                <div class="graph-search-mini">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                  <input type="search" id="graph-node-search" placeholder="定位人物（如 伯靡 / 涂山氏）" aria-label="定位图谱人物" />
+                </div>
+                <button type="button" class="btn-ghost-sm" id="graph-reset-btn">重置视图</button>
+              </div>
+            </div>
+
+            <div class="graph-control-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">关系边过滤：</span>
+                <div class="pill-group" id="graph-rel-pills"></div>
+              </div>
+              <div class="legend-inline" id="graph-role-legend"></div>
+            </div>
+          </div>
+
+          <div class="network-workbench">
+            <div class="graph-stage xia-card">
+              <div class="graph-overlay-stats tabular-nums" id="graph-stats-badge">人物 0 · 关系 0</div>
+              <div class="graph-zoom-controls" aria-label="图谱缩放控制">
+                <button type="button" class="zoom-btn" id="graph-zoom-in" title="放大" aria-label="放大图谱">+</button>
+                <button type="button" class="zoom-btn" id="graph-zoom-out" title="缩小" aria-label="缩小图谱">−</button>
+                <button type="button" class="zoom-btn" id="graph-zoom-fit" title="重置缩放" aria-label="重置缩放">⌖</button>
+              </div>
+              <div class="graph-hint-bar">
+                操作提示：拖拽调整节点位置，滚轮缩放画布，点击人物节点可高亮其一度关系连线并更新右侧小传。
+              </div>
+              <div id="d3-force-graph" class="force-graph-box" role="img" aria-label="夏朝核心人物关系力导向图"></div>
+            </div>
+
+            <aside class="char-sidebar xia-card xia-scrollbar" id="char-bio-sidebar" aria-label="选中人物生平简介">
+              <div id="char-sidebar-content"></div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           模块五：重大历史事件时间轴与政权演变专题（含7次都城迁徙）
+           ==================================================================== -->
+      <section id="events-section" class="xia-section reveal-on-scroll">
+        <div class="xia-container">
+          <div class="section-header">
+            <span class="section-kicker">模块四 · 都城迁徙与重大历史转折</span>
+            <h2 class="section-title">重大历史事件时间轴与政权演变专题</h2>
+            <p class="section-desc">
+              纵览夏王室自阳城、阳翟至斟鄩、帝丘、原、老丘、西河的<strong>7次主要都城迁徙</strong>，并可通过筛选器检阅建国、篡位、中兴与灭亡八大关键事件节点。
+            </p>
+          </div>
+
+          <!-- 7次主要都城迁徙交互轨迹 -->
+          <div class="capitals-panel xia-card">
+            <div class="capitals-head">
+              <div>
+                <h3 class="chart-panel-title">夏朝 7 次主要都城迁徙脉络</h3>
+                <p class="chart-panel-sub">
+                  点击各站位查看该时期在位君主、地望变迁动因与考古遗址呼应。
+                </p>
+              </div>
+              <span class="muted-tag tabular-nums">阳城 → 阳翟 → 斟鄩 → 帝丘 → 原 → 老丘 → 西河/斟鄩</span>
+            </div>
+            <div class="capitals-steps-track xia-scrollbar" id="capitals-steps-track"></div>
+            <div class="capital-detail-banner" id="capital-detail-banner"></div>
+          </div>
+
+          <!-- 事件筛选器 -->
+          <div class="events-filter-panel xia-card">
+            <div class="events-filter-top">
+              <div class="events-search-wrap">
+                <svg class="search-icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+                <input
+                  type="search"
+                  id="events-keyword-input"
+                  class="events-search-input"
+                  placeholder="检索事件、地点或人物（如 涂山、甘之战、寒浞、少康、鸣条）…"
+                  aria-label="检索夏朝重大历史事件"
+                />
+              </div>
+              <div class="events-meta-controls">
+                <span class="events-result-count tabular-nums" id="events-count-label"></span>
+                <button type="button" class="btn-ghost-sm" id="events-sort-btn">由古及今 ↑</button>
+                <button type="button" class="btn-ghost-sm" id="events-clear-btn">清空筛选</button>
+              </div>
+            </div>
+            <div class="toolbar-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">专题筛选：</span>
+                <div class="pill-group" id="events-tag-pills"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="events-timeline" id="events-list"></div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           模块六：客观性与学术视角专栏（「文献与考古：客观认识夏朝」）
+           ==================================================================== -->
+      <section id="academic-section" class="xia-section xia-section-alt reveal-on-scroll">
+        <div class="xia-container">
+          <div class="section-header">
+            <span class="section-kicker">模块五 · 史料互证与考古审辨</span>
+            <h2 class="section-title">文献与考古：客观认识夏朝</h2>
+            <p class="section-desc">
+              将传世典籍的不同叙事与现代考古学田野发现置于同一视野下对比审视，既呈现二里头文化等重要都邑遗存，也客观说明夏代同期自证文字缺失及学术界的持续研究与讨论。
+            </p>
+          </div>
+
+          <div class="academic-tabs-bar" id="academic-tabs-bar" role="tablist" aria-label="文献与考古视图切换"></div>
+          <div id="academic-content"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="xia-footer">
+      <div class="xia-container footer-inner">
+        <div>
+          <div class="footer-brand">
+            <span class="xia-seal-sm">夏</span>
+            <strong>夏 · 华夏第一王朝（约公元前2070年—约公元前1600年）</strong>
+          </div>
+          <p class="footer-note">
+            内容编纂参酌《史记·夏本纪》《竹书纪年》《尚书》《左传》《国语》及夏商周断代工程、河南偃师二里头遗址考古报告。页面中“政权稳固度”曲线属基于文献记载之定性可视化参考，非量化实测统计。
+          </p>
+        </div>
+        <div class="footer-meta tabular-nums">
+          <span>纯静态零后端依赖 · 宣纸浅色 / 墨黑夜览双主题</span>
+          <a href="#hero" class="footer-top-link">返回顶部 ↑</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- 右侧详情抽屉（Drawer） -->
+    <div class="drawer-backdrop" id="detail-drawer-backdrop" hidden></div>
+    <aside
+      class="detail-drawer xia-scrollbar"
+      id="detail-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-title"
+      hidden
+    >
+      <div class="drawer-header">
+        <div>
+          <span class="drawer-kicker" id="drawer-kicker">夏史详档</span>
+          <h3 class="drawer-title" id="drawer-title">详情</h3>
+        </div>
+        <button type="button" class="drawer-close-btn" id="drawer-close-btn" aria-label="关闭详情抽屉">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="drawer-body xia-scrollbar" id="drawer-body"></div>
+    </aside>
+  </body>
+</html>
