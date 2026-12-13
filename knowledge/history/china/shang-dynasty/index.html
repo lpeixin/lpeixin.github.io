@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>大邑商 · 商朝历史全景可视化图谱（约前1600—前1046）</title>
+    <meta
+      name="description"
+      content="纯静态、可深度交互的商朝历史数据可视化网页：涵盖17世31王世系与兄终弟及演变、ECharts商朝国运兴衰曲线、D3.js人物关系力导向图、“前八后五”都城迁徙与重大事件编年、甲骨青铜与内外服文明切片。"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23A63429'/%3E%3Crect x='5' y='5' width='54' height='54' rx='7' fill='none' stroke='%23F6F1E7' stroke-width='2' stroke-opacity='0.88'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='serif' font-weight='bold' font-size='28' fill='%23F6F1E7'%3E%E5%95%86%3C/text%3E%3C/svg%3E"
+    />
+
+    <!-- 防闪烁主题初始化：优先读取 localStorage，默认宣纸浅色模式 -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('shang-dynasty-theme');
+          var theme = saved === 'dark' || saved === 'light' ? saved : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+
+    <!-- Google Fonts: Noto Serif SC + Noto Sans SC + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- 双主题与东方青铜美学样式 -->
+    <link rel="stylesheet" href="./css/style.css" />
+
+    <!-- Apache ECharts 5 + D3.js v7 + Lucide Icons CDN -->
+    <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+    <!-- 商史数据集、图表渲染与交互主控 -->
+    <script defer src="./js/data.js"></script>
+    <script defer src="./js/charts.js"></script>
+    <script defer src="./js/main.js"></script>
+  </head>
+
+  <body class="sh-body sh-scrollbar">
+    <!-- 背景甲骨文与云雷纹意象水印层（极淡低饱和，不干扰正文阅读） -->
+    <div class="oracle-watermark-layer" aria-hidden="true">
+      <svg class="oracle-watermark-svg" viewBox="0 0 1200 800" fill="none">
+        <!-- 甲骨文抽象意象：“商”“王”“鼎”几何纹饰线条 -->
+        <g stroke="currentColor" stroke-width="1.4" opacity="0.06">
+          <!-- 龟甲腹甲中线与卜兆裂纹意象 -->
+          <path d="M120 140 C175 115, 225 115, 280 140 L295 250 C255 310, 145 310, 105 250 Z" />
+          <path d="M200 122 L200 295" stroke-dasharray="4 4" />
+          <path d="M165 185 L196 185 M178 185 L168 168 M235 220 L204 220 M222 220 L232 203" />
+          <!-- 右侧青铜饕餮/回纹几何水印 -->
+          <rect x="930" y="90" width="160" height="160" rx="6" />
+          <path d="M950 110 H1070 V230 H950 V130 H1050 V210 H970 V150 H1030 V190 H990" />
+          <circle cx="1010" cy="170" r="10" />
+          <!-- 下部云雷回纹 -->
+          <path d="M880 610 H960 V690 H900 V635 H940 V670 H915" />
+          <path d="M1000 610 H1080 V690 H1020 V635 H1060 V670 H1035" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- 顶部吸顶导航栏与阅读进度条 -->
+    <header class="sh-navbar" id="top-nav">
+      <div class="reading-progress-track" aria-hidden="true">
+        <div class="reading-progress-bar" id="reading-progress-bar"></div>
+      </div>
+
+      <div class="sh-container navbar-inner">
+        <a href="#hero" class="brand-link" aria-label="返回顶部">
+          <span class="sh-seal" aria-hidden="true">商</span>
+          <div class="brand-meta">
+            <span class="brand-title">大邑商 · 商朝历史图谱</span>
+            <span class="brand-sub tabular-nums">约前1600—前1046 · 十七世三十一王</span>
+          </div>
+        </a>
+
+        <nav class="desktop-nav" aria-label="视图导航">
+          <a href="#hero" class="nav-link active" data-section="hero">宏观总览</a>
+          <a href="#trajectory-section" class="nav-link" data-section="trajectory-section">国运兴衰</a>
+          <a href="#kings-section" class="nav-link" data-section="kings-section">商王世系</a>
+          <a href="#network-section" class="nav-link" data-section="network-section">人物图谱</a>
+          <a href="#events-section" class="nav-link" data-section="events-section">迁都与事件</a>
+          <a href="#civilization-section" class="nav-link" data-section="civilization-section">制度文明</a>
+        </nav>
+
+        <div class="nav-controls">
+          <!-- 全局史料速检 -->
+          <div class="search-box" id="global-search-box">
+            <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
+            <input
+              type="search"
+              id="global-search-input"
+              class="search-input"
+              placeholder="搜商王、伊尹、妇好、盘庚、牧野…"
+              autocomplete="off"
+              aria-label="全局检索商朝史料"
+            />
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+            <div class="search-dropdown sh-scrollbar" id="global-search-dropdown" role="listbox" hidden></div>
+          </div>
+
+          <!-- 宣纸浅色 / 墨黑夜览 主题切换 -->
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="theme-toggle-btn"
+            aria-label="切换宣纸浅色模式与墨黑夜览模式"
+            title="切换宣纸浅色 / 墨黑夜览"
+          >
+            <span class="theme-icon-wrap" aria-hidden="true">
+              <i data-lucide="sun" class="icon-sun"></i>
+              <i data-lucide="moon" class="icon-moon"></i>
+            </span>
+            <span class="theme-btn-label" id="theme-toggle-label">墨黑夜览</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 移动端横向滚动导航 -->
+      <div class="mobile-nav sh-scrollbar" aria-label="移动端视图导航">
+        <a href="#hero" class="nav-link active" data-section="hero">宏观总览</a>
+        <a href="#trajectory-section" class="nav-link" data-section="trajectory-section">国运兴衰</a>
+        <a href="#kings-section" class="nav-link" data-section="kings-section">商王世系</a>
+        <a href="#network-section" class="nav-link" data-section="network-section">人物图谱</a>
+        <a href="#events-section" class="nav-link" data-section="events-section">迁都与事件</a>
+        <a href="#civilization-section" class="nav-link" data-section="civilization-section">制度文明</a>
+      </div>
+    </header>
+
+    <main>
+      <!-- ====================================================================
+           模块一：顶部总览区（Hero Section）
+           ==================================================================== -->
+      <section id="hero" class="hero-section">
+        <div class="sh-container">
+          <div class="hero-layout">
+            <div class="hero-content reveal-on-scroll">
+              <div class="hero-eyebrow">
+                <span class="seal-tag">《史记·殷本纪》× 殷墟甲骨卜辞互证</span>
+                <span class="period-badge tabular-nums">约公元前 1600 年 — 前 1046 年</span>
+              </div>
+
+              <h1 class="hero-title">
+                天命玄鸟：<span class="accent-cinnabar">大邑商</span>的<span class="accent-bronze">甲骨与青铜</span>纪元
+              </h1>
+
+              <p class="hero-desc">
+                起自成汤鸣条革夏建亳，历经“前八后五”频繁迁都与“九世之乱”的宗支搏杀，终于盘庚渡河北迁殷墟定鼎；武丁盛世威加四海，祖甲重塑周祭祀典，直至晚商连年东征耗尽元气、前1046年牧野覆亡。约五百五十四年间，商代以甲骨文字、青铜礼器与内外服架构开启中国最早的信史时代。
+              </p>
+
+              <!-- 时代演进五阶段导览条 -->
+              <div class="phase-strip" id="hero-phase-strip" aria-label="商朝五阶段演进"></div>
+
+              <!-- 纪年与史料规范说明 -->
+              <div class="chronology-note-box">
+                <i data-lucide="compass" class="note-icon" aria-hidden="true"></i>
+                <div>
+                  <strong>断代与信史规范：</strong>
+                  <span>商朝纪年依“夏商周断代工程”标注“约公元前 XXX 年”；前1300年盘庚迁殷及前1250年武丁以后王年框架较明确，前期各王年数综合文献推算。人物与事件严格以正史、先秦典籍及甲骨金文为据，客观区分正史与《封神演义》等后世演义。</span>
+                </div>
+              </div>
+
+              <div class="hero-actions">
+                <a href="#trajectory-section" class="btn-primary-sh">
+                  <span>查看国运兴衰曲线</span>
+                  <i data-lucide="arrow-down" class="btn-icon"></i>
+                </a>
+                <a href="#kings-section" class="btn-secondary-sh">
+                  <i data-lucide="git-branch" class="btn-icon"></i>
+                  <span>浏览 17 世 31 王世系</span>
+                </a>
+                <a href="#network-section" class="btn-secondary-sh">
+                  <i data-lucide="share-2" class="btn-icon"></i>
+                  <span>探索人物关系网</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- 右侧：殷商国祚印鉴与出土重器卡（含青铜云雷纹边角装饰） -->
+            <aside class="hero-bronze-card sh-card reveal-on-scroll" aria-label="大邑商宏观印鉴与青铜甲骨重器">
+              <div class="bronze-corner tl" aria-hidden="true"></div>
+              <div class="bronze-corner tr" aria-hidden="true"></div>
+              <div class="bronze-corner bl" aria-hidden="true"></div>
+              <div class="bronze-corner br" aria-hidden="true"></div>
+
+              <div class="card-head-row">
+                <div>
+                  <span class="sh-seal-outline">殷商国祚印鉴</span>
+                  <p class="card-head-sub">前八后五迁徙 · 终定都于殷（安阳）</p>
+                </div>
+                <span class="muted-tag tabular-nums">17世 · 31王</span>
+              </div>
+
+              <!-- 动态 Count-Up 核心指标 -->
+              <div class="hero-kpi-grid" id="hero-kpi-grid"></div>
+
+              <div class="bronze-artifacts-head">
+                <i data-lucide="landmark" class="w-4 h-4"></i>
+                <span>殷商核心文物实证（点击联动对应君王/人物）</span>
+              </div>
+              <div class="bronze-artifacts-list" id="hero-relic-list"></div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- 云雷纹青铜区块分割线 -->
+        <div class="leiwen-divider" aria-hidden="true">
+          <svg viewBox="0 0 1200 28" preserveAspectRatio="none">
+            <pattern id="leiwen-pattern" x="0" y="0" width="48" height="28" patternUnits="userSpaceOnUse">
+              <path
+                d="M0 14 H10 V4 H36 V24 H18 V10 H28 V18 H22 M36 14 H48"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+              />
+            </pattern>
+            <rect width="1200" height="28" fill="url(#leiwen-pattern)" />
+          </svg>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           模块二：商朝国运兴衰曲线与时间轴（ECharts 5 数据可视化）
+           ==================================================================== -->
+      <section id="trajectory-section" class="sh-section sh-section-alt reveal-on-scroll">
+        <div class="sh-container">
+          <div class="section-header">
+            <span class="section-kicker">视图一 · 国势起伏与时代转折量化</span>
+            <h2 class="section-title">商朝国运兴衰曲线与时期演变</h2>
+            <p class="section-desc">
+              综合“王权集中度、疆域控制力、礼制稳定度、经济民生”四维历史评估，呈现自成汤建国、九世之乱低谷、盘庚迁殷转折、武丁盛世极峰（98）直至牧野灭亡的五百余年波形；悬停查看节点转折，点击任一君主节点即可滑出右侧详档抽屉。
+            </p>
+          </div>
+
+          <div class="chart-toolbar sh-card">
+            <div class="toolbar-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">聚焦时段：</span>
+                <div class="pill-group" id="curve-stage-pills"></div>
+              </div>
+              <div class="legend-inline">
+                <span class="legend-item"><i class="legend-dot is-featured"></i>关键中兴/转折君主</span>
+                <span class="legend-item"><i class="legend-dot is-regular"></i>守成或过渡君主</span>
+              </div>
+            </div>
+            <div class="chart-note-bar" id="chart-stage-note">
+              悬停可查看当朝四维国力指标与历史转折；点击曲线节点可即刻开启该位商王完整档案。
+            </div>
+          </div>
+
+          <div class="chart-panel sh-card">
+            <div class="chart-panel-head">
+              <div>
+                <h3 class="chart-panel-title">商朝三十一王政权稳固度 / 国力指数曲线</h3>
+                <p class="chart-panel-sub">
+                  成汤开国（86）→ 太戊中宗（87）→ 阳甲九世之乱谷底（48）→ 盘庚迁殷（83）→ 武丁极盛（98）→ 帝辛牧野败亡（34）
+                </p>
+              </div>
+              <span class="muted-tag">ECharts 交互折线面积图</span>
+            </div>
+            <div id="chart-rise-fall" class="echarts-box" role="img" aria-label="商朝国运兴衰折线面积图"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           模块三：商王世系与在位档案（完整收录 17 世 31 王 · 双视图切换）
+           ==================================================================== -->
+      <section id="kings-section" class="sh-section reveal-on-scroll">
+        <div class="sh-container">
+          <div class="section-header">
+            <span class="section-kicker">视图二 · 十七世三十一王全录与继承制度演变</span>
+            <h2 class="section-title">商王世系与在位档案</h2>
+            <p class="section-desc">
+              依据《史记·殷本纪》并校对殷墟甲骨文“周祭祀谱”，完整收录从第1世成汤至第17世帝辛共31位先王（含未立而卒但入周祭之太丁/大丁）。支持“时间轴卡片”与“世系继承图谱”双视图切换，清晰呈现“兄终弟及”与“父死子继”的交错与演进。
+            </p>
+          </div>
+
+          <!-- 控制栏：双视图切换 + 时期筛选 -->
+          <div class="kings-toolbar sh-card">
+            <div class="toolbar-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">展示视图：</span>
+                <div class="segmented-switch" role="tablist" aria-label="商王档案视图切换">
+                  <button
+                    type="button"
+                    class="seg-btn active"
+                    id="view-btn-cards"
+                    data-view="cards"
+                    role="tab"
+                    aria-selected="true"
+                  >
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                    <span>时间轴卡片视图</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="seg-btn"
+                    id="view-btn-tree"
+                    data-view="tree"
+                    role="tab"
+                    aria-selected="false"
+                  >
+                    <i data-lucide="git-fork" class="w-4 h-4"></i>
+                    <span>世系继承图谱视图</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="toolbar-group" id="kings-filter-wrap">
+                <span class="toolbar-label">时期筛选：</span>
+                <div class="pill-group" id="kings-stage-filters"></div>
+              </div>
+            </div>
+
+            <div class="kings-sub-legend">
+              <span class="legend-item"><i class="badge-dot is-highlight"></i>重点君主（成汤/太甲/仲丁/盘庚/武丁/祖甲/帝乙/帝辛等）</span>
+              <span class="legend-item"><i class="badge-dot is-filial"></i>父死子继</span>
+              <span class="legend-item"><i class="badge-dot is-fraternal"></i>兄终弟及</span>
+              <span class="legend-item"><i class="badge-dot is-cousin"></i>跨支叔侄代立（九世之乱）</span>
+            </div>
+          </div>
+
+          <!-- 视图 A：时间轴卡片视图 -->
+          <div id="kings-cards-view" class="kings-cards-view">
+            <div class="kings-grid" id="kings-grid"></div>
+          </div>
+
+          <!-- 视图 B：世系继承图谱视图（17 世树状血缘与传位路径） -->
+          <div id="kings-tree-view" class="kings-tree-view" hidden>
+            <div class="genealogy-shell sh-card">
+              <div class="genealogy-header">
+                <div>
+                  <h3 class="chart-panel-title">殷商十七世三十一王“兄终弟及 × 父死子继”世系拓扑图</h3>
+                  <p class="chart-panel-sub">
+                    纵轴为第 1 世至第 17 世血缘代际；青铜实线示父子直系血脉，鎏金虚线示“兄终弟及”横向传位，朱砂弧线示“九世之乱”叔侄跨支争位。武乙以后四代归于直系嫡传。
+                  </p>
+                </div>
+                <span class="muted-tag">点击任意王名节点查看详档</span>
+              </div>
+              <div class="genealogy-canvas-wrap sh-scrollbar" id="genealogy-tree-container"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           模块四：重要人物关系图谱（D3.js v7 力导向网络 + 生平侧边栏）
+           ==================================================================== -->
+      <section id="network-section" class="sh-section sh-section-alt reveal-on-scroll">
+        <div class="sh-container">
+          <div class="section-header">
+            <span class="section-kicker">视图三 · 君臣、夫妻、宗室与方国对抗网络</span>
+            <h2 class="section-title">商代核心人物关系力导向图谱</h2>
+            <p class="section-desc">
+              基于正史与甲骨金文收录 28 位核心历史人物及方国（严剔《封神演义》虚构角色）。支持拖拽节点、滚轮缩放、按身份与关系类型筛选；点击任意人物节点，高亮其直接关系连线，并在右侧史料栏显示客观生平小传与“正史与演义辨析”。
+            </p>
+          </div>
+
+          <div class="graph-controls sh-card">
+            <div class="graph-control-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">人物身份：</span>
+                <div class="pill-group" id="graph-role-pills"></div>
+              </div>
+              <div class="toolbar-group">
+                <div class="graph-search-mini">
+                  <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                  <input
+                    type="search"
+                    id="graph-node-search"
+                    placeholder="定位人物（如 妇好 / 伊尹 / 比干）"
+                    aria-label="在人物图谱中定位人物"
+                  />
+                </div>
+                <button type="button" class="btn-ghost-sm" id="graph-reset-btn">重置视图</button>
+              </div>
+            </div>
+
+            <div class="graph-control-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">关系边过滤：</span>
+                <div class="pill-group" id="graph-rel-pills"></div>
+              </div>
+              <div class="legend-inline" id="graph-role-legend"></div>
+            </div>
+          </div>
+
+          <div class="network-workbench">
+            <!-- 左侧 D3 力导向画布 -->
+            <div class="graph-stage sh-card">
+              <div class="graph-overlay-stats tabular-nums" id="graph-stats-badge">人物 0 · 关系 0</div>
+              <div class="graph-zoom-controls" aria-label="画布缩放控制">
+                <button type="button" class="zoom-btn" id="graph-zoom-in" title="放大" aria-label="放大图谱">+</button>
+                <button type="button" class="zoom-btn" id="graph-zoom-out" title="缩小" aria-label="缩小图谱">−</button>
+                <button type="button" class="zoom-btn" id="graph-zoom-fit" title="重置缩放" aria-label="重置缩放">⌖</button>
+              </div>
+              <div class="graph-hint-bar">
+                操作提示：拖拽调整节点，滚轮缩放画布，点击节点高亮直接关联网络并更新右侧小传。
+              </div>
+              <div id="d3-force-graph" class="force-graph-box" role="img" aria-label="商朝人物关系力导向图"></div>
+            </div>
+
+            <!-- 右侧人物客观生平小传侧边栏 -->
+            <aside class="char-sidebar sh-card sh-scrollbar" id="char-bio-sidebar" aria-label="选中人物生平小传">
+              <div class="sidebar-empty-placeholder" id="char-sidebar-content"></div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           模块五：都城迁徙与重大历史事件档案
+           ==================================================================== -->
+      <section id="events-section" class="sh-section reveal-on-scroll">
+        <div class="sh-container">
+          <div class="section-header">
+            <span class="section-kicker">视图四 · 前八后五迁徙脉络与关键史事库</span>
+            <h2 class="section-title">都城迁徙与重大历史事件档案</h2>
+            <p class="section-desc">
+              先以“亳 → 嚣 → 相 → 耿 → 庇 → 奄 → 殷”呈现商朝前期水患、内乱与盘庚定鼎的迁都轨迹；再汇集鸣条之战、伊尹放太甲、武丁中兴、妇好征伐与牧野之战等十二大历史事件，支持按标签筛选与点击卡片展开完整前因后果。
+            </p>
+          </div>
+
+          <!-- 都城迁徙可视化子模块 -->
+          <div class="capitals-panel sh-card">
+            <div class="capitals-head">
+              <div>
+                <h3 class="chart-panel-title">商王室迁都脉络（“前八后五” · 建国后七城演进）</h3>
+                <p class="chart-panel-sub">
+                  注：“前八后五”指契至成汤八迁，仲丁至盘庚五迁（嚣、相、耿、庇、奄→殷）。点击任意都城站位查看迁徙动因与历史意义。
+                </p>
+              </div>
+              <span class="muted-tag">约前1600—前1046年</span>
+            </div>
+
+            <div class="capitals-route-wrap">
+              <div class="capitals-steps-track" id="capitals-steps-track"></div>
+              <div class="capital-detail-banner" id="capital-detail-banner"></div>
+            </div>
+          </div>
+
+          <!-- 重大事件筛选与展开卡片库 -->
+          <div class="events-filter-panel sh-card">
+            <div class="events-filter-top">
+              <div class="events-search-wrap">
+                <i data-lucide="search" class="w-4 h-4 search-icon-inline"></i>
+                <input
+                  type="search"
+                  id="events-keyword-input"
+                  class="events-search-input"
+                  placeholder="检索事件、地点或人物（如 鸣条、九世之乱、妇好、鬼方、牧野）…"
+                  aria-label="检索商朝重大历史事件"
+                />
+              </div>
+              <div class="events-meta-controls">
+                <span class="events-result-count tabular-nums" id="events-count-label"></span>
+                <button type="button" class="btn-ghost-sm" id="events-sort-btn">由古及今 ↑</button>
+                <button type="button" class="btn-ghost-sm" id="events-clear-btn">清空筛选</button>
+              </div>
+            </div>
+
+            <div class="toolbar-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">事件标签：</span>
+                <div class="pill-group" id="events-tag-pills"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="events-accordion-grid" id="events-list"></div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           模块六：商代制度与文明切片（交互式 Tabs）
+           ==================================================================== -->
+      <section id="civilization-section" class="sh-section sh-section-alt reveal-on-scroll">
+        <div class="sh-container">
+          <div class="section-header">
+            <span class="section-kicker">视图五 · 殷商精神图腾、国家机器与学术考辨</span>
+            <h2 class="section-title">商代制度与文明切片</h2>
+            <p class="section-desc">
+              通过交互式标签页纵览商朝的甲骨占卜政治、重器青铜铸造、内外服与宗法雏形，并附正史与后世演义的客观辨析专栏。
+            </p>
+          </div>
+
+          <div class="civ-shell sh-card">
+            <div class="civ-tabs" id="civ-tabs" role="tablist" aria-label="商代制度与文明切片"></div>
+            <div class="civ-body" id="civ-body" role="tabpanel"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="sh-footer">
+      <div class="sh-container footer-inner">
+        <div>
+          <div class="footer-brand">
+            <span class="sh-seal-sm">商</span>
+            <strong>大邑商 · 商朝历史全景图谱（约公元前1600年—前1046年）</strong>
+          </div>
+          <p class="footer-note">
+            史料编纂严格参酌《史记·殷本纪》《尚书》《论语》《竹书纪年》、夏商周断代工程成果及安阳殷墟甲骨文、后母戊鼎、妇好墓等考古发掘实证；所有前商及中期王年均注“约”，绝不采信神话演义为正史。
+          </p>
+        </div>
+        <div class="footer-meta tabular-nums">
+          <span>纯静态零构建 · 宣纸浅色 / 墨黑夜览双主题</span>
+          <a href="#hero" class="footer-top-link">返回顶部 ↑</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- 全局右侧交互详情抽屉（商王完整档案 / 人物详档 / 关联跳转） -->
+    <div class="drawer-backdrop" id="detail-drawer-backdrop" hidden></div>
+    <aside
+      class="detail-drawer sh-scrollbar"
+      id="detail-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-title"
+      hidden
+    >
+      <div class="drawer-header">
+        <div>
+          <span class="drawer-kicker" id="drawer-kicker">商史详档</span>
+          <h3 class="drawer-title" id="drawer-title">详情</h3>
+        </div>
+        <button type="button" class="drawer-close-btn" id="drawer-close-btn" aria-label="关闭详情抽屉">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="drawer-body sh-scrollbar" id="drawer-body"></div>
+    </aside>
+  </body>
+</html>
