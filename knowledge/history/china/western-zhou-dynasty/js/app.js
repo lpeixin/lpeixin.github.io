@@ -57,7 +57,7 @@
       document.documentElement.setAttribute('data-theme', next);
       syncLabel(next);
       try {
-        localStorage.setItem('western-zhou-theme', next);
+        localStorage.setItem('western-zhou-dynasty-theme', next);
       } catch (e) {
         // ignore storage errors
       }
