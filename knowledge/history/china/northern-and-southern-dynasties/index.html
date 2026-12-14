@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>南北朝历史全景图鉴（420–589）· 南四代与北五朝的兴衰融合</title>
+    <meta
+      name="description"
+      content="中国南北朝时期（公元420年—589年）纯静态交互式历史数据可视化网页：涵盖刘宋、南齐、南梁、南陈与北魏、东魏、北齐、西魏、北周九大政权。提供南北双轨同步时间轴、政权更迭拓扑流向图、51位君主深度档案、D3人物关系网络图及重大史事多维编年。"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23A63429'/%3E%3Crect x='5' y='5' width='54' height='54' rx='7' fill='none' stroke='%23F7F3EB' stroke-width='2' stroke-opacity='0.88'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='serif' font-weight='bold' font-size='22' fill='%23F7F3EB'%3E%E5%8D%97%E5%8C%97%3C/text%3E%3C/svg%3E"
+    />
+
+    <!-- 防闪烁主题初始化：优先读取 localStorage，默认宣纸浅色模式 -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('nsd-dynasty-theme');
+          var theme = saved === 'dark' || saved === 'light' ? saved : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+
+    <!-- Google Fonts: Noto Serif SC + Noto Sans SC + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- 核心双主题新中式样式系统（相对路径） -->
+    <link rel="stylesheet" href="./css/style.css" />
+
+    <!-- 可视化与图标库 CDN：D3 v7、ECharts v5、Lucide Icons -->
+    <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+    <!-- 历史数据层（纯静态分离，兼容双击 file:// 与 GitHub Pages） -->
+    <script defer src="./data/dynasties.js"></script>
+    <script defer src="./data/monarchs.js"></script>
+    <script defer src="./data/relations.js"></script>
+    <script defer src="./data/events.js"></script>
+
+    <!-- 交互与可视化模块 -->
+    <script defer src="./js/theme.js"></script>
+    <script defer src="./js/timeline.js"></script>
+    <script defer src="./js/evolution.js"></script>
+    <script defer src="./js/monarchs.js"></script>
+    <script defer src="./js/network.js"></script>
+    <script defer src="./js/events.js"></script>
+    <script defer src="./js/search.js"></script>
+    <script defer src="./js/main.js"></script>
+  </head>
+
+  <body class="nsd-body nsd-scrollbar">
+    <!-- 顶部固定新中式典籍导航栏 -->
+    <header class="nsd-navbar" id="top-nav">
+      <div class="nsd-top-stripe" aria-hidden="true"></div>
+      <div class="nsd-container navbar-inner">
+        <a href="#hero" class="brand-link" aria-label="返回顶部">
+          <span class="nsd-seal" aria-hidden="true">南北</span>
+          <div class="brand-text">
+            <span class="brand-title">南北朝历史全景图鉴</span>
+            <span class="brand-sub tabular-nums">公元 420–589 年 · 南四代 · 北五朝 · 裂变与融合</span>
+          </div>
+        </a>
+
+        <!-- 桌面端主导航 -->
+        <nav class="desktop-nav" aria-label="主章节导航">
+          <a href="#timeline-section" class="nav-pill active" data-section="timeline-section">双轨时间轴</a>
+          <a href="#evolution-section" class="nav-pill" data-section="evolution-section">更迭流向</a>
+          <a href="#monarchs-section" class="nav-pill" data-section="monarchs-section">君主档案</a>
+          <a href="#network-section" class="nav-pill" data-section="network-section">人物图谱</a>
+          <a href="#events-section" class="nav-pill" data-section="events-section">史事编年</a>
+        </nav>
+
+        <div class="nav-actions">
+          <!-- 全局快捷搜索 -->
+          <div class="search-wrapper" id="global-search-wrapper">
+            <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
+            <input
+              type="search"
+              id="global-search-input"
+              class="search-input"
+              placeholder="搜政权、君主、人物、大事…"
+              autocomplete="off"
+              aria-label="全局快速检索史料"
+            />
+            <kbd class="search-shortcut" aria-hidden="true">/</kbd>
+            <div class="search-dropdown nsd-scrollbar" id="global-search-dropdown" role="listbox" hidden></div>
+          </div>
+
+          <!-- 宣纸浅色 / 墨黑夜览 主题切换 -->
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="theme-toggle-btn"
+            aria-label="切换宣纸浅色与墨黑夜览主题"
+            title="一键切换宣纸浅色 / 墨黑夜览"
+          >
+            <span class="theme-icon-wrap" aria-hidden="true">
+              <i data-lucide="sun" class="theme-icon-sun"></i>
+              <i data-lucide="moon" class="theme-icon-moon"></i>
+            </span>
+            <span class="theme-label" id="theme-toggle-label">墨黑夜览</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 移动端横向滚动导航 -->
+      <div class="mobile-nav nsd-scrollbar" aria-label="移动端章节导航">
+        <a href="#timeline-section" class="nav-pill active" data-section="timeline-section">双轨时间轴</a>
+        <a href="#evolution-section" class="nav-pill" data-section="evolution-section">更迭流向</a>
+        <a href="#monarchs-section" class="nav-pill" data-section="monarchs-section">君主档案</a>
+        <a href="#network-section" class="nav-pill" data-section="network-section">人物图谱</a>
+        <a href="#events-section" class="nav-pill" data-section="events-section">史事编年</a>
+      </div>
+    </header>
+
+    <main>
+      <!-- ==================================================================
+           开篇总览 Hero Section
+           ================================================================== -->
+      <section id="hero" class="hero-section">
+        <div class="nsd-container hero-grid">
+          <div class="hero-copy">
+            <div class="hero-badge-row">
+              <span class="seal-tag">《宋书》《南齐书》《魏书》《资治通鉴》史料编纂</span>
+              <span class="hero-span-tag tabular-nums">公元 420 年 — 589 年 · 凡百六十九载</span>
+            </div>
+
+            <h1 class="hero-title">
+              中国南北朝历史全景图鉴
+              <span class="hero-subtitle">建康禅代与鲜卑汉化 · 从东西裂变走向隋唐大一统</span>
+            </h1>
+
+            <p class="hero-desc">
+              始于公元420年北府名将刘裕受东晋禅位建立刘宋，迄于589年隋文帝遣军渡江灭陈一统华夏。百六十九年间，江南历经<strong>宋、齐、梁、陈</strong>四朝禅代，由门阀余晖走向寒门武人当国与江南文化巅峰；北方则由<strong>北魏</strong>一统（439）并推行孝文帝汉化，经六镇烽火于534年裂为<strong>东魏、西魏</strong>，继而演为<strong>北齐、北周</strong>东西争霸，最终铸就关陇体制并汇入大隋一统。
+            </p>
+
+            <div class="era-flow-strip" aria-label="核心历史衔接节点">
+              <span class="era-step is-south"><strong class="tabular-nums">420</strong> 东晋禅宋 · 南朝启幕</span>
+              <span class="era-arrow" aria-hidden="true">→</span>
+              <span class="era-step is-north"><strong class="tabular-nums">439</strong> 北魏灭北凉一统北方</span>
+              <span class="era-arrow" aria-hidden="true">→</span>
+              <span class="era-step is-split"><strong class="tabular-nums">534</strong> 六镇剧变 · 东西分魏</span>
+              <span class="era-arrow" aria-hidden="true">→</span>
+              <span class="era-step is-unify"><strong class="tabular-nums">581–589</strong> 隋代北周 · 灭陈归统</span>
+            </div>
+
+            <div class="hero-kpi-strip" aria-label="时期宏观指标">
+              <div class="hero-kpi">
+                <span class="kpi-num tabular-nums">9</span>
+                <span class="kpi-label">主要政权（南四北五）</span>
+              </div>
+              <div class="hero-kpi">
+                <span class="kpi-num tabular-nums">169</span>
+                <span class="kpi-label">南北对峙年数（420–589）</span>
+              </div>
+              <div class="hero-kpi">
+                <span class="kpi-num tabular-nums">51</span>
+                <span class="kpi-label">收录正统君主档案</span>
+              </div>
+              <div class="hero-kpi">
+                <span class="kpi-num tabular-nums">23</span>
+                <span class="kpi-label">重大改革与战役节点</span>
+              </div>
+            </div>
+
+            <div class="hero-cta-group">
+              <a href="#timeline-section" class="btn-primary-nsd">展开南北双轨时间轴 ↓</a>
+              <a href="#evolution-section" class="btn-secondary-nsd">察看政权兴衰拓扑</a>
+              <a href="#network-section" class="btn-ghost-nsd">探索人物关系图谱</a>
+            </div>
+          </div>
+
+          <!-- 右侧九大政权快速索引卡片 -->
+          <aside class="hero-overview-card nsd-card" aria-label="南北九大政权快速总览">
+            <div class="card-header-seal">
+              <span class="nsd-seal-outline">南北九朝政权谱系</span>
+              <span class="muted-meta">点击政权跳转时间轴与详情</span>
+            </div>
+            <div class="hero-regimes-columns" id="hero-regimes-grid"></div>
+          </aside>
+        </div>
+      </section>
+
+      <div class="nsd-container">
+        <div class="scroll-divider"><span>卷一 · 双轨纪年</span></div>
+      </div>
+
+      <!-- ==================================================================
+           模块一：全景南北双轨同步时间轴（420–589）
+           ================================================================== -->
+      <section id="timeline-section" class="nsd-section reveal-on-scroll">
+        <div class="nsd-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">01 · 全景南北双轨同步时间轴</div>
+              <h2 class="section-title">南北对峙与东西分流纪年图（420–589）</h2>
+            </div>
+
+            <div class="zoom-controls" aria-label="时间轴缩放控制">
+              <button type="button" class="zoom-btn" id="tl-zoom-in" title="放大时间刻度">＋ 放大</button>
+              <button type="button" class="zoom-btn" id="tl-zoom-out" title="缩小时间刻度">－ 缩小</button>
+              <button type="button" class="zoom-btn" id="tl-zoom-reset" title="恢复 420–589 全景">全景重置</button>
+            </div>
+          </div>
+
+          <!-- 快速时代跳转与政权定位 -->
+          <div class="timeline-toolbar nsd-card">
+            <div class="toolbar-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">时期聚焦</span>
+                <div class="quick-jump-pills" id="timeline-era-jumps">
+                  <button type="button" class="jump-pill active" data-range="420,589">全景 420–589</button>
+                  <button type="button" class="jump-pill" data-range="420,479">420–479 刘宋与北魏一统</button>
+                  <button type="button" class="jump-pill" data-range="471,525">471–525 孝文汉化与齐梁文治</button>
+                  <button type="button" class="jump-pill" data-range="523,557">523–557 六镇分裂与侯景之乱</button>
+                  <button type="button" class="jump-pill" data-range="550,589">550–589 齐周陈并立与隋灭陈</button>
+                </div>
+              </div>
+
+              <div class="toolbar-group">
+                <label class="toolbar-label" for="timeline-dynasty-jump">政权定位</label>
+                <select id="timeline-dynasty-jump" class="nsd-select" aria-label="按朝代快速跳转时间轴">
+                  <option value="">跳转至指定政权…</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="nsd-card viz-card">
+            <div class="viz-card-head">
+              <div class="viz-caption">
+                上方轨道为<strong>南朝建康正统线</strong>（宋→齐→梁→陈），下方为<strong>北朝演进轨</strong>（北魏至 <span class="tabular-nums">534</span> 年分叉为<strong>东魏→北齐</strong>与<strong>西魏→北周</strong>）。鼠标悬停实时联动南北同年在位君主；滚轮缩放、拖拽平移，点击色块或君主节点弹出详档。
+              </div>
+              <div class="viz-legend-inline" id="timeline-legend"></div>
+            </div>
+
+            <div id="dual-timeline-chart" class="d3-timeline-container nsd-scrollbar"></div>
+
+            <!-- 同步垂直参考线实时年份对照 HUD -->
+            <div class="timeline-year-hud" id="timeline-year-hud" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="nsd-container">
+        <div class="scroll-divider"><span>卷二 · 鼎革兴衰</span></div>
+      </div>
+
+      <!-- ==================================================================
+           模块二：政权更迭与兴衰流向图
+           ================================================================== -->
+      <section id="evolution-section" class="nsd-section reveal-on-scroll">
+        <div class="nsd-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">02 · 政权演进拓扑与国祚对比</div>
+              <h2 class="section-title">政权更迭流向与国运数据对比</h2>
+            </div>
+          </div>
+
+          <div class="evolution-layout">
+            <!-- SVG 演进拓扑图 -->
+            <div class="nsd-card evolution-topo-card">
+              <div class="card-subhead">
+                <div>
+                  <h3>政权演进拓扑图（420 东晋禅宋 → 589 隋灭陈统一）</h3>
+                  <p class="muted-meta">点击任意政权节点或交替连线标签，查看政权制度特征与更迭方式解析</p>
+                </div>
+                <span class="badge-pill">SVG 动态连线脉络</span>
+              </div>
+
+              <div id="evolution-svg-wrap" class="evolution-svg-wrap nsd-scrollbar"></div>
+
+              <!-- 选中政权或交替节点详情面板 -->
+              <div id="evolution-detail-box" class="evolution-detail-box" aria-live="polite"></div>
+            </div>
+
+            <!-- ECharts 多维对比图 -->
+            <div class="nsd-card evolution-chart-card">
+              <div class="card-subhead">
+                <div>
+                  <h3>九大政权国祚时长、君主数量与平均在位对比</h3>
+                  <p class="muted-meta">注：北魏计全朝 386–534 共 148 年（其中 420–534 凡 114 年）；点击柱条可联动高亮政权</p>
+                </div>
+                <div class="chart-metric-switch" id="evolution-metric-tabs" role="tablist">
+                  <button type="button" class="mini-tab active" data-mode="combined">国祚与均寿综合</button>
+                  <button type="button" class="mini-tab" data-mode="monarchs">君主更迭频次</button>
+                </div>
+              </div>
+
+              <div id="evolution-echarts" class="echarts-box"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="nsd-container">
+        <div class="scroll-divider"><span>卷三 · 帝王本纪</span></div>
+      </div>
+
+      <!-- ==================================================================
+           模块三：君主深度档案
+           ================================================================== -->
+      <section id="monarchs-section" class="nsd-section reveal-on-scroll">
+        <div class="nsd-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">03 · 九朝五十一帝本纪全谱</div>
+              <h2 class="section-title">君主深度档案（点击展开详档抽屉）</h2>
+            </div>
+
+            <div class="stage-filter-pills" id="monarch-stage-filters" role="group" aria-label="按政权阶段筛选君主">
+              <button type="button" class="filter-pill active" data-stage="all">全部阶段</button>
+              <button type="button" class="filter-pill" data-stage="founding">建立政权</button>
+              <button type="button" class="filter-pill" data-stage="prosperity">鼎盛中兴</button>
+              <button type="button" class="filter-pill" data-stage="turmoil">动荡衰落</button>
+              <button type="button" class="filter-pill" data-stage="fall">政权更迭与灭亡</button>
+            </div>
+          </div>
+
+          <!-- 9大政权切换条 -->
+          <div class="dynasty-tabs-bar nsd-scrollbar" id="monarch-dynasty-tabs" role="tablist" aria-label="按政权筛选君主"></div>
+
+          <!-- 选中政权简介横幅 -->
+          <div class="monarch-dynasty-banner nsd-card" id="monarch-dynasty-banner"></div>
+
+          <!-- 君主卡片网格 -->
+          <div class="monarchs-grid" id="monarchs-grid"></div>
+        </div>
+      </section>
+
+      <div class="nsd-container">
+        <div class="scroll-divider"><span>卷四 · 人物风流</span></div>
+      </div>
+
+      <!-- ==================================================================
+           模块四：核心人物关系图谱（D3 Force Graph）
+           ================================================================== -->
+      <section id="network-section" class="nsd-section reveal-on-scroll">
+        <div class="nsd-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">04 · 皇室、权臣、名将与后妃</div>
+              <h2 class="section-title">核心人物关系网络图谱</h2>
+            </div>
+
+            <div class="network-toolbar">
+              <select id="network-camp-filter" class="nsd-select" aria-label="按阵营筛选人物">
+                <option value="all">全部阵营（46 位核心人物）</option>
+                <option value="south">南朝阵营（宋·齐·梁·陈）</option>
+                <option value="north-wei">北魏时期（冯太后·孝文·尔朱荣）</option>
+                <option value="east-qi">东魏·北齐（高欢家族·斛律光）</option>
+                <option value="west-zhou">西魏·北周（宇文·独孤·杨氏）</option>
+              </select>
+
+              <select id="network-type-filter" class="nsd-select" aria-label="按关系性质筛选">
+                <option value="all">全部关系类型</option>
+                <option value="kinship">血缘宗室</option>
+                <option value="minister">君臣辅政</option>
+                <option value="marriage">婚姻联姻</option>
+                <option value="usurp">挟持篡夺</option>
+                <option value="rival">政敌交锋</option>
+              </select>
+
+              <div class="zoom-controls" aria-label="图谱缩放控制">
+                <button type="button" class="zoom-btn" id="net-zoom-in" title="放大图谱">＋</button>
+                <button type="button" class="zoom-btn" id="net-zoom-out" title="缩小图谱">－</button>
+                <button type="button" class="zoom-btn" id="net-zoom-reset" title="重置居中">重置</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="network-workspace">
+            <div class="nsd-card network-canvas-card">
+              <div class="network-legend-bar">
+                <div class="legend-shapes">
+                  <span class="shape-key"><i class="shape-icon is-monarch"></i> 君主（双环圆）</span>
+                  <span class="shape-key"><i class="shape-icon is-royal"></i> 皇室宗亲（菱形）</span>
+                  <span class="shape-key"><i class="shape-icon is-minister"></i> 权臣名将（六边形）</span>
+                  <span class="shape-key"><i class="shape-icon is-consort"></i> 关键后妃（花瓣环）</span>
+                </div>
+                <span class="muted-meta">点击节点高亮一跳关联网络 · 可拖拽节点与缩放画布</span>
+              </div>
+
+              <div id="network-graph-container" class="network-graph-container"></div>
+            </div>
+
+            <!-- 人物生平与一跳关联侧边卡 -->
+            <aside class="nsd-card network-inspector-card" id="network-inspector" aria-live="polite"></aside>
+          </div>
+        </div>
+      </section>
+
+      <div class="nsd-container">
+        <div class="scroll-divider"><span>卷五 · 大事编年</span></div>
+      </div>
+
+      <!-- ==================================================================
+           模块五：重大历史事件编年与多维筛选
+           ================================================================== -->
+      <section id="events-section" class="nsd-section reveal-on-scroll">
+        <div class="nsd-container">
+          <div class="section-header">
+            <div>
+              <div class="section-eyebrow">05 · 兴革征伐与文化交融</div>
+              <h2 class="section-title">重大历史事件编年（420–589）</h2>
+            </div>
+
+            <div class="events-count-badge tabular-nums" id="events-count-badge">共 23 件重大史事</div>
+          </div>
+
+          <div class="events-filter-bar nsd-card">
+            <div class="filter-row">
+              <span class="toolbar-label">所属阵营</span>
+              <div class="filter-pills" id="event-camp-filters">
+                <button type="button" class="filter-pill active" data-camp="all">全部阵营</button>
+                <button type="button" class="filter-pill" data-camp="south">南朝</button>
+                <button type="button" class="filter-pill" data-camp="north">北朝</button>
+                <button type="button" class="filter-pill" data-camp="clash">南北交锋</button>
+              </div>
+            </div>
+
+            <div class="filter-row">
+              <span class="toolbar-label">事件类型</span>
+              <div class="filter-pills" id="event-category-filters">
+                <button type="button" class="filter-pill active" data-category="all">全部类型</button>
+                <button type="button" class="filter-pill" data-category="reform">政治改革</button>
+                <button type="button" class="filter-pill" data-category="battle">重大战役</button>
+                <button type="button" class="filter-pill" data-category="coup">政变篡位</button>
+                <button type="button" class="filter-pill" data-category="culture">民族融合与文化</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="events-timeline-list" id="events-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ====================================================================
+         页脚典籍尾记
+         ==================================================================== -->
+    <footer class="nsd-footer">
+      <div class="nsd-container footer-inner">
+        <div class="footer-brand">
+          <span class="nsd-seal is-small" aria-hidden="true">南北</span>
+          <div>
+            <strong>中国南北朝历史全景图鉴（420–589）</strong>
+            <p>据《宋书》《南齐书》《梁书》《陈书》《魏书》《北齐书》《周书》《南史》《北史》《资治通鉴》编校。纯静态零构建，支持宣纸浅色与墨黑夜览双模式。</p>
+          </div>
+        </div>
+        <div class="footer-links">
+          <a href="#hero">返回卷首</a>
+          <a href="#timeline-section">双轨时间轴</a>
+          <a href="#evolution-section">更迭流向</a>
+          <a href="#monarchs-section">君主档案</a>
+          <a href="#network-section">人物图谱</a>
+          <a href="#events-section">史事编年</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- ====================================================================
+         通用详情抽屉 / 模态面板（君主深度档案 & 重大事件 & 政权概览）
+         ==================================================================== -->
+    <div class="drawer-backdrop" id="detail-drawer-backdrop" hidden></div>
+    <aside
+      class="detail-drawer nsd-scrollbar"
+      id="detail-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-title"
+      hidden
+    >
+      <div class="drawer-header">
+        <div class="drawer-header-meta" id="drawer-header-meta"></div>
+        <button type="button" class="drawer-close-btn" id="drawer-close-btn" aria-label="关闭档案抽屉">
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="drawer-body" id="drawer-body"></div>
+      <div class="drawer-footer" id="drawer-footer"></div>
+    </aside>
+
+    <!-- 全局悬浮提示框（时间轴 / 拓扑图） -->
+    <div class="nsd-tooltip" id="nsd-tooltip" role="tooltip" hidden></div>
+  </body>
+</html>
