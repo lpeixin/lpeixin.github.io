@@ -1,0 +1,2409 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<title>InkLeaf — Native macOS E-Ink EPUB Reader</title>
+<meta name="description" content="InkLeaf (墨页) is a lightweight, native macOS EPUB reader built with SwiftUI, AppKit, and WKWebView. Designed around high-contrast E-Ink paper aesthetics with CSS multi-column pagination, custom shelves, inline footnotes, and 100% offline storage. Open source under MIT.">
+<meta name="author" content="Peixin Liu">
+<meta name="color-scheme" content="dark">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="InkLeaf — Native macOS E-Ink EPUB Reader">
+<meta property="og:description" content="Calm E-Ink clarity for EPUB books on macOS. Zero third-party dependencies, 5 curated CJK/Latin typefaces, custom shelves, inline footnotes, and 100% offline storage.">
+<meta property="og:url" content="https://lpeixin.github.io/apps/inkleaf/">
+<meta property="og:image" content="https://lpeixin.github.io/apps/inkleaf/assets/img/en-reader.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="canonical" href="https://lpeixin.github.io/apps/inkleaf/">
+<link rel="icon" href="assets/img/appicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/img/appicon-256.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "InkLeaf",
+  "alternateName": "墨页",
+  "operatingSystem": "macOS 14.0 or later",
+  "applicationCategory": "BooksApplication",
+  "softwareVersion": "1.1.0",
+  "url": "https://github.com/lpeixin/inkleaf",
+  "codeRepository": "https://github.com/lpeixin/inkleaf",
+  "downloadUrl": "https://github.com/lpeixin/inkleaf/releases/download/v1.1.0/InkLeaf-v1.1.0.dmg",
+  "image": "https://lpeixin.github.io/apps/inkleaf/assets/img/appicon-512.png",
+  "description": "A lightweight, native macOS EPUB reader built with SwiftUI, AppKit, and WKWebView, evoking the calm clarity of E-Ink displays and printed paper books. 100% local and offline.",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "author": { "@type": "Person", "name": "Peixin Liu" },
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+
+<!-- 首屏防闪：URL ?lang=zh|en > localStorage > 浏览器默认语言（中文环境默认中文，否则英文） -->
+<script>
+(function () {
+  try {
+    var q = new URLSearchParams(location.search).get('lang');
+    var saved = localStorage.getItem('inkleaf-lang');
+    var nav = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+    var l = (q === 'zh' || q === 'en') ? q
+          : (saved === 'zh' || saved === 'en') ? saved
+          : (nav.toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en');
+    document.documentElement.dataset.lang = l;
+    document.documentElement.lang = l === 'zh' ? 'zh-Hans' : 'en';
+  } catch (e) {}
+})();
+</script>
+
+<style>
+/* ============================================================
+   InkLeaf (墨页) 产品介绍页 —— 独立样式，不依赖主站
+   延续 apps/ 家族深色画布，融入墨石炭黑 (#0e0e0c) 与宣纸暖白 (#f4f2ec)
+   ============================================================ */
+:root {
+  --bg:          #0e0e0c;
+  --bg-2:        #141310;
+  --surface:     #1b1a16;
+  --surface-2:   #22201b;
+  --surface-3:   #2a2721;
+  --line:        rgba(244, 242, 236, .085);
+  --line-2:      rgba(244, 242, 236, .16);
+
+  --text:        #f4f2ec;
+  --text-2:      #b7b1a5;
+  --text-3:      #827c70;
+
+  --brand:       #d7c099;
+  --brand-hi:    #efe2c8;
+  --brand-deep:  #b5996c;
+  --brand-dim:   rgba(215, 192, 153, .13);
+  --brand-glow:  rgba(215, 192, 153, .24);
+
+  --paper:       #f4f2ec;
+  --paper-2:     #efece4;
+  --paper-hover: #e9e5db;
+  --paper-line:  #d5d1c7;
+  --ink:         #1a1a1a;
+  --ink-2:       #6e6b64;
+  --sage:        #7eb88b;
+  --crimson:     #8b2e24;
+
+  --radius-lg:   18px;
+  --radius:      14px;
+  --radius-sm:   10px;
+  --wrap:        1160px;
+  --ease:        cubic-bezier(.22, .61, .36, 1);
+
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+          "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --serif: "Charter", "Georgia", "Songti SC", "STSong", "Noto Serif SC", serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 80px;
+  -webkit-text-size-adjust: 100%;
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+code, kbd { font-family: var(--mono); overflow-wrap: anywhere; }
+
+.wrap { width: 100%; max-width: var(--wrap); margin-inline: auto; padding-inline: 22px; }
+
+.skip-link {
+  position: absolute; left: -9999px; top: 0;
+  background: var(--brand); color: var(--ink); padding: 10px 16px;
+  border-radius: 0 0 8px 0; font-weight: 650; z-index: 100;
+}
+.skip-link:focus { left: 0; }
+
+:where(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand-hi);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ── 顶栏 ─────────────────────────────────────────────────── */
+.hdr {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(14, 14, 12, .80);
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  border-bottom: 1px solid transparent;
+  transition: border-color .25s var(--ease), background .25s var(--ease);
+}
+.hdr.is-stuck {
+  border-bottom-color: var(--line);
+  background: rgba(14, 14, 12, .93);
+}
+.hdr__in {
+  display: flex; align-items: center; gap: 16px; min-height: 64px;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 11px;
+  text-decoration: none; flex: 0 0 auto;
+}
+.brand__icon {
+  width: 34px; height: 34px; border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
+}
+.brand__text b {
+  display: block; font-size: 16px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15;
+}
+.brand__text span {
+  display: block; font-size: 11.5px; color: var(--text-3); font-weight: 500; line-height: 1.2;
+}
+
+.nav { display: flex; gap: 2px; margin-left: 16px; }
+.nav a {
+  text-decoration: none; color: var(--text-2); font-size: 13.8px; font-weight: 530;
+  padding: 7px 10px; border-radius: 8px; transition: color .18s, background .18s;
+}
+.nav a:hover { color: var(--text); background: rgba(244, 242, 236, .06); }
+
+.hdr__actions {
+  display: flex; align-items: center; gap: 8px; margin-left: auto; flex: 0 0 auto;
+}
+
+.langswitch {
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 3px; border-radius: 9px;
+  border: 1px solid var(--line-2);
+  background: rgba(244, 242, 236, .03);
+  cursor: pointer; font-family: inherit; color: var(--text-2);
+  transition: border-color .18s;
+}
+.langswitch:hover { border-color: var(--brand-hi); }
+.langswitch__opt {
+  font-size: 12.5px; font-weight: 650; padding: 4px 9px; border-radius: 6px;
+  color: var(--text-3); transition: color .16s, background .16s;
+}
+.langswitch__opt.is-active {
+  background: var(--paper); color: var(--ink);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+}
+
+.iconbtn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 9px;
+  border: 1px solid var(--line-2); background: rgba(244, 242, 236, .03);
+  color: var(--text-2); text-decoration: none;
+  transition: color .18s, border-color .18s, background .18s;
+}
+.iconbtn:hover { color: var(--text); border-color: var(--brand-hi); background: rgba(244, 242, 236, .06); }
+.iconbtn svg { width: 18px; height: 18px; fill: currentColor; }
+
+/* ── 按钮 ─────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: inherit; font-size: 14.5px; font-weight: 630; letter-spacing: -.01em;
+  text-decoration: none; cursor: pointer; white-space: nowrap;
+  padding: 11px 19px; border-radius: 10px; border: 1px solid transparent;
+  transition: transform .16s var(--ease), background .18s, border-color .18s, box-shadow .18s;
+}
+.btn svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.btn--primary {
+  background: linear-gradient(180deg, #f6f3ec, #dfd5c2);
+  color: #161513;
+  box-shadow: 0 8px 26px -8px rgba(215, 192, 153, .42), inset 0 1px 0 rgba(255, 255, 255, .65);
+}
+.btn--primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 32px -8px rgba(215, 192, 153, .58), inset 0 1px 0 rgba(255, 255, 255, .75);
+}
+.btn--ghost {
+  background: rgba(244, 242, 236, .04);
+  color: var(--text);
+  border-color: var(--line-2);
+}
+.btn--ghost:hover {
+  background: rgba(244, 242, 236, .085);
+  border-color: var(--brand);
+}
+.btn--sm { padding: 7px 13px; font-size: 13.5px; border-radius: 9px; }
+
+/* ── Hero ─────────────────────────────────────────────────── */
+.hero {
+  position: relative; overflow: hidden;
+  padding: clamp(48px, 7vw, 84px) 0 clamp(44px, 6vw, 76px);
+  background:
+    radial-gradient(960px 520px at 14% -10%, rgba(215, 192, 153, .16), transparent 62%),
+    radial-gradient(760px 440px at 88% 8%, rgba(126, 184, 139, .08), transparent 60%),
+    linear-gradient(180deg, var(--bg-2), var(--bg));
+}
+.hero::before {
+  content: ""; position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(244, 242, 236, .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(244, 242, 236, .045) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 65% at 45% 15%, #000 10%, transparent 76%);
+          mask-image: radial-gradient(ellipse 80% 65% at 45% 15%, #000 10%, transparent 76%);
+  pointer-events: none;
+}
+
+.hero__top {
+  position: relative; z-index: 1;
+  display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr);
+  gap: clamp(32px, 4.5vw, 56px); align-items: center;
+}
+
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 9px;
+  font-family: var(--mono); font-size: 11.8px; font-weight: 600;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--brand-hi);
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--brand-dim); border: 1px solid rgba(215, 192, 153, .28);
+  margin: 0 0 18px;
+}
+.eyebrow i {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--sage);
+  box-shadow: 0 0 8px var(--sage);
+}
+
+.hero h1 {
+  margin: 0; font-family: var(--serif); font-size: clamp(44px, 6.2vw, 68px);
+  line-height: 1.05; letter-spacing: -.03em; font-weight: 700;
+}
+.hero h1 em {
+  font-style: normal;
+  background: linear-gradient(135deg, #ffffff 18%, var(--paper) 60%, var(--brand) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero h1 .ver {
+  display: inline-block; vertical-align: middle; margin-left: 12px;
+  font-family: var(--mono); font-size: 13px; font-weight: 600; letter-spacing: 0;
+  color: var(--brand-hi); background: var(--brand-dim);
+  border: 1px solid rgba(215, 192, 153, .34); border-radius: 999px; padding: 4px 11px;
+}
+
+.hero__tag {
+  margin: 16px 0 0; font-size: clamp(18.5px, 2.2vw, 23px);
+  line-height: 1.42; letter-spacing: -.018em; font-weight: 600; color: var(--text);
+}
+.hero__lead {
+  margin: 14px 0 0; color: var(--text-2); font-size: 15.5px; max-width: 58ch;
+}
+.hero__lead code {
+  font-size: 13.5px; color: var(--brand-hi);
+  background: rgba(215, 192, 153, .11); padding: 1px 6px; border-radius: 5px;
+}
+
+.pills {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none;
+}
+.pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 12.6px; font-weight: 560; color: var(--text-2);
+  border: 1px solid var(--line-2); border-radius: 999px; padding: 5px 12px;
+  background: rgba(244, 242, 236, .03);
+}
+.pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--brand); }
+
+.hero__cta { display: flex; flex-wrap: wrap; gap: 11px; margin: 26px 0 0; }
+
+.hero__meta {
+  display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 22px 0 0;
+  font-family: var(--mono); font-size: 12px; color: var(--text-3);
+}
+.hero__meta span { display: inline-flex; align-items: center; gap: 6px; }
+.hero__meta span::before { content: "◆"; font-size: 8px; color: var(--brand); }
+
+/* ── 统计快览条 ───────────────────────────────────────────── */
+.kpi-strip {
+  position: relative; z-index: 1;
+  margin-top: clamp(36px, 5vw, 56px);
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.kpi-card {
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(34, 32, 27, .82), rgba(24, 23, 19, .92));
+  padding: 18px 20px;
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .75);
+}
+.kpi-card__top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-family: var(--mono); font-size: 11.2px; color: var(--text-3);
+  text-transform: uppercase; letter-spacing: .08em; margin-bottom: 6px;
+}
+.kpi-card__dot { width: 8px; height: 8px; border-radius: 50%; }
+.kpi-card__val {
+  font-family: var(--serif); font-size: clamp(22px, 2.5vw, 28px);
+  font-weight: 700; letter-spacing: -.02em; line-height: 1.15; color: var(--text);
+}
+.kpi-card__sub { margin-top: 5px; font-size: 13px; color: var(--text-2); }
+
+/* ── 窗口截图组件 ─────────────────────────────────────────── */
+.shot-wrap { position: relative; margin: 0; }
+.shot-glow {
+  position: absolute; inset: 10% -5% -10% -5%; z-index: 0;
+  background: radial-gradient(60% 60% at 50% 45%, var(--brand-glow), transparent 72%);
+  filter: blur(36px); pointer-events: none;
+}
+.window {
+  position: relative; z-index: 1;
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: var(--surface-2); overflow: hidden;
+  box-shadow: 0 32px 76px -22px rgba(0, 0, 0, .86), 0 0 0 1px rgba(215, 192, 153, .10);
+}
+.window__bar {
+  display: flex; align-items: center; gap: 7px; padding: 10px 14px;
+  background: linear-gradient(180deg, #282620, #1e1d18);
+  border-bottom: 1px solid rgba(244, 242, 236, .08);
+}
+.window__bar i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+.window__bar i:nth-child(1) { background: #ff5f57; }
+.window__bar i:nth-child(2) { background: #febc2e; }
+.window__bar i:nth-child(3) { background: #28c840; }
+.window__bar em {
+  margin-left: auto; font-style: normal; font-family: var(--mono);
+  font-size: 11.5px; color: var(--text-3);
+}
+.window img { width: 100%; height: auto; display: block; }
+.shot__hint {
+  position: absolute; right: 12px; bottom: 12px; z-index: 2;
+  font-family: var(--mono); font-size: 11px; color: var(--paper);
+  background: rgba(14, 14, 12, .80); border: 1px solid rgba(244, 242, 236, .24);
+  border-radius: 7px; padding: 4px 10px; opacity: 0; transition: opacity .2s;
+  pointer-events: none;
+}
+.window:hover .shot__hint, .window:focus-within .shot__hint { opacity: 1; }
+.zoombtn {
+  position: absolute; inset: 0; z-index: 2; border: 0;
+  background: transparent; cursor: zoom-in;
+}
+
+/* ── 通用区块 ─────────────────────────────────────────────── */
+.sec { padding: clamp(56px, 8vw, 92px) 0; border-top: 1px solid var(--line); }
+.sec--alt { background: linear-gradient(180deg, var(--bg-2), var(--bg)); }
+
+.sec-head { max-width: 70ch; margin: 0 0 clamp(30px, 4.2vw, 46px); }
+.sec-head .kicker {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 11.8px; font-weight: 600;
+  letter-spacing: .14em; text-transform: uppercase; color: var(--brand);
+  margin: 0 0 12px;
+}
+.sec-head .kicker::before {
+  content: ""; width: 18px; height: 1px; background: var(--brand);
+}
+.sec-head h2 {
+  margin: 0; font-family: var(--serif); font-size: clamp(27px, 3.8vw, 40px);
+  line-height: 1.16; letter-spacing: -.022em; font-weight: 700;
+}
+.sec-head p { margin: 13px 0 0; color: var(--text-2); font-size: 16px; }
+
+/* ── 交互体验台（纸墨试读 / 色彩规范 / v1.1.0） ────────────── */
+.tabs {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px; margin-bottom: 20px;
+}
+.tabbtn {
+  text-align: left; padding: 14px 16px; border-radius: var(--radius-sm);
+  border: 1px solid var(--line-2); background: var(--surface);
+  color: var(--text-2); cursor: pointer; font-family: inherit;
+  transition: border-color .18s, background .18s, transform .16s var(--ease);
+}
+.tabbtn:hover { background: var(--surface-2); color: var(--text); }
+.tabbtn.is-active {
+  background: linear-gradient(180deg, rgba(215, 192, 153, .14), rgba(27, 26, 22, .96));
+  border-color: var(--brand); color: var(--text);
+  box-shadow: 0 10px 26px -14px rgba(0, 0, 0, .65);
+}
+.tabbtn__k {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 11px; color: var(--brand);
+  text-transform: uppercase; letter-spacing: .1em; margin-bottom: 4px;
+}
+.tabbtn b { display: block; font-size: 15.5px; font-weight: 650; color: var(--text); }
+.tabbtn span { display: block; font-size: 12.8px; color: var(--text-3); margin-top: 2px; }
+.tabbtn.is-active span { color: var(--text-2); }
+
+.pane {
+  display: none;
+  border: 1px solid var(--line-2); border-radius: var(--radius-lg);
+  background: var(--surface); padding: clamp(22px, 3vw, 32px);
+}
+.pane.is-active { display: block; }
+
+.pane__grid {
+  display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  gap: clamp(22px, 3vw, 36px); align-items: start;
+}
+.pane h3 {
+  margin: 0 0 10px; font-family: var(--serif); font-size: clamp(21px, 2.5vw, 26px);
+  line-height: 1.24; letter-spacing: -.018em;
+}
+.pane__lead { margin: 0 0 18px; color: var(--text-2); font-size: 15px; }
+.bullets { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.bullets li {
+  position: relative; padding-left: 20px; color: var(--text-2); font-size: 14.4px;
+}
+.bullets li::before {
+  content: ""; position: absolute; left: 0; top: 9px;
+  width: 7px; height: 7px; border-radius: 2px;
+  background: var(--brand); transform: rotate(45deg);
+}
+.bullets li b { color: var(--text); font-weight: 630; }
+.bullets li code {
+  font-size: 12.8px; color: var(--brand-hi);
+  background: rgba(215, 192, 153, .11); padding: 1px 5px; border-radius: 4px;
+}
+
+/* ── 真实 E-Ink 纸墨交互试读器 ────────────────────────────── */
+.eink-demo {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--paper-line);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 24px 56px -20px rgba(0, 0, 0, .75);
+}
+.eink-demo__bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 10px 14px;
+  background: var(--paper-2);
+  border-bottom: 1px solid var(--paper-line);
+}
+.eink-group {
+  display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center;
+}
+.eink-chip {
+  font-family: var(--mono); font-size: 11px; font-weight: 600;
+  color: var(--ink); background: var(--paper);
+  border: 1px solid var(--paper-line); border-radius: 4px;
+  padding: 4px 8px; cursor: pointer; transition: background .15s, color .15s, border-color .15s;
+}
+.eink-chip:hover { background: var(--paper-hover); border-color: var(--ink); }
+.eink-chip.is-active {
+  background: var(--ink); color: var(--paper); border-color: var(--ink);
+}
+.eink-sep { width: 1px; height: 18px; background: var(--paper-line); margin-inline: 2px; }
+.eink-page {
+  position: relative;
+  padding: clamp(22px, 3vw, 32px) clamp(22px, 3.2vw, 36px);
+  min-height: 290px;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.75;
+  transition: font-size .16s var(--ease);
+}
+.eink-page__ch {
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--ink-2); margin-bottom: 8px;
+}
+.eink-page h4 {
+  margin: 0 0 14px; font-size: 1.32em; line-height: 1.3; font-weight: 700; color: var(--ink);
+}
+.eink-page p { margin: 0 0 12px; color: var(--ink); }
+.eink-page blockquote {
+  margin: 14px 0; padding: 2px 0 2px 14px;
+  border-left: 2px solid var(--ink); color: #31302c; font-style: italic;
+}
+.eink-fn {
+  display: inline-flex; align-items: center; justify-content: center;
+  vertical-align: super; font-family: var(--mono); font-size: 10px; font-weight: 700;
+  color: var(--ink); background: var(--paper-2);
+  border: 1px solid var(--ink); border-radius: 3px;
+  padding: 0 5px; margin-left: 2px; cursor: pointer; line-height: 1.5;
+}
+.eink-fn:hover, .eink-fn[aria-expanded="true"] {
+  background: var(--ink); color: var(--paper);
+}
+.eink-popup {
+  margin-top: 14px; padding: 12px 14px;
+  background: var(--paper-2); color: var(--ink);
+  border: 1px solid var(--ink); border-radius: 4px;
+  font-family: var(--font); font-size: 13px; line-height: 1.55;
+  display: none;
+}
+.eink-popup.is-open { display: block; }
+.eink-popup__top {
+  display: flex; align-items: center; justify-content: space-between;
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--ink-2); margin-bottom: 5px;
+}
+.eink-popup__close {
+  border: 1px solid var(--paper-line); background: var(--paper); color: var(--ink);
+  border-radius: 3px; font-family: var(--mono); font-size: 11px;
+  padding: 1px 6px; cursor: pointer;
+}
+.eink-demo__foot {
+  display: flex; align-items: center; gap: 12px;
+  padding: 9px 14px; background: var(--paper-2);
+  border-top: 1px solid var(--paper-line);
+  font-family: var(--mono); font-size: 11px; color: var(--ink-2);
+}
+.eink-track {
+  flex: 1; height: 3px; background: var(--paper-line); border-radius: 2px; overflow: hidden;
+}
+.eink-track i { display: block; width: 40%; height: 100%; background: var(--ink); }
+
+/* ── 色彩规范色卡网格 ─────────────────────────────────────── */
+.swatches {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+}
+.swatch {
+  border: 1px solid var(--line-2); border-radius: var(--radius-sm);
+  background: var(--surface-2); overflow: hidden;
+}
+.swatch__chip {
+  height: 58px; display: flex; align-items: flex-end; justify-content: space-between;
+  padding: 8px 12px; font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+  border-bottom: 1px solid var(--line);
+}
+.swatch__meta { padding: 11px 12px; }
+.swatch__meta b { display: block; font-size: 13.5px; color: var(--text); }
+.swatch__meta code { display: block; margin-top: 2px; font-size: 11.8px; color: var(--brand); }
+
+/* ── v1.1.0 变更卡片 ──────────────────────────────────────── */
+.rel-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+}
+.rel-item {
+  border: 1px solid var(--line-2); border-radius: var(--radius-sm);
+  background: var(--surface-2); padding: 16px 18px;
+}
+.rel-item__tag {
+  display: inline-block; font-family: var(--mono); font-size: 10.5px; font-weight: 650;
+  letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink); background: var(--paper); border-radius: 4px;
+  padding: 2px 7px; margin-bottom: 8px;
+}
+.rel-item h4 { margin: 0 0 6px; font-size: 15px; font-weight: 650; color: var(--text); }
+.rel-item p { margin: 0; font-size: 13.6px; color: var(--text-2); line-height: 1.55; }
+.rel-item code {
+  font-size: 12.2px; color: var(--brand-hi);
+  background: rgba(215, 192, 153, .11); padding: 1px 5px; border-radius: 4px;
+}
+
+/* ── 核心特性 6 卡网格 ────────────────────────────────────── */
+.cards {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+}
+.card {
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(34, 32, 27, .75), rgba(24, 23, 19, .92));
+  padding: 24px 22px;
+  transition: border-color .2s var(--ease), transform .2s var(--ease);
+}
+.card:hover { border-color: rgba(215, 192, 153, .42); transform: translateY(-2px); }
+.card__ico {
+  width: 38px; height: 38px; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--brand-dim); border: 1px solid rgba(215, 192, 153, .28);
+  color: var(--brand-hi); margin-bottom: 15px;
+}
+.card__ico svg {
+  width: 19px; height: 19px; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.card h3 { margin: 0 0 8px; font-size: 17px; font-weight: 660; letter-spacing: -.015em; }
+.card p { margin: 0; color: var(--text-2); font-size: 14.4px; line-height: 1.6; }
+.card code {
+  font-size: 12.8px; color: var(--brand-hi);
+  background: rgba(215, 192, 153, .11); padding: 1px 5px; border-radius: 4px;
+}
+
+/* ── 界面画廊 ─────────────────────────────────────────────── */
+.gallery {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px;
+}
+.gallery__wide { grid-column: 1 / -1; }
+.shotcard { margin: 0; }
+.shotcard figcaption {
+  margin-top: 12px; display: flex; flex-direction: column; gap: 3px;
+}
+.shotcard figcaption b { font-size: 15.5px; font-weight: 650; color: var(--text); }
+.shotcard figcaption span { font-size: 13.8px; color: var(--text-2); }
+
+/* ── 本地隐私与架构双栏 ───────────────────────────────────── */
+.duo {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 44px); align-items: start;
+}
+.alist { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.alist li {
+  border: 1px solid var(--line-2); border-radius: var(--radius-sm);
+  background: var(--surface); padding: 16px 18px;
+}
+.alist b { display: block; font-size: 15.2px; font-weight: 650; color: var(--text); margin-bottom: 5px; }
+.alist p { margin: 0; font-size: 14px; color: var(--text-2); }
+.alist code {
+  font-size: 12.6px; color: var(--brand-hi);
+  background: rgba(215, 192, 153, .11); padding: 1px 5px; border-radius: 4px;
+}
+
+/* ── 代码卡片 ─────────────────────────────────────────────── */
+.codecard {
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: #12110e; overflow: hidden;
+  box-shadow: 0 22px 48px -24px rgba(0, 0, 0, .75);
+}
+.codecard__bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 11px 16px; background: var(--surface-2); border-bottom: 1px solid var(--line);
+  font-size: 13px; font-weight: 600; color: var(--text-2);
+}
+.codecard__bar .tag {
+  font-family: var(--mono); font-size: 11px; color: var(--brand-hi);
+  background: var(--brand-dim); border: 1px solid rgba(215, 192, 153, .28);
+  padding: 2px 8px; border-radius: 999px;
+}
+.codecard pre {
+  margin: 0; padding: 18px 18px; overflow-x: auto;
+  font-family: var(--mono); font-size: 12.8px; line-height: 1.65; color: #e8e3d8;
+}
+.codecard .c { color: #7e786c; }
+.codecard .p { color: var(--brand); }
+.codecard .s { color: var(--sage); }
+
+.copybtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  margin: 0 16px 14px; padding: 7px 13px; border-radius: 8px;
+  border: 1px solid var(--line-2); background: rgba(244, 242, 236, .04);
+  color: var(--text-2); font-family: inherit; font-size: 12.8px; font-weight: 600;
+  cursor: pointer; transition: color .18s, border-color .18s, background .18s;
+}
+.copybtn:hover { color: var(--text); border-color: var(--brand); background: rgba(244, 242, 236, .08); }
+.copybtn.is-ok { color: var(--sage); border-color: var(--sage); }
+
+/* ── 快捷键表 ─────────────────────────────────────────────── */
+.tablewrap {
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: var(--surface); overflow-x: auto;
+}
+table { width: 100%; border-collapse: collapse; font-size: 14.6px; }
+th, td {
+  text-align: left; padding: 14px 18px; border-bottom: 1px solid var(--line);
+}
+th {
+  font-family: var(--mono); font-size: 11.5px; text-transform: uppercase;
+  letter-spacing: .1em; color: var(--text-3); background: var(--surface-2);
+}
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 560; color: var(--text); }
+td:last-child { color: var(--text-2); }
+kbd {
+  display: inline-block; padding: 2px 7px; font-size: 12.5px; line-height: 1.45;
+  color: var(--paper); background: var(--surface-3);
+  border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 6px;
+}
+
+/* ── 下载安装卡 ───────────────────────────────────────────── */
+.dl {
+  border: 1px solid rgba(215, 192, 153, .36); border-radius: var(--radius-lg);
+  background:
+    radial-gradient(640px 260px at 85% 0%, rgba(215, 192, 153, .13), transparent 70%),
+    linear-gradient(180deg, var(--surface-2), var(--surface));
+  padding: clamp(22px, 3vw, 32px);
+  box-shadow: 0 28px 64px -26px rgba(0, 0, 0, .82);
+}
+.dl__row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 18px; padding-bottom: 22px; border-bottom: 1px solid var(--line);
+}
+.dl__file b {
+  font-family: var(--mono); font-size: clamp(16px, 2vw, 19px); color: var(--text);
+}
+.dl__meta {
+  margin-top: 6px; font-size: 13.6px; color: var(--text-2);
+  display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
+}
+.dl__meta a {
+  color: var(--brand-hi); text-decoration: underline; text-underline-offset: 3px;
+}
+.dl__sha {
+  margin-top: 10px; font-family: var(--mono); font-size: 11.8px; color: var(--text-3);
+  word-break: break-all;
+}
+.dl__sha code { color: var(--text-2); }
+.dl__btns { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+.specs {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px; margin: 22px 0 0;
+}
+.specs dt {
+  font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+  letter-spacing: .1em; color: var(--text-3); margin-bottom: 4px;
+}
+.specs dd { margin: 0; font-size: 14.5px; font-weight: 600; color: var(--text); }
+
+.steps {
+  list-style: none; margin: 0; padding: 0; counter-reset: st; display: grid; gap: 14px;
+}
+.steps li {
+  counter-increment: st; display: grid; grid-template-columns: 30px minmax(0, 1fr);
+  gap: 13px; align-items: start;
+}
+.steps li::before {
+  content: counter(st); width: 30px; height: 30px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 12.5px; font-weight: 700;
+  background: var(--brand-dim); color: var(--brand-hi);
+  border: 1px solid rgba(215, 192, 153, .34);
+}
+.steps b { display: block; font-size: 15px; color: var(--text); margin-bottom: 3px; }
+.steps p { margin: 0; font-size: 14px; color: var(--text-2); }
+
+.note {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 13px;
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: var(--surface); padding: 18px 20px; font-size: 14px; color: var(--text-2);
+}
+.note svg {
+  width: 22px; height: 22px; fill: none; stroke: var(--brand);
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-top: 2px;
+}
+.note p { margin: 0 0 10px; }
+.note p:last-child { margin-bottom: 0; }
+.note code {
+  display: block; padding: 10px 12px; border-radius: 8px;
+  background: #12110e; border: 1px solid var(--line);
+  font-size: 12.4px; color: var(--brand-hi);
+}
+.note .copybtn { margin: 8px 0 0; }
+
+.stack {
+  display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0;
+}
+.stack li {
+  font-family: var(--mono); font-size: 12.2px; color: var(--text-2);
+  border: 1px solid var(--line-2); background: var(--surface);
+  padding: 5px 11px; border-radius: 8px;
+}
+
+/* ── FAQ ──────────────────────────────────────────────────── */
+.faq { display: grid; gap: 10px; }
+.faq details {
+  border: 1px solid var(--line-2); border-radius: var(--radius-sm);
+  background: var(--surface); overflow: hidden;
+  transition: border-color .18s;
+}
+.faq details[open] { border-color: rgba(215, 192, 153, .40); }
+.faq summary {
+  list-style: none; cursor: pointer; padding: 17px 20px;
+  font-size: 15.5px; font-weight: 620; color: var(--text);
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after {
+  content: "+"; font-family: var(--mono); font-size: 18px; font-weight: 400;
+  color: var(--brand); flex: 0 0 auto; transition: transform .18s var(--ease);
+}
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq__body {
+  padding: 0 20px 18px; color: var(--text-2); font-size: 14.5px;
+  border-top: 1px solid var(--line); padding-top: 14px;
+}
+.faq__body p { margin: 0 0 10px; }
+.faq__body p:last-child { margin-bottom: 0; }
+.faq__body code {
+  font-size: 12.8px; color: var(--brand-hi);
+  background: rgba(215, 192, 153, .11); padding: 1px 5px; border-radius: 4px;
+}
+.faq__body a { color: var(--brand-hi); text-underline-offset: 3px; }
+
+/* ── 收尾 CTA ─────────────────────────────────────────────── */
+.closer {
+  padding: clamp(64px, 9vw, 100px) 0;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  background:
+    radial-gradient(760px 360px at 50% 0%, rgba(215, 192, 153, .14), transparent 70%),
+    var(--bg-2);
+}
+.closer h2 {
+  margin: 0 auto; max-width: 24ch;
+  font-family: var(--serif); font-size: clamp(28px, 4.2vw, 44px);
+  line-height: 1.15; letter-spacing: -.024em;
+}
+.closer p {
+  margin: 14px auto 0; max-width: 56ch; color: var(--text-2); font-size: 16px;
+}
+.closer__btns {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px;
+}
+
+/* ── 页脚 & GoatCounter 浏览量 ────────────────────────────── */
+.ftr {
+  border-top: 1px solid var(--line);
+  padding: 26px 0 34px;
+  font-size: 13.5px; color: var(--text-3);
+}
+.ftr__in {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 14px 20px;
+}
+.views {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 12px; color: var(--text-2);
+  border: 1px solid var(--line-2); background: var(--surface);
+  padding: 4px 10px; border-radius: 999px;
+}
+.views[hidden] { display: none; }
+.views svg {
+  width: 14px; height: 14px; fill: none; stroke: var(--brand);
+  stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+}
+.views b { color: var(--text); font-weight: 650; }
+.ftr__links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.ftr__links a { text-decoration: none; color: var(--text-2); transition: color .16s; }
+.ftr__links a:hover { color: var(--brand-hi); }
+
+/* ── 灯箱 ─────────────────────────────────────────────────── */
+.lb {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(8, 8, 7, .92);
+  backdrop-filter: blur(10px);
+  display: none; align-items: center; justify-content: center;
+  padding: clamp(18px, 4vw, 44px);
+}
+.lb.is-open { display: flex; }
+.lb img {
+  max-width: min(1280px, 95vw); max-height: 90vh;
+  border-radius: 10px; border: 1px solid var(--line-2);
+  box-shadow: 0 32px 90px rgba(0, 0, 0, .85);
+}
+.lb__close {
+  position: fixed; top: 18px; right: 20px;
+  width: 42px; height: 42px; border-radius: 50%;
+  border: 1px solid var(--line-2); background: var(--surface-2);
+  color: var(--text); font-size: 24px; line-height: 1; cursor: pointer;
+}
+.lb__close:hover { border-color: var(--brand-hi); background: var(--surface-3); }
+
+/* ── 滚动显现动画 ─────────────────────────────────────────── */
+.rise {
+  opacity: 0; transform: translateY(18px);
+  transition: opacity .55s var(--ease), transform .55s var(--ease);
+}
+.rise.in { opacity: 1; transform: none; }
+
+/* ── 响应式 ───────────────────────────────────────────────── */
+@media (max-width: 980px) {
+  .nav { display: none; }
+  .hero__top, .pane__grid, .duo { grid-template-columns: 1fr; }
+  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tabs { grid-template-columns: 1fr; }
+  .specs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .kpi-strip, .cards, .gallery, .swatches, .rel-grid, .specs { grid-template-columns: 1fr; }
+  .hdr__cta { display: none; }
+}
+</style>
+<noscript><style>.rise { opacity: 1; transform: none; }</style></noscript>
+
+<!-- GoatCounter 访问统计：async 加载，不阻塞首屏，也不影响样式 -->
+<script data-goatcounter="https://lpeixin.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+
+<body>
+<a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to main content</a>
+
+<!-- ══════════════ 顶栏 ══════════════ -->
+<header class="hdr" id="hdr">
+  <div class="wrap hdr__in">
+    <a class="brand" href="#top">
+      <img class="brand__icon" src="assets/img/appicon-64.png" alt="InkLeaf icon" width="34" height="34">
+      <span class="brand__text">
+        <b data-i18n="brand.name">InkLeaf</b>
+        <span data-i18n="brand.sub">E-Ink macOS EPUB Reader</span>
+      </span>
+    </a>
+
+    <nav class="nav" data-i18n-aria="a11y.nav" aria-label="Page navigation">
+      <a href="#experience" data-i18n="nav.experience">Experience</a>
+      <a href="#features" data-i18n="nav.features">Features</a>
+      <a href="#interface" data-i18n="nav.interface">Interface</a>
+      <a href="#engine" data-i18n="nav.engine">Engine</a>
+      <a href="#shortcuts" data-i18n="nav.shortcuts">Shortcuts</a>
+      <a href="#download" data-i18n="nav.download">Download</a>
+      <a href="#faq" data-i18n="nav.faq">FAQ</a>
+    </nav>
+
+    <div class="hdr__actions">
+      <button class="langswitch" id="langToggle" type="button" aria-label="切换到简体中文">
+        <span class="langswitch__opt" id="langOptZh">中文</span>
+        <span class="langswitch__opt is-active" id="langOptEn">EN</span>
+      </button>
+      <a class="iconbtn" href="https://github.com/lpeixin/inkleaf" target="_blank" rel="noopener" aria-label="GitHub">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.93.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.5 9.5 0 0 1 5 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2.2Z"/></svg>
+      </a>
+      <a class="btn btn--primary btn--sm hdr__cta" href="https://github.com/lpeixin/inkleaf/releases/download/v1.1.0/InkLeaf-v1.1.0.dmg" download>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
+        <span data-i18n="hdr.cta">Download v1.1.0</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<!-- ══════════════ HERO ══════════════ -->
+<section class="hero" id="top">
+  <div class="wrap">
+    <div class="hero__top">
+      <div>
+        <p class="eyebrow"><i aria-hidden="true"></i><span data-i18n="hero.eyebrow">macOS 14+ · Native E-Ink EPUB Reader</span></p>
+        <h1><em data-i18n="hero.name">InkLeaf</em><span class="ver">v1.1.0</span></h1>
+        <p class="hero__tag" data-i18n="hero.tag">Calm E-Ink clarity for EPUB books on macOS.</p>
+        <p class="hero__lead" data-i18n-html="hero.lead">A lightweight, native macOS EPUB reader built with SwiftUI, AppKit, and <code>WKWebView</code>. Stripped of gradients, heavy drop shadows, and noisy chrome so long-form reading feels like ink on warm paper—100% local and offline.</p>
+
+        <ul class="pills">
+          <li class="pill"><i aria-hidden="true"></i><span data-i18n="hero.p1">E-Ink Paper Palette</span></li>
+          <li class="pill"><i aria-hidden="true"></i><span data-i18n="hero.p2">EPUB 2 &amp; 3</span></li>
+          <li class="pill"><i aria-hidden="true"></i><span data-i18n="hero.p3">Zero Dependencies</span></li>
+          <li class="pill"><i aria-hidden="true"></i><span data-i18n="hero.p4">100% Offline</span></li>
+          <li class="pill"><i aria-hidden="true"></i><span data-i18n="hero.p5">MIT Licensed</span></li>
+        </ul>
+
+        <div class="hero__cta">
+          <a class="btn btn--primary" href="https://github.com/lpeixin/inkleaf/releases/download/v1.1.0/InkLeaf-v1.1.0.dmg" download>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
+            <span data-i18n="hero.cta1">Download v1.1.0 (.dmg · 1.73 MB)</span>
+          </a>
+          <a class="btn btn--ghost" href="https://github.com/lpeixin/inkleaf" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.93.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.5 9.5 0 0 1 5 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2.2Z"/></svg>
+            <span data-i18n="hero.cta2">View on GitHub</span>
+          </a>
+        </div>
+
+        <div class="hero__meta">
+          <span data-i18n="hero.m1">macOS 14.0 or later</span>
+          <span data-i18n="hero.m2">SwiftUI + AppKit + WKWebView</span>
+          <span data-i18n="hero.m3">English &amp; 简体中文</span>
+        </div>
+      </div>
+
+      <figure class="shot-wrap">
+        <div class="shot-glow" aria-hidden="true"></div>
+        <div class="window">
+          <div class="window__bar">
+            <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+            <em data-i18n="hero.win">InkLeaf · Walden (Paginated)</em>
+          </div>
+          <img
+            src="assets/img/en-reader.png"
+            data-lang-src-en="assets/img/en-reader.png"
+            data-lang-src-zh="assets/img/zh-reader.png"
+            data-alt-en="InkLeaf immersive E-Ink reader showing Walden on warm paper"
+            data-alt-zh="墨页 InkLeaf 沉浸式纸墨阅读器，正在阅读《人间词话》"
+            alt="InkLeaf immersive E-Ink reader showing Walden on warm paper"
+            width="2000" height="1520" fetchpriority="high">
+          <span class="shot__hint" data-i18n="hero.zoom">Click to zoom</span>
+          <button class="zoombtn" type="button"
+            data-zoom="assets/img/en-reader.png"
+            data-lang-src-en="assets/img/en-reader.png"
+            data-lang-src-zh="assets/img/zh-reader.png"
+            data-i18n-aria="a11y.zoom" aria-label="Zoom screenshot"></button>
+        </div>
+      </figure>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi-card">
+        <div class="kpi-card__top"><span data-i18n="kpi1.k">Release v1.1.0</span><span class="kpi-card__dot" style="background:var(--sage)"></span></div>
+        <div class="kpi-card__val" data-i18n="kpi1.v">1.73 MB</div>
+        <div class="kpi-card__sub" data-i18n="kpi1.s">Lightweight native DMG · Zero external Swift packages</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-card__top"><span data-i18n="kpi2.k">Typography Matrix</span><span class="kpi-card__dot" style="background:var(--brand)"></span></div>
+        <div class="kpi-card__val" data-i18n="kpi2.v">5 Fonts × 5 Sizes</div>
+        <div class="kpi-card__sub" data-i18n="kpi2.s">Songti · Kaiti · Heiti · Charter · Menlo (14–24px)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-card__top"><span data-i18n="kpi3.k">Native EPUB Engine</span><span class="kpi-card__dot" style="background:var(--paper)"></span></div>
+        <div class="kpi-card__val" data-i18n="kpi3.v">EPUB 2 &amp; 3</div>
+        <div class="kpi-card__sub" data-i18n="kpi3.s">Pure Swift ZIP64 · inkleaf:// scheme · TOC &amp; footnotes</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-card__top"><span data-i18n="kpi4.k">Privacy By Design</span><span class="kpi-card__dot" style="background:var(--brand-deep)"></span></div>
+        <div class="kpi-card__val" data-i18n="kpi4.v">100% Offline</div>
+        <div class="kpi-card__sub" data-i18n="kpi4.s">No accounts, no network requests, no telemetry</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 交互式纸墨体验台 ══════════════ -->
+<section class="sec sec--alt" id="experience">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="exp.kicker">E-Ink Reading Experience</p>
+      <h2 data-i18n="exp.title">Try the paper-and-ink aesthetic right here</h2>
+      <p data-i18n="exp.lede">Explore InkLeaf’s curated CJK &amp; Latin reading typefaces, restrained E-Ink color tokens, and the major compatibility upgrades shipped in v1.1.0.</p>
+    </div>
+
+    <div class="tabs rise" role="tablist">
+      <button class="tabbtn is-active" type="button" role="tab" aria-selected="true" data-tab="typo">
+        <span class="tabbtn__k">01 · <span data-i18n="exp.t1k">Interactive Specimen</span></span>
+        <b data-i18n="exp.t1">Typography &amp; Footnotes</b>
+        <span data-i18n="exp.t1s">Switch 5 real fonts, 5 sizes &amp; click the inline footnote</span>
+      </button>
+      <button class="tabbtn" type="button" role="tab" aria-selected="false" data-tab="palette">
+        <span class="tabbtn__k">02 · <span data-i18n="exp.t2k">Design System</span></span>
+        <b data-i18n="exp.t2">Paper &amp; Ink Tokens</b>
+        <span data-i18n="exp.t2s">6 restrained E-Ink color constants &amp; window ergonomics</span>
+      </button>
+      <button class="tabbtn" type="button" role="tab" aria-selected="false" data-tab="v110">
+        <span class="tabbtn__k">03 · <span data-i18n="exp.t3k">Release Notes</span></span>
+        <b data-i18n="exp.t3">What’s New in v1.1.0</b>
+        <span data-i18n="exp.t3s">inkleaf:// scheme, scrubbable progress bar &amp; bug fixes</span>
+      </button>
+    </div>
+
+    <!-- Tab 1: 实时纸墨排版试读器 -->
+    <div class="pane is-active rise" data-pane="typo">
+      <div class="pane__grid">
+        <div>
+          <h3 data-i18n="exp.p1.h">Built for long reading sessions, in Chinese or English</h3>
+          <p class="pane__lead" data-i18n="exp.p1.p">Every typographic choice is tuned for comfortable CJK and Latin mixing—pairing generous 1.75 line height with zero mid-line pagination clipping.</p>
+          <ul class="bullets">
+            <li data-i18n-html="exp.p1.b1"><b>Five curated typefaces:</b> Songti Serif, Kaiti Calligraphic, Heiti Sans, Charter Editorial, and Minimal Mono—injected cleanly without breaking chapter layout.</li>
+            <li data-i18n-html="exp.p1.b2"><b>Five size presets:</b> Switch instantly between <code>14px</code>, <code>16px</code>, <code>18px</code>, <code>20px</code>, and <code>24px</code>. v1.1.0 reliably overrides stubborn inline publisher font sizes.</li>
+            <li data-i18n-html="exp.p1.b3"><b>Inline E-Ink footnotes (v1.1.0):</b> Click footnote links directly inside the page to inspect notes in a crisp paper card—no jumping to the back of the chapter and losing your place.</li>
+            <li data-i18n-html="exp.p1.b4"><b>Two reading modes:</b> Crisp CSS multi-column pagination with seamless cross-chapter page turns, or smooth vertical continuous scrolling.</li>
+          </ul>
+        </div>
+
+        <div class="eink-demo" aria-label="Interactive E-Ink Typography Preview">
+          <div class="eink-demo__bar">
+            <div class="eink-group" id="fontPicker" role="group" aria-label="Font family">
+              <button class="eink-chip is-active" type="button" data-font='"Songti SC", Georgia, serif' data-i18n="font.songti">Songti</button>
+              <button class="eink-chip" type="button" data-font='"Kaiti SC", Palatino, serif' data-i18n="font.kaiti">Kaiti</button>
+              <button class="eink-chip" type="button" data-font='"PingFang SC", -apple-system, sans-serif' data-i18n="font.heiti">Heiti</button>
+              <button class="eink-chip" type="button" data-font='Charter, "Songti SC", Georgia, serif' data-i18n="font.charter">Charter</button>
+              <button class="eink-chip" type="button" data-font='Menlo, "PingFang SC", monospace' data-i18n="font.mono">Menlo</button>
+            </div>
+            <span class="eink-sep" aria-hidden="true"></span>
+            <div class="eink-group" id="sizePicker" role="group" aria-label="Font size">
+              <button class="eink-chip" type="button" data-size="14">14</button>
+              <button class="eink-chip" type="button" data-size="16">16</button>
+              <button class="eink-chip is-active" type="button" data-size="18">18</button>
+              <button class="eink-chip" type="button" data-size="20">20</button>
+              <button class="eink-chip" type="button" data-size="24">24</button>
+            </div>
+          </div>
+
+          <div class="eink-page" id="einkPage" style='font-family: "Songti SC", Georgia, serif; font-size: 18px;'>
+            <div class="eink-page__ch" data-i18n="demo.ch">WALDEN · CHAPTER II</div>
+            <h4 data-i18n="demo.title">Where I Lived, and What I Lived For</h4>
+            <p>
+              <span data-i18n="demo.p1">I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach, and not, when I came to die, discover that I had not lived.</span><button class="eink-fn" type="button" id="demoFnBtn" aria-expanded="false" aria-controls="demoFnPop">1</button>
+            </p>
+            <blockquote data-i18n="demo.quote">Simplicity, simplicity, simplicity! I say, let your affairs be as two or three, and not a hundred or a thousand.</blockquote>
+
+            <div class="eink-popup" id="demoFnPop" role="note">
+              <div class="eink-popup__top">
+                <span data-i18n="demo.fnLabel">Footnote [1] · E-Ink Inline Popup</span>
+                <button class="eink-popup__close" type="button" id="demoFnClose" data-i18n="demo.fnClose">Close</button>
+              </div>
+              <div data-i18n="demo.fnBody">First published in 1854. In InkLeaf v1.1.0, footnote links open directly in this restrained paper overlay so you never lose your reading position.</div>
+            </div>
+          </div>
+
+          <div class="eink-demo__foot">
+            <span data-i18n="demo.page">P. 2 / 4</span>
+            <span class="eink-track" aria-hidden="true"><i></i></span>
+            <span>40%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: 纸墨设计规范 -->
+    <div class="pane rise" data-pane="palette">
+      <div class="pane__grid">
+        <div>
+          <h3 data-i18n="exp.p2.h">Restrained paper-and-ink visual system</h3>
+          <p class="pane__lead" data-i18n="exp.p2.p">Inspired by high-contrast E-Ink tablets and printed editions. No glossy gradients, no heavy drop shadows, and no saturated chrome competing with your book.</p>
+          <ul class="bullets">
+            <li data-i18n-html="exp.p2.b1"><b>Editorial typography:</b> Serif book titles and body copy paired with uppercase, tracked monospace UI pills (<code>ALL BOOKS</code>, <code>READING</code>, <code>FINISHED</code>, <code>EPUB</code>).</li>
+            <li data-i18n-html="exp.p2.b2"><b>Crisp 1px geometry:</b> Hairline <code>1px</code> dividers, restrained <code>4px</code>–<code>6px</code> radii, and an optional low-saturation paper filter for colorful book covers.</li>
+            <li data-i18n-html="exp.p2.b3"><b>Window ergonomics:</b> Opens at a balanced <code>1000 × 760</code> default (minimum <code>760 × 580</code>), supports native macOS full-screen, and remembers your exact window frame across launches.</li>
+          </ul>
+        </div>
+
+        <div class="swatches">
+          <div class="swatch">
+            <div class="swatch__chip" style="background:#F4F2EC;color:#1A1A1A"><span>#F4F2EC</span><span>Paper</span></div>
+            <div class="swatch__meta"><b data-i18n="sw1.t">Primary Paper Surface</b><code>InkTheme.paperBackground</code></div>
+          </div>
+          <div class="swatch">
+            <div class="swatch__chip" style="background:#EFECE4;color:#1A1A1A"><span>#EFECE4</span><span>Card</span></div>
+            <div class="swatch__meta"><b data-i18n="sw2.t">Secondary Surface</b><code>InkTheme.secondarySurface</code></div>
+          </div>
+          <div class="swatch">
+            <div class="swatch__chip" style="background:#1A1A1A;color:#F4F2EC"><span>#1A1A1A</span><span>Ink</span></div>
+            <div class="swatch__meta"><b data-i18n="sw3.t">Primary Ink / Active Fill</b><code>InkTheme.primaryInk</code></div>
+          </div>
+          <div class="swatch">
+            <div class="swatch__chip" style="background:#6E6B64;color:#F4F2EC"><span>#6E6B64</span><span>Muted</span></div>
+            <div class="swatch__meta"><b data-i18n="sw4.t">Secondary Ink / Metadata</b><code>InkTheme.secondaryInk</code></div>
+          </div>
+          <div class="swatch">
+            <div class="swatch__chip" style="background:#D5D1C7;color:#1A1A1A"><span>#D5D1C7</span><span>Rule</span></div>
+            <div class="swatch__meta"><b data-i18n="sw5.t">Subtle 1px Divider</b><code>InkTheme.subtleBorder</code></div>
+          </div>
+          <div class="swatch">
+            <div class="swatch__chip" style="background:#1A1A1A;color:#F4F2EC;border:2px solid #F4F2EC"><span>INVERTED</span><span>#1A1A1A / #F4F2EC</span></div>
+            <div class="swatch__meta"><b data-i18n="sw6.t">Active Selection State</b><code>E-Ink Inverted Fill</code></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: v1.1.0 重磅更新 -->
+    <div class="pane rise" data-pane="v110">
+      <div class="pane__grid">
+        <div>
+          <h3 data-i18n="exp.p3.h">Major real-world EPUB compatibility &amp; reading polish</h3>
+          <p class="pane__lead" data-i18n="exp.p3.p">InkLeaf v1.1.0 hardens rendering across quirky real-world EPUB archives while adding tactile navigation upgrades requested during everyday long-form reading.</p>
+          <ul class="bullets">
+            <li data-i18n-html="exp.p3.b1"><b>Extensionless chapter support:</b> Books whose spine files omit <code>.xhtml</code> (such as <code>EPUB/xhtml/Chapter1</code>) now render reliably through the custom <code>inkleaf://</code> scheme handler with MIME &amp; magic-byte detection.</li>
+            <li data-i18n-html="exp.p3.b2"><b>Scrubbable progress &amp; TOC sync:</b> Drag anywhere along the bottom reading bar to jump across the book, and open the Contents drawer already scrolled to your current chapter.</li>
+            <li data-i18n-html="exp.p3.b3"><b>Rock-solid page &amp; state accuracy:</b> Eliminated initial page-count flashes, phantom blank cover pages, duplicate keyboard triggers, and premature “Finished” flags on short final chapters.</li>
+          </ul>
+        </div>
+
+        <div class="rel-grid">
+          <div class="rel-item">
+            <span class="rel-item__tag">v1.1.0 · ENGINE</span>
+            <h4 data-i18n="r1.t">Native inkleaf:// Scheme Handler</h4>
+            <p data-i18n-html="r1.d">Serves extracted EPUB resources directly via <code>WKURLSchemeHandler</code> with extension, magic-byte (PNG/JPEG/GIF/WebP), and XHTML content sniffing.</p>
+          </div>
+          <div class="rel-item">
+            <span class="rel-item__tag">v1.1.0 · READING</span>
+            <h4 data-i18n="r2.t">Inline E-Ink Footnote Popups</h4>
+            <p data-i18n="r2.d">Tap footnote references to read annotations in an E-Ink overlay right above the progress bar without leaving the current page.</p>
+          </div>
+          <div class="rel-item">
+            <span class="rel-item__tag">v1.1.0 · NAVIGATION</span>
+            <h4 data-i18n="r3.t">Scrubbable Progress &amp; Smart Scroll</h4>
+            <p data-i18n="r3.d">Interactive scrubbable reading bar, TOC drawer auto-scroll to active chapter, plus mouse-wheel and Natural-Scrolling-aware page turns.</p>
+          </div>
+          <div class="rel-item">
+            <span class="rel-item__tag">v1.1.0 · FIXES</span>
+            <h4 data-i18n="r4.t">Typography &amp; Edge-Case Polish</h4>
+            <p data-i18n="r4.d">Fixes stubborn inline font-size overrides, initial page-count flicker, phantom blank covers, duplicate key events, and short final-chapter completion detection.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 核心特性 ══════════════ -->
+<section class="sec" id="features">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="feat.kicker">Core Features</p>
+      <h2 data-i18n="feat.title">Everything a calm reader needs, nothing that gets in the way</h2>
+      <p data-i18n="feat.lede">Built natively for macOS so opening a 600-page book, switching shelves, or turning pages feels immediate and effortless.</p>
+    </div>
+
+    <div class="cards">
+      <article class="card rise">
+        <span class="card__ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H12v18h5.5a2.5 2.5 0 0 0 2.5-2.5v-13Z"/></svg>
+        </span>
+        <h3 data-i18n="f1.t">Paginated &amp; Continuous Scroll</h3>
+        <p data-i18n-html="f1.d">Read in crisp CSS multi-column pages with zero mid-line clipping—crossing chapter boundaries seamlessly via keys, edge clicks, trackpad swipes, or mouse wheel—or switch to continuous vertical scroll anytime.</p>
+      </article>
+
+      <article class="card rise">
+        <span class="card__ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="6" height="16" rx="1"/><rect x="10" y="4" width="5" height="16" rx="1"/><path d="M16.5 5 21 19.5"/></svg>
+        </span>
+        <h3 data-i18n="f2.t">List, Grid &amp; Custom Shelves</h3>
+        <p data-i18n-html="f2.d">Toggle between a typographic list view and a clean cover shelf. Filter by status (<code>ALL BOOKS</code> / <code>READING</code> / <code>FINISHED</code>), assign books to multiple custom shelves, search by title or author, and sort freely.</p>
+      </article>
+
+      <article class="card rise">
+        <span class="card__ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h11M4 17h8"/><circle cx="18" cy="15" r="3"/></svg>
+        </span>
+        <h3 data-i18n="f3.t">TOC Drawer &amp; Auto-Hide Chrome</h3>
+        <p data-i18n-html="f3.d">Jump to any nested chapter or <code>#anchor</code> from the slide-over Contents drawer (auto-scrolled to your active chapter). Click the center of the page to hide or reveal the top and bottom toolbars.</p>
+      </article>
+
+      <article class="card rise">
+        <span class="card__ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        </span>
+        <h3 data-i18n="f4.t">Drag &amp; Drop Self-Contained Import</h3>
+        <p data-i18n-html="f4.d">Click <code>+ IMPORT</code>, press <code>⌘O</code>, or drop one or more <code>.epub</code> files directly onto the window. InkLeaf copies each book locally and extracts covers, metadata, spine, and TOC automatically.</p>
+      </article>
+
+      <article class="card rise">
+        <span class="card__ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 2 4 6v6c0 5 3.4 9.3 8 10 4.6-.7 8-5 8-10V6l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+        </span>
+        <h3 data-i18n="f5.t">Zero-Dependency Swift EPUB Engine</h3>
+        <p data-i18n-html="f5.d">Pure Swift ZIP/ZIP64 extractor on Apple’s native <code>Compression</code> framework with Zip Slip path-traversal protection. Parses both EPUB 2 (<code>toc.ncx</code>) and EPUB 3 (<code>nav.xhtml</code>) plus embedded images.</p>
+      </article>
+
+      <article class="card rise">
+        <span class="card__ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+        </span>
+        <h3 data-i18n="f6.t">Native Bilingual UI &amp; Progress Sync</h3>
+        <p data-i18n-html="f6.d">Auto-detects macOS system language (<code>Locale.preferredLanguages</code>) on first launch and switches live between English and Simplified Chinese. Persists exact chapter &amp; weighted progress across window resizes.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 界面预览画廊 ══════════════ -->
+<section class="sec sec--alt" id="interface">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="ui.kicker">Interface Preview</p>
+      <h2 data-i18n="ui.title">Every view, in English and Simplified Chinese</h2>
+      <p data-i18n="ui.lede">Switch the page language above to inspect both localizations. Click any screenshot to inspect it full-screen at native Retina resolution.</p>
+    </div>
+
+    <div class="gallery">
+      <figure class="shotcard rise">
+        <div class="window">
+          <div class="window__bar">
+            <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+            <em data-i18n="ui.s1.bar">Library · List View</em>
+          </div>
+          <img
+            src="assets/img/en-library-list.png"
+            data-lang-src-en="assets/img/en-library-list.png"
+            data-lang-src-zh="assets/img/zh-library-list.png"
+            data-alt-en="InkLeaf Library List View with status filters, shelf tags, and progress bars"
+            data-alt-zh="墨页 InkLeaf 书架列表视图，展示状态筛选、书架标签与阅读进度"
+            alt="InkLeaf Library List View with status filters, shelf tags, and progress bars"
+            loading="lazy" width="2000" height="1520">
+          <span class="shot__hint" data-i18n="hero.zoom">Click to zoom</span>
+          <button class="zoombtn" type="button"
+            data-zoom="assets/img/en-library-list.png"
+            data-lang-src-en="assets/img/en-library-list.png"
+            data-lang-src-zh="assets/img/zh-library-list.png"
+            data-i18n-aria="a11y.zoom" aria-label="Zoom screenshot"></button>
+        </div>
+        <figcaption>
+          <b data-i18n="ui.s1.t">Typographic List View</b>
+          <span data-i18n="ui.s1.d">Book title, author, custom shelf pills, reading progress bar, and quick action menu in crisp editorial rows.</span>
+        </figcaption>
+      </figure>
+
+      <figure class="shotcard rise">
+        <div class="window">
+          <div class="window__bar">
+            <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+            <em data-i18n="ui.s2.bar">Library · Grid Shelf View</em>
+          </div>
+          <img
+            src="assets/img/en-library-grid.png"
+            data-lang-src-en="assets/img/en-library-grid.png"
+            data-lang-src-zh="assets/img/zh-library-grid.png"
+            data-alt-en="InkLeaf Grid Shelf View displaying paper-styled book covers and progress badges"
+            data-alt-zh="墨页 InkLeaf 网格书架视图，展示纸质风格封面与阅读进度徽标"
+            alt="InkLeaf Grid Shelf View displaying paper-styled book covers and progress badges"
+            loading="lazy" width="2000" height="1520">
+          <span class="shot__hint" data-i18n="hero.zoom">Click to zoom</span>
+          <button class="zoombtn" type="button"
+            data-zoom="assets/img/en-library-grid.png"
+            data-lang-src-en="assets/img/en-library-grid.png"
+            data-lang-src-zh="assets/img/zh-library-grid.png"
+            data-i18n-aria="a11y.zoom" aria-label="Zoom screenshot"></button>
+        </div>
+        <figcaption>
+          <b data-i18n="ui.s2.t">Grid Cover Shelf</b>
+          <span data-i18n="ui.s2.d">Clean book covers with optional low-saturation E-Ink paper filter, inverted completion badges, and shelf switching.</span>
+        </figcaption>
+      </figure>
+
+      <figure class="shotcard gallery__wide rise">
+        <div class="window">
+          <div class="window__bar">
+            <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+            <em data-i18n="ui.s3.bar">Immersive E-Ink Reader · Paginated Mode</em>
+          </div>
+          <img
+            src="assets/img/en-reader.png"
+            data-lang-src-en="assets/img/en-reader.png"
+            data-lang-src-zh="assets/img/zh-reader.png"
+            data-alt-en="InkLeaf full reader window with top toolbar, serif typography, and scrubbable progress bar"
+            data-alt-zh="墨页 InkLeaf 沉浸式阅读窗口，展示顶部工具栏、衬线排版与可拖动进度条"
+            alt="InkLeaf full reader window with top toolbar, serif typography, and scrubbable progress bar"
+            loading="lazy" width="2000" height="1520">
+          <span class="shot__hint" data-i18n="hero.zoom">Click to zoom</span>
+          <button class="zoombtn" type="button"
+            data-zoom="assets/img/en-reader.png"
+            data-lang-src-en="assets/img/en-reader.png"
+            data-lang-src-zh="assets/img/zh-reader.png"
+            data-i18n-aria="a11y.zoom" aria-label="Zoom screenshot"></button>
+        </div>
+        <figcaption>
+          <b data-i18n="ui.s3.t">Distraction-Free Reader</b>
+          <span data-i18n="ui.s3.d">Warm #F4F2EC paper canvas, slide-over TOC drawer, live typography popover, inline footnote popups, and a scrubbable bottom progress bar. Click the page center to hide all toolbars.</span>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 引擎架构与本地隐私 ══════════════ -->
+<section class="sec" id="engine">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="arch.kicker">Engine &amp; Local Privacy</p>
+      <h2 data-i18n="arch.title">Zero third-party packages. Zero bytes sent to the cloud.</h2>
+      <p data-i18n="arch.lede">Every piece of InkLeaf—from ZIP64 extraction to EPUB 2/3 XML parsing and the custom WKWebView protocol—is written in pure Swift on native Apple frameworks.</p>
+    </div>
+
+    <div class="duo">
+      <ul class="alist rise">
+        <li>
+          <b data-i18n="a1.t">Custom inkleaf:// WKURLSchemeHandler</b>
+          <p data-i18n-html="a1.d">Instead of brittle <code>file://</code> paths, v1.1.0 serves extracted book resources over <code>inkleaf://book/&lt;href&gt;</code>, combining path-containment checks with extension, magic-byte, and XHTML sniffing so even extensionless chapters and charts load cleanly.</p>
+        </li>
+        <li>
+          <b data-i18n="a2.t">Pure Swift ZIP64 &amp; Zip Slip Protection</b>
+          <p data-i18n-html="a2.d">Built directly on Apple’s <code>Compression</code> framework (Store &amp; Deflate, ZIP64). All archive paths are normalized and validated against directory traversal before writing to disk.</p>
+        </li>
+        <li>
+          <b data-i18n="a3.t">Atomic Local JSON &amp; Self-Contained Books</b>
+          <p data-i18n-html="a3.d"><code>library.json</code> and <code>settings.json</code> are written with <code>.atomic</code> semantics inside <code>~/Library/Application Support/InkLeaf/</code>. Imported EPUBs are copied locally so moving or deleting your Downloads file never breaks your library.</p>
+        </li>
+        <li>
+          <b data-i18n="a4.t">100% Offline &amp; Tested</b>
+          <p data-i18n-html="a4.d">No account, no analytics, no outbound network requests. Unit tests cover EPUB 2/3 parsing, extensionless MIME detection, progress scrubber mapping, shelves filtering, and system language detection.</p>
+        </li>
+      </ul>
+
+      <div class="rise">
+        <div class="codecard">
+          <div class="codecard__bar">
+            <span data-i18n="arch.code.title">Local Storage &amp; Rendering Pipeline</span>
+            <span class="tag">100% Offline · Pure Swift</span>
+          </div>
+<pre><code><span class="c"># All user data lives in one local macOS folder</span>
+<span class="p">~/Library/Application Support/InkLeaf/</span>
+├── <span class="s">library.json</span>         <span class="c"># books, shelves &amp; weighted progress (atomic)</span>
+├── <span class="s">settings.json</span>        <span class="c"># language, font, size, mode &amp; paper filter</span>
+└── Books/
+    └── &lt;book-id&gt;/
+        ├── source.epub  <span class="c"># self-contained copy of imported EPUB</span>
+        ├── cover.*      <span class="c"># extracted EPUB 2 / EPUB 3 cover</span>
+        └── extracted/   <span class="c"># served safely via inkleaf://book/...</span>
+
+<span class="c"># Custom WKURLSchemeHandler pipeline (v1.1.0)</span>
+<span class="p">EPUB ZIP</span> ──▶ <span class="s">ZIPArchive</span> (Compression + Zip Slip guard)
+         ──▶ <span class="s">EPUBParser</span> (container.xml · OPF · nav.xhtml · toc.ncx)
+         ──▶ <span class="s">inkleaf://book/</span> (MIME &amp; magic-byte sniffer)
+         ──▶ <span class="s">WKWebView</span> (E-Ink CSS · multi-column · footnote popups)</code></pre>
+        </div>
+
+        <div style="margin-top:20px">
+          <p class="kicker" style="margin:0 0 10px;font-family:var(--mono);font-size:11.2px;letter-spacing:.14em;text-transform:uppercase;color:var(--brand)" data-i18n="stack.kicker">Technology Stack</p>
+          <ul class="stack">
+            <li>Swift 5.9+</li>
+            <li>SwiftUI</li>
+            <li>AppKit</li>
+            <li>WKWebView</li>
+            <li>WKURLSchemeHandler</li>
+            <li>Apple Compression</li>
+            <li>SwiftPM (0 External Deps)</li>
+            <li>XCTest</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 快捷键与手势 ══════════════ -->
+<section class="sec sec--alt" id="shortcuts">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="keys.kicker">Shortcuts &amp; Gestures</p>
+      <h2 data-i18n="keys.title">Turn pages effortlessly with keyboard, trackpad, or mouse</h2>
+      <p data-i18n="keys.lede">v1.1.0 adds mouse-wheel and macOS Natural-Scrolling-aware page turns alongside classic keyboard navigation and edge clicks.</p>
+    </div>
+
+    <div class="tablewrap rise">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" data-i18n="keys.th1">Action</th>
+            <th scope="col" data-i18n="keys.th2">Shortcut / Gesture</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-i18n="k1a">Import EPUB books</td>
+            <td data-i18n-html="k1b"><kbd>⌘O</kbd> or drag &amp; drop <code>.epub</code> files onto the window</td>
+          </tr>
+          <tr>
+            <td data-i18n="k2a">Next page (Paginated mode)</td>
+            <td data-i18n-html="k2b"><kbd>→</kbd>, <kbd>Space</kbd>, <kbd>PageDown</kbd>, click right edge, trackpad swipe left, or mouse wheel</td>
+          </tr>
+          <tr>
+            <td data-i18n="k3a">Previous page (Paginated mode)</td>
+            <td data-i18n-html="k3b"><kbd>←</kbd>, <kbd>Shift</kbd>+<kbd>Space</kbd>, <kbd>PageUp</kbd>, click left edge, trackpad swipe right, or mouse wheel</td>
+          </tr>
+          <tr>
+            <td data-i18n="k4a">Show / hide reader toolbars</td>
+            <td data-i18n="k4b">Click the center of the reading page</td>
+          </tr>
+          <tr>
+            <td data-i18n="k5a">Scrub book progress</td>
+            <td data-i18n="k5b">Drag or click anywhere along the bottom progress bar (v1.1.0)</td>
+          </tr>
+          <tr>
+            <td data-i18n="k6a">Close TOC drawer / Return to library</td>
+            <td><kbd>Esc</kbd></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 下载与安装 v1.1.0 ══════════════ -->
+<section class="sec" id="download">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="inst.kicker">Download &amp; Install</p>
+      <h2 data-i18n="inst.title">Get InkLeaf v1.1.0 for macOS</h2>
+      <p data-i18n="inst.lede">Download the ready-to-use DMG installer or build directly from source with Xcode / SwiftPM—zero external dependencies to fetch.</p>
+    </div>
+
+    <div class="dl rise">
+      <div class="dl__row">
+        <div class="dl__file">
+          <b>InkLeaf-v1.1.0.dmg</b> · 1.73 MB
+          <div class="dl__meta">
+            <span><span data-i18n="inst.tagPre">Release</span>: <a href="https://github.com/lpeixin/inkleaf/releases/tag/v1.1.0" target="_blank" rel="noopener">v1.1.0</a></span>
+            <span>·</span>
+            <a href="https://github.com/lpeixin/inkleaf/releases" target="_blank" rel="noopener" data-i18n="inst.allRel">All Releases</a>
+          </div>
+          <div class="dl__sha">SHA-256: <code>272ae4b2c16de510a535a4453c949c57b2bfdb77bcf28c4bcd3e8104c67541c7</code></div>
+        </div>
+        <div class="dl__btns">
+          <a class="btn btn--primary" href="https://github.com/lpeixin/inkleaf/releases/download/v1.1.0/InkLeaf-v1.1.0.dmg" download>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
+            <span data-i18n="inst.dl">Download DMG (v1.1.0)</span>
+          </a>
+          <a class="btn btn--ghost" href="https://github.com/lpeixin/inkleaf/releases/tag/v1.1.0" target="_blank" rel="noopener">
+            <span data-i18n="inst.notes">Release Notes</span>
+          </a>
+        </div>
+      </div>
+
+      <dl class="specs">
+        <div><dt data-i18n="inst.s1">Version</dt><dd>v1.1.0</dd></div>
+        <div><dt data-i18n="inst.s2">Requirement</dt><dd data-i18n="inst.s2v">macOS 14.0 or later</dd></div>
+        <div><dt data-i18n="inst.s3">Package</dt><dd data-i18n="inst.s3v">DMG · 1.73 MB</dd></div>
+        <div><dt data-i18n="inst.s4">License</dt><dd>MIT</dd></div>
+      </dl>
+    </div>
+
+    <div class="duo" style="margin-top:34px">
+      <div class="rise">
+        <h3 style="margin:0 0 16px;font-family:var(--serif);font-size:20px;letter-spacing:-.015em" data-i18n="inst.h3">Install in three steps</h3>
+        <ol class="steps">
+          <li><div><b data-i18n="st1t">Download the DMG</b><p data-i18n="st1d">Click the button above to grab InkLeaf-v1.1.0.dmg directly from GitHub Releases.</p></div></li>
+          <li><div><b data-i18n="st2t">Drag into Applications</b><p data-i18n-html="st2d">Open the disk image and drag <b>InkLeaf.app</b> onto the <b>Applications</b> shortcut.</p></div></li>
+          <li><div><b data-i18n="st3t">Allow once on first launch</b><p data-i18n-html="st3d">If macOS Gatekeeper prompts, open <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b> next to InkLeaf (or clear quarantine below).</p></div></li>
+        </ol>
+
+        <div class="codecard" style="margin-top:24px">
+          <div class="codecard__bar">
+            <span data-i18n="code.build.bar">Or build from source (Xcode 15+ / Swift 5.9+)</span>
+            <span class="tag">SwiftPM</span>
+          </div>
+<pre><span class="p">$</span> git clone https://github.com/lpeixin/inkleaf.git
+<span class="p">$</span> cd inkleaf
+<span class="p">$</span> swift run InkLeaf
+
+<span class="c"># Package standalone InkLeaf.app or Universal .dmg</span>
+<span class="p">$</span> ./scripts/build-app.sh
+<span class="p">$</span> INKLEAF_UNIVERSAL=1 ./scripts/build-dmg.sh 1.1.0</pre>
+          <button class="copybtn" type="button" id="copyBuild" data-i18n="code.build.copy">Copy build commands</button>
+        </div>
+      </div>
+
+      <div class="rise">
+        <h3 style="margin:0 0 16px;font-family:var(--serif);font-size:20px;letter-spacing:-.015em" data-i18n="inst.h4">A quick note on macOS Gatekeeper</h3>
+        <div class="note">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8.2v.2M12 11.4v4.6"/></svg>
+          <div>
+            <p data-i18n-html="gate.p1">Release builds are <b>ad-hoc signed and unnotarized</b> (no paid Apple Developer ID certificate). On first launch, macOS Gatekeeper may warn that the developer cannot be verified.</p>
+            <p data-i18n="gate.p2">That is macOS working as intended for indie open-source binaries. If you prefer a binary you verified yourself, InkLeaf has zero external Swift dependencies—clone the repo and build with a single command.</p>
+            <p data-i18n="gate.p3">To clear the download quarantine attribute from Terminal:</p>
+            <p><code>xattr -dr com.apple.quarantine /Applications/InkLeaf.app</code></p>
+            <button class="copybtn" type="button" id="copyXattr" data-i18n="gate.copy">Copy command</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ FAQ ══════════════ -->
+<section class="sec sec--alt" id="faq">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <p class="kicker" data-i18n="faq.kicker">FAQ</p>
+      <h2 data-i18n="faq.title">Frequently Asked Questions</h2>
+    </div>
+
+    <div class="faq rise">
+      <details>
+        <summary data-i18n="q1">Which EPUB versions and real-world book quirks does InkLeaf support?</summary>
+        <div class="faq__body">
+          <p data-i18n-html="a1">InkLeaf supports both <b>EPUB 2</b> (<code>toc.ncx</code>, <code>&lt;meta name="cover"&gt;</code>) and <b>EPUB 3</b> (<code>nav.xhtml</code>, <code>cover-image</code>) archives, including ZIP64. Starting in v1.1.0, its native <code>inkleaf://</code> URL scheme handler also smoothly opens extensionless XHTML chapters, embedded charts/images, and inline footnotes.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary data-i18n="q2">Does InkLeaf ever connect to the internet? Where are my books stored?</summary>
+        <div class="faq__body">
+          <p data-i18n-html="a2">No—InkLeaf is 100% local and offline, with zero network requests, no accounts, and no telemetry. Imported books, covers, reading progress, shelves, and preferences live solely on your Mac in <code>~/Library/Application Support/InkLeaf/</code>.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary data-i18n="q3">Why does macOS Gatekeeper show a warning on first launch?</summary>
+        <div class="faq__body">
+          <p data-i18n-html="a3">The prebuilt DMG is ad-hoc signed without a paid Apple Developer notarization certificate. You can allow it once via <b>System Settings → Privacy &amp; Security → Open Anyway</b>, run the <code>xattr</code> command in the <a href="#download">Download section</a>, or compile directly from the open-source repo with Xcode / SwiftPM.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary data-i18n="q4">Can a book belong to multiple custom shelves?</summary>
+        <div class="faq__body">
+          <p data-i18n="a4">Yes. You can create, rename, and delete custom shelves (such as Philosophy, Essays, or To Read) and assign any book to one or multiple shelves via its context menu or inline shelf editor. Both List and Grid views support filtering by shelf and reading status simultaneously.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary data-i18n="q5">How does the bilingual English / Simplified Chinese interface work?</summary>
+        <div class="faq__body">
+          <p data-i18n-html="a5">On first launch, InkLeaf checks <code>Locale.preferredLanguages</code> and displays Simplified Chinese on Chinese systems or English otherwise. You can switch between English and Simplified Chinese anytime in Preferences—the interface updates immediately without restarting.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary data-i18n="q6">Is it free and open source? Can I build a Universal (Apple Silicon + Intel) DMG?</summary>
+        <div class="faq__body">
+          <p data-i18n-html="a6">Yes—InkLeaf is released under the MIT License with zero external Swift dependencies. Run <code>INKLEAF_UNIVERSAL=1 ./scripts/build-dmg.sh 1.1.0</code> on macOS with Xcode 15+ to produce a Universal arm64 + x86_64 disk image, and <code>swift test</code> to run the unit test suite.</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 收尾 CTA ══════════════ -->
+<section class="closer">
+  <div class="wrap">
+    <h2 class="rise" data-i18n="end.title">Return to quiet, paper-like reading on macOS</h2>
+    <p class="rise" data-i18n="end.lede">1.73 MB native SwiftUI app, warm E-Ink paper aesthetic, zero distractions, and 100% offline storage — open source under MIT.</p>
+    <div class="closer__btns rise">
+      <a class="btn btn--primary" href="https://github.com/lpeixin/inkleaf/releases/download/v1.1.0/InkLeaf-v1.1.0.dmg" download>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
+        <span data-i18n="end.dl">Download InkLeaf v1.1.0</span>
+      </a>
+      <a class="btn btn--ghost" href="https://github.com/lpeixin/inkleaf/releases/tag/v1.1.0" target="_blank" rel="noopener">
+        <span data-i18n="end.rel">v1.1.0 Release Notes</span>
+      </a>
+      <a class="btn btn--ghost" href="https://github.com/lpeixin/inkleaf" target="_blank" rel="noopener">
+        <span data-i18n="end.gh">Source on GitHub</span>
+      </a>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ══════════════ 页脚 ══════════════ -->
+<footer class="ftr">
+  <div class="wrap ftr__in">
+    <span data-i18n="ftr.license">InkLeaf is open source under the MIT License · by Peixin Liu</span>
+    <span class="views" id="gcViews" title="GoatCounter" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 12s3.6-6.2 9.4-6.2 9.4 6.2 9.4 6.2-3.6 6.2-9.4 6.2S2.6 12 2.6 12Z"/><circle cx="12" cy="12" r="2.7"/></svg><b></b><span data-i18n="ftr.views">views</span></span>
+    <nav class="ftr__links" data-i18n-aria="a11y.foot" aria-label="Footer links">
+      <a href="https://github.com/lpeixin/inkleaf" target="_blank" rel="noopener" data-i18n="ftr.repo">Repository</a>
+      <a href="https://github.com/lpeixin/inkleaf/releases/tag/v1.1.0" target="_blank" rel="noopener" data-i18n="ftr.rel">Release v1.1.0</a>
+      <a href="https://github.com/lpeixin/inkleaf/blob/main/README.md" target="_blank" rel="noopener" data-i18n="ftr.readmeEn">README (EN)</a>
+      <a href="https://github.com/lpeixin/inkleaf/blob/main/README_zh.md" target="_blank" rel="noopener" data-i18n="ftr.readmeZh">README (中文)</a>
+      <a href="https://lpeixin.github.io/" data-i18n="ftr.home">Back to Home</a>
+    </nav>
+  </div>
+</footer>
+
+<!-- 灯箱 -->
+<div class="lb" id="lightbox" role="dialog" aria-modal="true" data-i18n-aria="a11y.lb" aria-label="Enlarged screenshot">
+  <button class="lb__close" type="button" id="lbClose" data-i18n-aria="a11y.close" aria-label="Close">×</button>
+  <img id="lbImg" src="" alt="">
+</div>
+
+<script>
+/* ============================================================
+ * InkLeaf (墨页) 静态介绍页交互与中英双语切换
+ * 语言优先级：URL ?lang=zh|en > localStorage(inkleaf-lang) > 浏览器语言
+ * ============================================================ */
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'inkleaf-lang';
+
+  var I18N = {
+    en: {
+      'doc.title': 'InkLeaf — Native macOS E-Ink EPUB Reader',
+      'doc.desc': 'InkLeaf (墨页) is a lightweight, native macOS EPUB reader built with SwiftUI, AppKit, and WKWebView. Designed around high-contrast E-Ink paper aesthetics with CSS multi-column pagination, custom shelves, inline footnotes, and 100% offline storage.',
+      'a11y.skip': 'Skip to main content',
+      'a11y.nav': 'Page navigation',
+      'a11y.foot': 'Footer links',
+      'a11y.zoom': 'Click to zoom screenshot',
+      'a11y.lb': 'Enlarged screenshot',
+      'a11y.close': 'Close',
+
+      'brand.name': 'InkLeaf',
+      'brand.sub': 'E-Ink macOS EPUB Reader',
+      'nav.experience': 'Experience',
+      'nav.features': 'Features',
+      'nav.interface': 'Interface',
+      'nav.engine': 'Engine',
+      'nav.shortcuts': 'Shortcuts',
+      'nav.download': 'Download',
+      'nav.faq': 'FAQ',
+      'hdr.cta': 'Download v1.1.0',
+
+      'hero.eyebrow': 'macOS 14+ · Native E-Ink EPUB Reader',
+      'hero.name': 'InkLeaf',
+      'hero.tag': 'Calm E-Ink clarity for EPUB books on macOS.',
+      'hero.lead': 'A lightweight, native macOS EPUB reader built with SwiftUI, AppKit, and <code>WKWebView</code>. Stripped of gradients, heavy drop shadows, and noisy chrome so long-form reading feels like ink on warm paper—100% local and offline.',
+      'hero.p1': 'E-Ink Paper Palette',
+      'hero.p2': 'EPUB 2 & 3',
+      'hero.p3': 'Zero Dependencies',
+      'hero.p4': '100% Offline',
+      'hero.p5': 'MIT Licensed',
+      'hero.cta1': 'Download v1.1.0 (.dmg · 1.73 MB)',
+      'hero.cta2': 'View on GitHub',
+      'hero.m1': 'macOS 14.0 or later',
+      'hero.m2': 'SwiftUI + AppKit + WKWebView',
+      'hero.m3': 'English & 简体中文',
+      'hero.win': 'InkLeaf · Walden (Paginated)',
+      'hero.zoom': 'Click to zoom',
+
+      'kpi1.k': 'Release v1.1.0',
+      'kpi1.v': '1.73 MB',
+      'kpi1.s': 'Lightweight native DMG · Zero external Swift packages',
+      'kpi2.k': 'Typography Matrix',
+      'kpi2.v': '5 Fonts × 5 Sizes',
+      'kpi2.s': 'Songti · Kaiti · Heiti · Charter · Menlo (14–24px)',
+      'kpi3.k': 'Native EPUB Engine',
+      'kpi3.v': 'EPUB 2 & 3',
+      'kpi3.s': 'Pure Swift ZIP64 · inkleaf:// scheme · TOC & footnotes',
+      'kpi4.k': 'Privacy By Design',
+      'kpi4.v': '100% Offline',
+      'kpi4.s': 'No accounts, no network requests, no telemetry',
+
+      'exp.kicker': 'E-Ink Reading Experience',
+      'exp.title': 'Try the paper-and-ink aesthetic right here',
+      'exp.lede': 'Explore InkLeaf’s curated CJK & Latin reading typefaces, restrained E-Ink color tokens, and the major compatibility upgrades shipped in v1.1.0.',
+      'exp.t1k': 'Interactive Specimen',
+      'exp.t1': 'Typography & Footnotes',
+      'exp.t1s': 'Switch 5 real fonts, 5 sizes & click the inline footnote',
+      'exp.t2k': 'Design System',
+      'exp.t2': 'Paper & Ink Tokens',
+      'exp.t2s': '6 restrained E-Ink color constants & window ergonomics',
+      'exp.t3k': 'Release Notes',
+      'exp.t3': 'What’s New in v1.1.0',
+      'exp.t3s': 'inkleaf:// scheme, scrubbable progress bar & bug fixes',
+
+      'exp.p1.h': 'Built for long reading sessions, in Chinese or English',
+      'exp.p1.p': 'Every typographic choice is tuned for comfortable CJK and Latin mixing—pairing generous 1.75 line height with zero mid-line pagination clipping.',
+      'exp.p1.b1': '<b>Five curated typefaces:</b> Songti Serif, Kaiti Calligraphic, Heiti Sans, Charter Editorial, and Minimal Mono—injected cleanly without breaking chapter layout.',
+      'exp.p1.b2': '<b>Five size presets:</b> Switch instantly between <code>14px</code>, <code>16px</code>, <code>18px</code>, <code>20px</code>, and <code>24px</code>. v1.1.0 reliably overrides stubborn inline publisher font sizes.',
+      'exp.p1.b3': '<b>Inline E-Ink footnotes (v1.1.0):</b> Click footnote links directly inside the page to inspect notes in a crisp paper card—no jumping to the back of the chapter and losing your place.',
+      'exp.p1.b4': '<b>Two reading modes:</b> Crisp CSS multi-column pagination with seamless cross-chapter page turns, or smooth vertical continuous scrolling.',
+
+      'font.songti': 'Songti',
+      'font.kaiti': 'Kaiti',
+      'font.heiti': 'Heiti',
+      'font.charter': 'Charter',
+      'font.mono': 'Menlo',
+      'demo.ch': 'WALDEN · CHAPTER II',
+      'demo.title': 'Where I Lived, and What I Lived For',
+      'demo.p1': 'I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach, and not, when I came to die, discover that I had not lived.',
+      'demo.quote': 'Simplicity, simplicity, simplicity! I say, let your affairs be as two or three, and not a hundred or a thousand.',
+      'demo.fnLabel': 'Footnote [1] · E-Ink Inline Popup',
+      'demo.fnClose': 'Close',
+      'demo.fnBody': 'First published in 1854. In InkLeaf v1.1.0, footnote links open directly in this restrained paper overlay so you never lose your reading position.',
+      'demo.page': 'P. 2 / 4',
+
+      'exp.p2.h': 'Restrained paper-and-ink visual system',
+      'exp.p2.p': 'Inspired by high-contrast E-Ink tablets and printed editions. No glossy gradients, no heavy drop shadows, and no saturated chrome competing with your book.',
+      'exp.p2.b1': '<b>Editorial typography:</b> Serif book titles and body copy paired with uppercase, tracked monospace UI pills (<code>ALL BOOKS</code>, <code>READING</code>, <code>FINISHED</code>, <code>EPUB</code>).',
+      'exp.p2.b2': '<b>Crisp 1px geometry:</b> Hairline <code>1px</code> dividers, restrained <code>4px</code>–<code>6px</code> radii, and an optional low-saturation paper filter for colorful book covers.',
+      'exp.p2.b3': '<b>Window ergonomics:</b> Opens at a balanced <code>1000 × 760</code> default (minimum <code>760 × 580</code>), supports native macOS full-screen, and remembers your exact window frame across launches.',
+      'sw1.t': 'Primary Paper Surface',
+      'sw2.t': 'Secondary Surface',
+      'sw3.t': 'Primary Ink / Active Fill',
+      'sw4.t': 'Secondary Ink / Metadata',
+      'sw5.t': 'Subtle 1px Divider',
+      'sw6.t': 'Active Selection State',
+
+      'exp.p3.h': 'Major real-world EPUB compatibility & reading polish',
+      'exp.p3.p': 'InkLeaf v1.1.0 hardens rendering across quirky real-world EPUB archives while adding tactile navigation upgrades requested during everyday long-form reading.',
+      'exp.p3.b1': '<b>Extensionless chapter support:</b> Books whose spine files omit <code>.xhtml</code> (such as <code>EPUB/xhtml/Chapter1</code>) now render reliably through the custom <code>inkleaf://</code> scheme handler with MIME & magic-byte detection.',
+      'exp.p3.b2': '<b>Scrubbable progress & TOC sync:</b> Drag anywhere along the bottom reading bar to jump across the book, and open the Contents drawer already scrolled to your current chapter.',
+      'exp.p3.b3': '<b>Rock-solid page & state accuracy:</b> Eliminated initial page-count flashes, phantom blank cover pages, duplicate keyboard triggers, and premature “Finished” flags on short final chapters.',
+      'r1.t': 'Native inkleaf:// Scheme Handler',
+      'r1.d': 'Serves extracted EPUB resources directly via <code>WKURLSchemeHandler</code> with extension, magic-byte (PNG/JPEG/GIF/WebP), and XHTML content sniffing.',
+      'r2.t': 'Inline E-Ink Footnote Popups',
+      'r2.d': 'Tap footnote references to read annotations in an E-Ink overlay right above the progress bar without leaving the current page.',
+      'r3.t': 'Scrubbable Progress & Smart Scroll',
+      'r3.d': 'Interactive scrubbable reading bar, TOC drawer auto-scroll to active chapter, plus mouse-wheel and Natural-Scrolling-aware page turns.',
+      'r4.t': 'Typography & Edge-Case Polish',
+      'r4.d': 'Fixes stubborn inline font-size overrides, initial page-count flicker, phantom blank covers, duplicate key events, and short final-chapter completion detection.',
+
+      'feat.kicker': 'Core Features',
+      'feat.title': 'Everything a calm reader needs, nothing that gets in the way',
+      'feat.lede': 'Built natively for macOS so opening a 600-page book, switching shelves, or turning pages feels immediate and effortless.',
+      'f1.t': 'Paginated & Continuous Scroll',
+      'f1.d': 'Read in crisp CSS multi-column pages with zero mid-line clipping—crossing chapter boundaries seamlessly via keys, edge clicks, trackpad swipes, or mouse wheel—or switch to continuous vertical scroll anytime.',
+      'f2.t': 'List, Grid & Custom Shelves',
+      'f2.d': 'Toggle between a typographic list view and a clean cover shelf. Filter by status (<code>ALL BOOKS</code> / <code>READING</code> / <code>FINISHED</code>), assign books to multiple custom shelves, search by title or author, and sort freely.',
+      'f3.t': 'TOC Drawer & Auto-Hide Chrome',
+      'f3.d': 'Jump to any nested chapter or <code>#anchor</code> from the slide-over Contents drawer (auto-scrolled to your active chapter). Click the center of the page to hide or reveal the top and bottom toolbars.',
+      'f4.t': 'Drag & Drop Self-Contained Import',
+      'f4.d': 'Click <code>+ IMPORT</code>, press <code>⌘O</code>, or drop one or more <code>.epub</code> files directly onto the window. InkLeaf copies each book locally and extracts covers, metadata, spine, and TOC automatically.',
+      'f5.t': 'Zero-Dependency Swift EPUB Engine',
+      'f5.d': 'Pure Swift ZIP/ZIP64 extractor on Apple’s native <code>Compression</code> framework with Zip Slip path-traversal protection. Parses both EPUB 2 (<code>toc.ncx</code>) and EPUB 3 (<code>nav.xhtml</code>) plus embedded images.',
+      'f6.t': 'Native Bilingual UI & Progress Sync',
+      'f6.d': 'Auto-detects macOS system language (<code>Locale.preferredLanguages</code>) on first launch and switches live between English and Simplified Chinese. Persists exact chapter & weighted progress across window resizes.',
+
+      'ui.kicker': 'Interface Preview',
+      'ui.title': 'Every view, in English and Simplified Chinese',
+      'ui.lede': 'Switch the page language above to inspect both localizations. Click any screenshot to inspect it full-screen at native Retina resolution.',
+      'ui.s1.bar': 'Library · List View',
+      'ui.s1.t': 'Typographic List View',
+      'ui.s1.d': 'Book title, author, custom shelf pills, reading progress bar, and quick action menu in crisp editorial rows.',
+      'ui.s2.bar': 'Library · Grid Shelf View',
+      'ui.s2.t': 'Grid Cover Shelf',
+      'ui.s2.d': 'Clean book covers with optional low-saturation E-Ink paper filter, inverted completion badges, and shelf switching.',
+      'ui.s3.bar': 'Immersive E-Ink Reader · Paginated Mode',
+      'ui.s3.t': 'Distraction-Free Reader',
+      'ui.s3.d': 'Warm #F4F2EC paper canvas, slide-over TOC drawer, live typography popover, inline footnote popups, and a scrubbable bottom progress bar. Click the page center to hide all toolbars.',
+
+      'arch.kicker': 'Engine & Local Privacy',
+      'arch.title': 'Zero third-party packages. Zero bytes sent to the cloud.',
+      'arch.lede': 'Every piece of InkLeaf—from ZIP64 extraction to EPUB 2/3 XML parsing and the custom WKWebView protocol—is written in pure Swift on native Apple frameworks.',
+      'a1.t': 'Custom inkleaf:// WKURLSchemeHandler',
+      'a1.d': 'Instead of brittle <code>file://</code> paths, v1.1.0 serves extracted book resources over <code>inkleaf://book/&lt;href&gt;</code>, combining path-containment checks with extension, magic-byte, and XHTML sniffing so even extensionless chapters and charts load cleanly.',
+      'a2.t': 'Pure Swift ZIP64 & Zip Slip Protection',
+      'a2.d': 'Built directly on Apple’s <code>Compression</code> framework (Store & Deflate, ZIP64). All archive paths are normalized and validated against directory traversal before writing to disk.',
+      'a3.t': 'Atomic Local JSON & Self-Contained Books',
+      'a3.d': '<code>library.json</code> and <code>settings.json</code> are written with <code>.atomic</code> semantics inside <code>~/Library/Application Support/InkLeaf/</code>. Imported EPUBs are copied locally so moving or deleting your Downloads file never breaks your library.',
+      'a4.t': '100% Offline & Tested',
+      'a4.d': 'No account, no analytics, no outbound network requests. Unit tests cover EPUB 2/3 parsing, extensionless MIME detection, progress scrubber mapping, shelves filtering, and system language detection.',
+      'arch.code.title': 'Local Storage & Rendering Pipeline',
+      'stack.kicker': 'Technology Stack',
+
+      'keys.kicker': 'Shortcuts & Gestures',
+      'keys.title': 'Turn pages effortlessly with keyboard, trackpad, or mouse',
+      'keys.lede': 'v1.1.0 adds mouse-wheel and macOS Natural-Scrolling-aware page turns alongside classic keyboard navigation and edge clicks.',
+      'keys.th1': 'Action',
+      'keys.th2': 'Shortcut / Gesture',
+      'k1a': 'Import EPUB books',
+      'k1b': '<kbd>⌘O</kbd> or drag &amp; drop <code>.epub</code> files onto the window',
+      'k2a': 'Next page (Paginated mode)',
+      'k2b': '<kbd>→</kbd>, <kbd>Space</kbd>, <kbd>PageDown</kbd>, click right edge, trackpad swipe left, or mouse wheel',
+      'k3a': 'Previous page (Paginated mode)',
+      'k3b': '<kbd>←</kbd>, <kbd>Shift</kbd>+<kbd>Space</kbd>, <kbd>PageUp</kbd>, click left edge, trackpad swipe right, or mouse wheel',
+      'k4a': 'Show / hide reader toolbars',
+      'k4b': 'Click the center of the reading page',
+      'k5a': 'Scrub book progress',
+      'k5b': 'Drag or click anywhere along the bottom progress bar (v1.1.0)',
+      'k6a': 'Close TOC drawer / Return to library',
+
+      'inst.kicker': 'Download & Install',
+      'inst.title': 'Get InkLeaf v1.1.0 for macOS',
+      'inst.lede': 'Download the ready-to-use DMG installer or build directly from source with Xcode / SwiftPM—zero external dependencies to fetch.',
+      'inst.tagPre': 'Release',
+      'inst.allRel': 'All Releases',
+      'inst.dl': 'Download DMG (v1.1.0)',
+      'inst.notes': 'Release Notes',
+      'inst.s1': 'Version',
+      'inst.s2': 'Requirement',
+      'inst.s2v': 'macOS 14.0 or later',
+      'inst.s3': 'Package',
+      'inst.s3v': 'DMG · 1.73 MB',
+      'inst.s4': 'License',
+      'inst.h3': 'Install in three steps',
+      'st1t': 'Download the DMG',
+      'st1d': 'Click the button above to grab InkLeaf-v1.1.0.dmg directly from GitHub Releases.',
+      'st2t': 'Drag into Applications',
+      'st2d': 'Open the disk image and drag <b>InkLeaf.app</b> onto the <b>Applications</b> shortcut.',
+      'st3t': 'Allow once on first launch',
+      'st3d': 'If macOS Gatekeeper prompts, open <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b> next to InkLeaf (or clear quarantine below).',
+      'code.build.bar': 'Or build from source (Xcode 15+ / Swift 5.9+)',
+      'code.build.copy': 'Copy build commands',
+      'inst.h4': 'A quick note on macOS Gatekeeper',
+      'gate.p1': 'Release builds are <b>ad-hoc signed and unnotarized</b> (no paid Apple Developer ID certificate). On first launch, macOS Gatekeeper may warn that the developer cannot be verified.',
+      'gate.p2': 'That is macOS working as intended for indie open-source binaries. If you prefer a binary you verified yourself, InkLeaf has zero external Swift dependencies—clone the repo and build with a single command.',
+      'gate.p3': 'To clear the download quarantine attribute from Terminal:',
+      'gate.copy': 'Copy command',
+      'copy.done': 'Copied ✓',
+
+      'faq.kicker': 'FAQ',
+      'faq.title': 'Frequently Asked Questions',
+      'q1': 'Which EPUB versions and real-world book quirks does InkLeaf support?',
+      'a1': 'InkLeaf supports both <b>EPUB 2</b> (<code>toc.ncx</code>, <code>&lt;meta name="cover"&gt;</code>) and <b>EPUB 3</b> (<code>nav.xhtml</code>, <code>cover-image</code>) archives, including ZIP64. Starting in v1.1.0, its native <code>inkleaf://</code> URL scheme handler also smoothly opens extensionless XHTML chapters, embedded charts/images, and inline footnotes.',
+      'q2': 'Does InkLeaf ever connect to the internet? Where are my books stored?',
+      'a2': 'No—InkLeaf is 100% local and offline, with zero network requests, no accounts, and no telemetry. Imported books, covers, reading progress, shelves, and preferences live solely on your Mac in <code>~/Library/Application Support/InkLeaf/</code>.',
+      'q3': 'Why does macOS Gatekeeper show a warning on first launch?',
+      'a3': 'The prebuilt DMG is ad-hoc signed without a paid Apple Developer notarization certificate. You can allow it once via <b>System Settings → Privacy &amp; Security → Open Anyway</b>, run the <code>xattr</code> command in the <a href="#download">Download section</a>, or compile directly from the open-source repo with Xcode / SwiftPM.',
+      'q4': 'Can a book belong to multiple custom shelves?',
+      'a4': 'Yes. You can create, rename, and delete custom shelves (such as Philosophy, Essays, or To Read) and assign any book to one or multiple shelves via its context menu or inline shelf editor. Both List and Grid views support filtering by shelf and reading status simultaneously.',
+      'q5': 'How does the bilingual English / Simplified Chinese interface work?',
+      'a5': 'On first launch, InkLeaf checks <code>Locale.preferredLanguages</code> and displays Simplified Chinese on Chinese systems or English otherwise. You can switch between English and Simplified Chinese anytime in Preferences—the interface updates immediately without restarting.',
+      'q6': 'Is it free and open source? Can I build a Universal (Apple Silicon + Intel) DMG?',
+      'a6': 'Yes—InkLeaf is released under the MIT License with zero external Swift dependencies. Run <code>INKLEAF_UNIVERSAL=1 ./scripts/build-dmg.sh 1.1.0</code> on macOS with Xcode 15+ to produce a Universal arm64 + x86_64 disk image, and <code>swift test</code> to run the unit test suite.',
+
+      'end.title': 'Return to quiet, paper-like reading on macOS',
+      'end.lede': '1.73 MB native SwiftUI app, warm E-Ink paper aesthetic, zero distractions, and 100% offline storage — open source under MIT.',
+      'end.dl': 'Download InkLeaf v1.1.0',
+      'end.rel': 'v1.1.0 Release Notes',
+      'end.gh': 'Source on GitHub',
+
+      'ftr.license': 'InkLeaf is open source under the MIT License · by Peixin Liu',
+      'ftr.views': 'views',
+      'ftr.repo': 'Repository',
+      'ftr.rel': 'Release v1.1.0',
+      'ftr.readmeEn': 'README (EN)',
+      'ftr.readmeZh': 'README (中文)',
+      'ftr.home': 'Back to Home'
+    },
+
+    zh: {
+      'doc.title': '墨页 InkLeaf —— 纸墨美学原生 macOS EPUB 阅读器',
+      'doc.desc': '墨页（InkLeaf）是一款轻量、流畅、原生打造的 macOS EPUB 电子书阅读器，基于 SwiftUI、AppKit 与 WKWebView 构建。模拟电纸书（E-Ink）与实体纸质书的克制美学，支持多栏翻页、自定义书架、页内脚注弹窗与 100% 本地离线存储。MIT 开源。',
+      'a11y.skip': '跳到主要内容',
+      'a11y.nav': '页面导航',
+      'a11y.foot': '页脚链接',
+      'a11y.zoom': '点击放大查看截图',
+      'a11y.lb': '放大查看截图',
+      'a11y.close': '关闭',
+
+      'brand.name': '墨页 InkLeaf',
+      'brand.sub': '纸墨美学 macOS 阅读器',
+      'nav.experience': '纸墨体验',
+      'nav.features': '核心特性',
+      'nav.interface': '界面预览',
+      'nav.engine': '引擎与隐私',
+      'nav.shortcuts': '快捷键',
+      'nav.download': '下载 v1.1.0',
+      'nav.faq': '常见问题',
+      'hdr.cta': '下载 v1.1.0',
+
+      'hero.eyebrow': 'macOS 14+ · 原生电纸书美学 EPUB 阅读器',
+      'hero.name': '墨页 InkLeaf',
+      'hero.tag': '把电纸书的沉静纸墨体验，原生带回 macOS 桌面。',
+      'hero.lead': '基于 SwiftUI、AppKit 与 <code>WKWebView</code> 原生构建的轻量 EPUB 阅读器。摒弃花哨渐变、重阴影与冗余界面元素，让长文阅读回归纯粹的宣纸与墨色——完全本地离线运行。',
+      'hero.p1': 'E-Ink 纸墨配色',
+      'hero.p2': 'EPUB 2 & 3',
+      'hero.p3': '零第三方依赖',
+      'hero.p4': '100% 本地离线',
+      'hero.p5': 'MIT 开源',
+      'hero.cta1': '下载 v1.1.0（.dmg · 1.73 MB）',
+      'hero.cta2': '在 GitHub 上查看',
+      'hero.m1': 'macOS 14.0 或更高',
+      'hero.m2': 'SwiftUI + AppKit + WKWebView',
+      'hero.m3': '简体中文 & English',
+      'hero.win': '墨页 InkLeaf · 人间词话（左右翻页）',
+      'hero.zoom': '点击放大',
+
+      'kpi1.k': '最新版本 v1.1.0',
+      'kpi1.v': '1.73 MB',
+      'kpi1.s': '轻盈原生 DMG 安装包 · 零外部 Swift 第三方库',
+      'kpi2.k': '长文排版矩阵',
+      'kpi2.v': '5 字体 × 5 字号',
+      'kpi2.s': '宋体 · 楷体 · 黑体 · 报刊衬线 · 极简等宽（14–24px）',
+      'kpi3.k': '原生 EPUB 引擎',
+      'kpi3.v': 'EPUB 2 & 3',
+      'kpi3.s': '纯 Swift ZIP64 · inkleaf:// 协议 · 目录与页内脚注',
+      'kpi4.k': '本地离线优先',
+      'kpi4.v': '100% 离线',
+      'kpi4.s': '无账号、不联网、无任何遥测与云端上传',
+
+      'exp.kicker': '纸墨阅读体验',
+      'exp.title': '在这里先感受一下宣纸与墨色的排版细节',
+      'exp.lede': '亲手切换墨页内置的 5 款中英文长文字体与字号，查看严格克制的 E-Ink 色彩规范，以及 v1.1.0 带来的重磅兼容升级。',
+      'exp.t1k': '交互试读器',
+      'exp.t1': '纸墨排版与页内脚注',
+      'exp.t1s': '实时切换 5 款字体与 5 档字号，点击体验脚注弹窗',
+      'exp.t2k': '设计系统',
+      'exp.t2': '纸墨色彩与窗口规范',
+      'exp.t2s': '6 个低刺激高对比度色值常量与窗口比例记忆',
+      'exp.t3k': '版本亮点',
+      'exp.t3': 'v1.1.0 更新一览',
+      'exp.t3s': 'inkleaf:// 协议、可拖动进度条与真实电子书兼容修复',
+
+      'exp.p1.h': '专为中英文混排长文打磨的纸墨阅读体验',
+      'exp.p1.p': '每一项排版参数都围绕「长时间专注阅读不疲劳」调校——1.75 舒适行高配合 CSS 多栏无截断分页，翻页干脆利落。',
+      'exp.p1.b1': '<b>5 种精选长文字体：</b>宋体衬线、楷体书卷、黑体现代、报刊衬线（Charter）与极简等宽（Menlo），兼顾中文古籍与英文原著。',
+      'exp.p1.b2': '<b>5 档舒适字号：</b>支持 <code>14px</code>、<code>16px</code>、<code>18px</code>、<code>20px</code>、<code>24px</code> 一键切换；v1.1.0 修复了顽固行内字号样式无法被覆盖的问题。',
+      'exp.p1.b3': '<b>E-Ink 页内脚注弹窗（v1.1.0）：</b>阅读时点击正文脚注链接，直接在页底以纸质卡片呼出注释内容，无需跳转到章末打断阅读节奏。',
+      'exp.p1.b4': '<b>双阅读模式自由切换：</b>支持 CSS Multi-column 左右翻页（跨章首尾无缝衔接）与上下连续滚动两种模式。',
+
+      'font.songti': '宋体',
+      'font.kaiti': '楷体',
+      'font.heiti': '黑体',
+      'font.charter': '报刊衬线',
+      'font.mono': '等宽',
+      'demo.ch': '人间词话 · 卷一',
+      'demo.title': '卷一 · 境界说',
+      'demo.p1': '词以境界为最上。有境界则自成高格，自有名句。五代北宋之词所以独绝者在此。有造境，有写境，此理想与写实二派之所由分。',
+      'demo.quote': '古今之成大事业、大学问者，必经过三种之境界：“昨夜西风凋碧树。独上高楼，望尽天涯路。”此第一境也。',
+      'demo.fnLabel': '脚注 [1] · 纸墨页内弹窗',
+      'demo.fnClose': '关闭',
+      'demo.fnBody': '王国维《人间词话》初刊于 1908 年。在墨页 v1.1.0 中，点击书内脚注会直接以纸质浮层展示释义，不跳页、不丢失当前阅读位置。',
+      'demo.page': '第 2 / 4 页',
+
+      'exp.p2.h': '低刺激、高对比度的纸墨设计体系',
+      'exp.p2.p': '严格模拟高端电纸书与纸质书的克制美学——去掉渐变、重阴影与高饱和色块，把全部视觉注意力还给文字本身。',
+      'exp.p2.b1': '<b>出版物级排版：</b>书名与正文采用优雅衬线体，状态标签、进度与按钮采用清晰等宽/无衬线体（<code>全部书籍</code>、<code>阅读中</code>、<code>已读完</code>、<code>EPUB</code>）。',
+      'exp.p2.b2': '<b>克制的边界细节：</b>锐利 <code>1px</code> 描边、克制的 <code>4px</code>–<code>6px</code> 圆角，并提供可选的封面低饱和度纸质滤镜。',
+      'exp.p2.b3': '<b>窗口记忆与比例：</b>默认窗口 <code>1000 × 760</code>（最小 <code>760 × 580</code>），支持自由缩放与 macOS 原生全屏，自动记忆上次关闭时的位置与尺寸。',
+      'sw1.t': '主背景（宣纸暖白）',
+      'sw2.t': '次级表面 / 卡片底色',
+      'sw3.t': '主墨色（文字 / 激活底色）',
+      'sw4.t': '次级墨色（作者 / 元数据）',
+      'sw5.t': '细分割线 / 边框',
+      'sw6.t': '电纸书反色选中态',
+
+      'exp.p3.h': '大幅提升真实 EPUB 兼容性与阅读手感',
+      'exp.p3.p': '墨页 v1.1.0 针对大量真实世界复杂 EPUB 电子书进行了深度打磨，并补齐了日常高频使用的交互细节。',
+      'exp.p3.b1': '<b>无扩展名章节与图表完整渲染：</b>引入原生 <code>inkleaf://</code> 自定义协议，结合内容与魔数嗅探，完美打开无 <code>.xhtml</code> 后缀的章节文件（如 <code>EPUB/xhtml/Chapter1</code>）与内嵌图表。',
+      'exp.p3.b2': '<b>可拖动进度条与目录自动定位：</b>底部阅读进度条支持直接点击/拖动跳转全书位置；打开目录抽屉时自动滚动到当前正在阅读的章节。',
+      'exp.p3.b3': '<b>消除翻页与状态边界问题：</b>修复了初始页码闪烁、多余空白封面页、键盘重复触发翻页以及短尾章过早判定「已读完」等细节问题。',
+      'r1.t': '原生 inkleaf:// 协议处理器',
+      'r1.d': '通过 <code>WKURLSchemeHandler</code> 直接服务解压后的 EPUB 资源，支持扩展名、图片魔数（PNG/JPEG/GIF/WebP）与 XHTML 内容嗅探。',
+      'r2.t': 'E-Ink 页内脚注弹窗',
+      'r2.d': '点击书内脚注链接直接在进度条上方弹出纸墨卡片显示注释，不必翻到章节末尾破坏阅读心流。',
+      'r3.t': '可拖动进度条与自然滚动感知',
+      'r3.d': '支持拖动底部进度条定位全书、目录抽屉自动滚动至当前章节，并新增鼠标滚轮与适配系统「自然滚动」方向的翻页手势。',
+      'r4.t': '排版覆盖与边界体验修复',
+      'r4.d': '修复行内字号样式覆盖失效、初始页数闪烁、空白封面幽灵页、重复按键触发与短尾章提前完结误判。',
+
+      'feat.kicker': '核心特性',
+      'feat.title': '保留阅读真正需要的一切，拿走所有打扰',
+      'feat.lede': '为 macOS 原生打造，无论是翻阅几百页的厚书、切换书架分类还是随时调整字号，都轻快顺手。',
+      'f1.t': '左右翻页与上下连续滚动',
+      'f1.d': '左右翻页采用 CSS Multi-column 无截断分页，支持键盘、点击边缘、触控板滑动与鼠标滚轮无缝跨章翻页；也可随时切为上下连续滚动模式。',
+      'f2.t': '列表 / 网格书架与自定义分类',
+      'f2.d': '书架列表与封面网格一键切换。支持按阅读状态（<code>全部书籍</code> / <code>阅读中</code> / <code>已读完</code>）与自定义分类组合筛选，每本书支持归属多个分类，并支持实时搜索与多种排序。',
+      'f3.t': '目录抽屉与点击纯净视野',
+      'f3.d': '呼出式目录抽屉支持多级嵌套章节与 <code>#anchor</code> 锚点跳转（自动定位当前章节）；轻点正文中央即可收起或呼出上下工具栏，进入沉浸视野。',
+      'f4.t': '拖拽导入与自包含本地副本',
+      'f4.d': '点击 <code>+ 导入书籍</code>、按 <code>⌘O</code>，或直接把单本/多本 <code>.epub</code> 拖进窗口即可导入。应用会自动拷贝副本并提取封面、元数据、章节与目录结构。',
+      'f5.t': '零第三方依赖的原生 EPUB 引擎',
+      'f5.d': '基于 Apple 原生 <code>Compression</code> 框架实现纯 Swift ZIP/ZIP64 解压，内置 Zip Slip 路径穿越防护；完整兼容 EPUB 2（<code>toc.ncx</code>）与 EPUB 3（<code>nav.xhtml</code>）。',
+      'f6.t': '中英双语界面与精准进度同步',
+      'f6.d': '首次启动自动识别 macOS 系统首选语言（<code>Locale.preferredLanguages</code>），偏好设置中可随时切换中/英文且无需重启；窗口缩放或更换字号后仍精准恢复按字数加权的全书进度。',
+
+      'ui.kicker': '界面预览',
+      'ui.title': '列表书架、封面网格与沉浸阅读器一览',
+      'ui.lede': '点击页面右上角可随时切换中/英文预览效果；点击任意应用截图均可全屏放大查看 Retina 原始细节。',
+      'ui.s1.bar': '书架管理 · 列表视图',
+      'ui.s1.t': '出版物级列表视图',
+      'ui.s1.d': '清晰展示书名、作者、自定义书架标签、阅读进度条与快捷操作菜单，信息密度恰到好处。',
+      'ui.s2.bar': '书架管理 · 网格书架视图',
+      'ui.s2.t': '封面网格书架',
+      'ui.s2.d': '简洁纸质风格封面展示（可选低饱和纸质滤镜）、电纸书反色进度徽标，以及顶部快速切换分类。',
+      'ui.s3.bar': '沉浸式纸墨阅读器 · 左右翻页模式',
+      'ui.s3.t': '纯净沉浸式阅读器',
+      'ui.s3.d': '暖白 #F4F2EC 宣纸底色、呼出式目录抽屉、实时排版面板、页内脚注弹窗与可拖动进度条；点击正文中央可隐藏全部工具栏。',
+
+      'arch.kicker': '引擎架构与本地隐私',
+      'arch.title': '零外部依赖，零字节上传云端',
+      'arch.lede': '从 ZIP64 解压、EPUB 2/3 解析到自定义 WKWebView 协议，全部基于 Apple 原生框架以纯 Swift 编写。',
+      'a1.t': '自定义 inkleaf:// WKURLSchemeHandler 协议',
+      'a1.d': 'v1.1.0 摒弃易受限的 <code>file://</code> 加载方式，改由 <code>inkleaf://book/&lt;href&gt;</code> 安全服务书内资源，结合路径越界校验与魔数/内容 MIME 嗅探，无扩展名章节与图表也能准确渲染。',
+      'a2.t': '纯 Swift ZIP64 解压与 Zip Slip 防护',
+      'a2.d': '底层直接调用 Apple 原生 <code>Compression</code> 框架（支持 Store/Deflate 与 ZIP64），所有归档路径在落盘前均经过规范化与路径穿越安全校验。',
+      'a3.t': '原子写入 JSON 与自包含书库副本',
+      'a3.d': '<code>library.json</code> 与 <code>settings.json</code> 均以 <code>.atomic</code> 原子方式写入 <code>~/Library/Application Support/InkLeaf/</code>。导入后的电子书保留本地副本，删除下载目录原文件也不影响阅读。',
+      'a4.t': '100% 离线运行与单元测试覆盖',
+      'a4.d': '没有账号体系、没有统计上报、不发起任何外部网络请求。单元测试完整覆盖 EPUB 2/3 解析、无扩展名 MIME 识别、进度条映射、分类筛选与系统语言检测。',
+      'arch.code.title': '本地存储结构与渲染管线',
+      'stack.kicker': '技术栈',
+
+      'keys.kicker': '快捷键与手势',
+      'keys.title': '键盘、触控板与鼠标滚轮，怎么顺手怎么翻页',
+      'keys.lede': 'v1.1.0 在经典键盘快捷键与点击边缘翻页之外，新增了鼠标滚轮及适配 macOS「自然滚动」方向的翻页支持。',
+      'keys.th1': '操作',
+      'keys.th2': '快捷键 / 手势',
+      'k1a': '导入 EPUB 书籍',
+      'k1b': '<kbd>⌘O</kbd> 或直接拖拽 <code>.epub</code> 文件至窗口',
+      'k2a': '下一页（左右翻页模式）',
+      'k2b': '<kbd>→</kbd>、<kbd>Space</kbd>、<kbd>PageDown</kbd>、点击右侧边缘、触控板双指左滑或鼠标滚轮',
+      'k3a': '上一页（左右翻页模式）',
+      'k3b': '<kbd>←</kbd>、<kbd>Shift</kbd>+<kbd>Space</kbd>、<kbd>PageUp</kbd>、点击左侧边缘、触控板双指右滑或鼠标滚轮',
+      'k4a': '显示 / 隐藏上下工具栏',
+      'k4b': '点击正文中央空白处',
+      'k5a': '快速定位阅读进度',
+      'k5b': '直接点击或拖动底部阅读进度条（v1.1.0）',
+      'k6a': '关闭目录抽屉 / 返回书架',
+
+      'inst.kicker': '下载与安装',
+      'inst.title': '下载墨页 InkLeaf v1.1.0（macOS）',
+      'inst.lede': '直接下载预编译 DMG 安装包，或用 Xcode / SwiftPM 一条命令从源码编译——没有任何需要拉取的外部依赖。',
+      'inst.tagPre': '发布版本',
+      'inst.allRel': '全部版本',
+      'inst.dl': '下载 DMG（v1.1.0）',
+      'inst.notes': '查看更新说明',
+      'inst.s1': '版本',
+      'inst.s2': '系统要求',
+      'inst.s2v': 'macOS 14.0 或更高',
+      'inst.s3': '安装包',
+      'inst.s3v': 'DMG · 1.73 MB',
+      'inst.s4': '开源协议',
+      'inst.h3': '三步装好',
+      'st1t': '下载 DMG 安装包',
+      'st1d': '点击上方按钮，从 GitHub Releases 直接下载 InkLeaf-v1.1.0.dmg。',
+      'st2t': '拖入「应用程序」',
+      'st2d': '打开磁盘映像，把 <b>InkLeaf.app</b> 拖到 <b>Applications</b> 快捷方式上即可。',
+      'st3t': '首次启动放行一次',
+      'st3d': '若 macOS Gatekeeper 弹出拦截提示，打开<b>系统设置 → 隐私与安全性</b>，在 InkLeaf 提示旁点击<b>「仍要打开」</b>，或执行右侧命令清除隔离属性。',
+      'code.build.bar': '或者从源码自行编译（Xcode 15+ / Swift 5.9+）',
+      'code.build.copy': '复制编译命令',
+      'inst.h4': '关于 macOS Gatekeeper 的说明',
+      'gate.p1': '发布版安装包为 <b>ad-hoc 签名、未经公证</b>（没有付费 Apple 开发者账号证书），因此首次启动时 macOS Gatekeeper 会提示无法验证开发者。',
+      'gate.p2': '这是 macOS 保护机制的正常行为。如果你更希望运行自己亲手验证编译的二进制文件，墨页没有任何外部 Swift 依赖，克隆仓库即可一键编译运行。',
+      'gate.p3': '也可以在终端执行以下命令清除下载附带的隔离标记：',
+      'gate.copy': '复制这条命令',
+      'copy.done': '已复制 ✓',
+
+      'faq.kicker': '常见问题',
+      'faq.title': '值得了解的几个问题',
+      'q1': '墨页支持哪些 EPUB 格式与复杂电子书特性？',
+      'a1': '同时支持 <b>EPUB 2</b>（<code>toc.ncx</code>、<code>&lt;meta name="cover"&gt;</code>）与 <b>EPUB 3</b>（<code>nav.xhtml</code>、<code>cover-image</code>），并支持 ZIP64 归档。自 v1.1.0 起，原生 <code>inkleaf://</code> 协议还能顺畅打开无扩展名 XHTML 章节、内嵌图表图片与页内脚注。',
+      'q2': '墨页会联网吗？导入的电子书保存在哪里？',
+      'a2': '不会。墨页 100% 本地离线运行，无账号、不联网、无统计上报。所有导入的电子书副本、封面、自定义分类、阅读进度与偏好设置均仅保存在你的 Mac 本地目录：<code>~/Library/Application Support/InkLeaf/</code>。',
+      'q3': '为什么首次打开时 macOS 会弹出安全拦截？',
+      'a3': '因为预编译的 DMG 使用的是开源项目常见的 ad-hoc 签名，没有经过付费 Apple 开发者账号公证。你可以在<b>系统设置 → 隐私与安全性</b>中点一次<b>「仍要打开」</b>，运行上方<a href="#download">下载区域</a>提供的 <code>xattr</code> 命令，或直接从源码编译。',
+      'q4': '一本书可以同时归属多个自定义书架分类吗？',
+      'a4': '可以。你可以随时新建、重命名、删除自定义分类（如经典文论、散文随笔、史学笔记、待读等），并通过右键菜单或分类编辑弹窗为同一本书勾选多个分类；列表与网格视图均支持按分类和阅读状态组合筛选。',
+      'q5': '应用内的中英文切换是如何工作的？',
+      'a5': '首次启动会自动读取 macOS 系统首选语言（<code>Locale.preferredLanguages</code>），中文环境默认显示简体中文，其余环境默认显示英文。你也可以随时在「偏好设置」里手动切换，界面会即时刷新，无需重启应用。',
+      'q6': '可以商用、二次开发或自行打包通用版（Apple Silicon + Intel）DMG 吗？',
+      'a6': '可以，墨页以 MIT 协议开源且零外部依赖。安装 Xcode 15+ 后，在仓库根目录执行 <code>INKLEAF_UNIVERSAL=1 ./scripts/build-dmg.sh 1.1.0</code> 即可打包 arm64 + x86_64 通用版 DMG，运行 <code>swift test</code> 可执行完整单元测试。',
+
+      'end.title': '让阅读回归安静纯粹的纸墨本身',
+      'end.lede': '1.73 MB 原生 SwiftUI 应用、暖白电纸书美学、零冗余干扰、100% 本地离线存储 —— MIT 许可证开源。',
+      'end.dl': '下载墨页 v1.1.0',
+      'end.rel': 'v1.1.0 更新日志',
+      'end.gh': 'GitHub 源码仓库',
+
+      'ftr.license': '墨页 InkLeaf 以 MIT 许可证开源 · 作者 Peixin Liu',
+      'ftr.views': '次浏览',
+      'ftr.repo': '源码仓库',
+      'ftr.rel': '版本 v1.1.0',
+      'ftr.readmeEn': 'README（英文）',
+      'ftr.readmeZh': 'README（中文）',
+      'ftr.home': '返回主页'
+    }
+  };
+
+  var root = document.documentElement;
+  var lang = root.dataset.lang === 'zh' ? 'zh' : 'en';
+
+  function t(key) {
+    var pack = I18N[lang] || I18N.en;
+    return (key in pack) ? pack[key] : (I18N.en[key] != null ? I18N.en[key] : null);
+  }
+
+  function apply(saveChoice) {
+    root.dataset.lang = lang;
+    root.lang = lang === 'zh' ? 'zh-Hans' : 'en';
+
+    var nodes = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < nodes.length; i++) {
+      var v = t(nodes[i].getAttribute('data-i18n'));
+      if (v != null) nodes[i].textContent = v;
+    }
+
+    var rich = document.querySelectorAll('[data-i18n-html]');
+    for (var r = 0; r < rich.length; r++) {
+      var rv = t(rich[r].getAttribute('data-i18n-html'));
+      if (rv != null) rich[r].innerHTML = rv;
+    }
+
+    var arias = document.querySelectorAll('[data-i18n-aria]');
+    for (var a = 0; a < arias.length; a++) {
+      var av = t(arias[a].getAttribute('data-i18n-aria'));
+      if (av != null) arias[a].setAttribute('aria-label', av);
+    }
+
+    var imgs = document.querySelectorAll('img[data-lang-src-' + lang + ']');
+    for (var j = 0; j < imgs.length; j++) {
+      var src = imgs[j].getAttribute('data-lang-src-' + lang);
+      if (src) imgs[j].setAttribute('src', src);
+    }
+
+    var alts = document.querySelectorAll('img[data-alt-en][data-alt-zh]');
+    for (var k = 0; k < alts.length; k++) {
+      alts[k].setAttribute('alt', alts[k].getAttribute('data-alt-' + lang));
+    }
+
+    document.title = t('doc.title');
+    var desc = document.querySelector('meta[name="description"]');
+    if (desc) desc.setAttribute('content', t('doc.desc'));
+
+    var optZh = document.getElementById('langOptZh');
+    var optEn = document.getElementById('langOptEn');
+    var btn = document.getElementById('langToggle');
+    if (optZh && optEn) {
+      optZh.classList.toggle('is-active', lang === 'zh');
+      optEn.classList.toggle('is-active', lang === 'en');
+    }
+    if (btn) {
+      btn.setAttribute('aria-label', lang === 'zh' ? 'Switch to English' : '切换到简体中文');
+    }
+
+    if (saveChoice) {
+      try { localStorage.setItem(STORAGE_KEY, lang); } catch (e) {}
+    }
+  }
+
+  /* ── 初始化语言：URL 参数 > 用户手动保存偏好 > 浏览器默认语言 ── */
+  (function initLang() {
+    var q = new URLSearchParams(location.search).get('lang');
+    var saved = null;
+    try { saved = localStorage.getItem(STORAGE_KEY); } catch (e) {}
+    var nav = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+    if (q === 'zh' || q === 'en') {
+      lang = q;
+    } else if (saved === 'zh' || saved === 'en') {
+      lang = saved;
+    } else {
+      lang = nav.toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+    }
+    apply(false);
+  })();
+
+  document.getElementById('langToggle').addEventListener('click', function () {
+    lang = lang === 'zh' ? 'en' : 'zh';
+    apply(true);
+  });
+
+  /* ── 顶栏滚动吸顶边框 ────────────────────────────────────── */
+  var hdr = document.getElementById('hdr');
+  function onScroll() {
+    if (hdr) hdr.classList.toggle('is-stuck', window.scrollY > 8);
+  }
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  /* ── 体验台标签切换 ──────────────────────────────────────── */
+  var tabs = document.querySelectorAll('[data-tab]');
+  var panes = document.querySelectorAll('[data-pane]');
+  for (var w = 0; w < tabs.length; w++) {
+    tabs[w].addEventListener('click', function () {
+      var target = this.getAttribute('data-tab');
+      for (var i = 0; i < tabs.length; i++) {
+        var active = tabs[i].getAttribute('data-tab') === target;
+        tabs[i].classList.toggle('is-active', active);
+        tabs[i].setAttribute('aria-selected', active ? 'true' : 'false');
+      }
+      for (var j = 0; j < panes.length; j++) {
+        panes[j].classList.toggle('is-active', panes[j].getAttribute('data-pane') === target);
+      }
+    });
+  }
+
+  /* ── 交互式 E-Ink 纸墨试读器（字体 / 字号 / 页内脚注弹窗） ── */
+  var einkPage = document.getElementById('einkPage');
+  var fontBtns = document.querySelectorAll('#fontPicker [data-font]');
+  for (var f = 0; f < fontBtns.length; f++) {
+    fontBtns[f].addEventListener('click', function () {
+      var family = this.getAttribute('data-font');
+      if (einkPage && family) einkPage.style.fontFamily = family;
+      for (var i = 0; i < fontBtns.length; i++) {
+        fontBtns[i].classList.toggle('is-active', fontBtns[i] === this);
+      }
+    });
+  }
+  var sizeBtns = document.querySelectorAll('#sizePicker [data-size]');
+  for (var s = 0; s < sizeBtns.length; s++) {
+    sizeBtns[s].addEventListener('click', function () {
+      var sz = this.getAttribute('data-size');
+      if (einkPage && sz) einkPage.style.fontSize = sz + 'px';
+      for (var i = 0; i < sizeBtns.length; i++) {
+        sizeBtns[i].classList.toggle('is-active', sizeBtns[i] === this);
+      }
+    });
+  }
+  var fnBtn = document.getElementById('demoFnBtn');
+  var fnPop = document.getElementById('demoFnPop');
+  var fnClose = document.getElementById('demoFnClose');
+  if (fnBtn && fnPop) {
+    fnBtn.addEventListener('click', function () {
+      var open = fnPop.classList.toggle('is-open');
+      fnBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
+  if (fnClose && fnPop && fnBtn) {
+    fnClose.addEventListener('click', function () {
+      fnPop.classList.remove('is-open');
+      fnBtn.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  /* ── 截图灯箱 ────────────────────────────────────────────── */
+  var lb = document.getElementById('lightbox');
+  var lbImg = document.getElementById('lbImg');
+  var lastFocus = null;
+
+  function openLb(src, alt) {
+    lastFocus = document.activeElement;
+    lbImg.src = src;
+    lbImg.alt = alt || '';
+    lb.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+    document.getElementById('lbClose').focus();
+  }
+
+  function closeLb() {
+    lb.classList.remove('is-open');
+    lbImg.removeAttribute('src');
+    document.body.style.overflow = '';
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  var zooms = document.querySelectorAll('[data-zoom]');
+  for (var z = 0; z < zooms.length; z++) {
+    zooms[z].addEventListener('click', function () {
+      var src = this.getAttribute('data-lang-src-' + lang) || this.getAttribute('data-zoom');
+      var img = this.parentNode.querySelector('img');
+      openLb(src, img ? img.getAttribute('alt') : '');
+    });
+  }
+  lb.addEventListener('click', function (e) { if (e.target === lb) closeLb(); });
+  document.getElementById('lbClose').addEventListener('click', closeLb);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && lb.classList.contains('is-open')) closeLb();
+  });
+
+  /* ── 复制命令按钮 ────────────────────────────────────────── */
+  function bindCopy(btnId, text, keyLabel) {
+    var btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      function done() {
+        btn.textContent = t('copy.done');
+        btn.classList.add('is-ok');
+        setTimeout(function () {
+          btn.textContent = t(keyLabel);
+          btn.classList.remove('is-ok');
+        }, 1800);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else {
+        fallback();
+      }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+    });
+  }
+
+  bindCopy(
+    'copyXattr',
+    'xattr -dr com.apple.quarantine /Applications/InkLeaf.app',
+    'gate.copy'
+  );
+  bindCopy(
+    'copyBuild',
+    'git clone https://github.com/lpeixin/inkleaf.git\ncd inkleaf\nswift run InkLeaf',
+    'code.build.copy'
+  );
+
+  /* ── 滚动显现动画 ────────────────────────────────────────── */
+  var items = document.querySelectorAll('.rise');
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduce && 'IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          en.target.classList.add('in');
+          io.unobserve(en.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    for (var n = 0; n < items.length; n++) io.observe(items[n]);
+  } else {
+    for (var m = 0; m < items.length; m++) items[m].classList.add('in');
+  }
+
+  /* ── 累计访问量：读 GoatCounter 的公开计数接口 ────────────── */
+  function loadViews(retry) {
+    var chip = document.getElementById('gcViews');
+    if (!chip || !window.fetch) return;
+    var path = location.pathname.replace(/index\.html$/i, '') || '/';
+    fetch('https://lpeixin.goatcounter.com/counter/' + encodeURIComponent(path) + '.json')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var n = d ? parseInt(d.count, 10) : NaN;
+        /* 第一次访问时本页的计数可能还没落库，稍后补一次；再拿不到就继续隐藏 */
+        if (!isFinite(n) || n < 1) {
+          if (!retry) setTimeout(function () { loadViews(true); }, 1500);
+          return;
+        }
+        chip.querySelector('b').textContent = window.Intl ? n.toLocaleString('en-US') : String(n);
+        chip.hidden = false;
+      })
+      .catch(function () { /* 离线或被拦截：不显示这一项 */ });
+  }
+  loadViews();
+})();
+</script>
+</body>
+</html>
