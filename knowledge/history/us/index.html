@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="美国历史全景档案（1607–2026）：完整呈现美国建国过程、全部47任总统任期详情、国内外重大事件及国运宏观演变数据可视化。" />
+  <title>美利坚合众国历史全景档案 | 1607–2026</title>
+
+  <!-- Google Fonts: 古典衬线体 + 高可读性无衬线体 + 等宽数字字体 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- 顶部常驻档案导航栏 -->
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <a href="#top" class="brand" aria-label="返回顶部">
+        <span class="brand-seal" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="34" height="34" fill="none">
+            <circle cx="18" cy="18" r="16" stroke="currentColor" stroke-width="1.5" />
+            <circle cx="18" cy="18" r="13" stroke="currentColor" stroke-width="0.75" stroke-dasharray="2 2" />
+            <polygon points="18,6 20.8,14.2 29.5,14.2 22.4,19.3 25.1,27.5 18,22.4 10.9,27.5 13.6,19.3 6.5,14.2 15.2,14.2" fill="currentColor" opacity="0.9" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">美国历史全景档案</span>
+          <span class="brand-subtitle">THE AMERICAN CHRONICLE · 1607–2026</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a href="#founding" class="nav-link">建国序章</a>
+        <a href="#dashboard" class="nav-link">国运看板</a>
+        <a href="#timeline" class="nav-link">总统时间轴</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="search-box" role="search">
+          <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
+          <input
+            type="search"
+            id="globalSearch"
+            placeholder="搜索总统、年份、事件、政党…"
+            aria-label="全局搜索历史档案"
+            autocomplete="off"
+          />
+          <button type="button" id="clearSearchBtn" class="clear-search-btn" aria-label="清空搜索" hidden>
+            <i data-lucide="x" aria-hidden="true"></i>
+          </button>
+          <div id="searchDropdown" class="search-dropdown" role="listbox" hidden></div>
+        </div>
+
+        <button type="button" id="themeToggle" class="theme-toggle" aria-label="切换浅色或深色主题" title="切换主题">
+          <i data-lucide="moon" class="icon-moon" aria-hidden="true"></i>
+          <i data-lucide="sun" class="icon-sun" aria-hidden="true"></i>
+          <span class="theme-label">深色</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主体内容 -->
+  <main id="top">
+    <!-- 扉页 / Hero Section -->
+    <section class="hero-section">
+      <div class="container">
+        <div class="archival-frame hero-frame">
+          <div class="hero-ornament" aria-hidden="true">
+            <span class="ornament-line"></span>
+            <span class="ornament-text">NATIONAL ARCHIVES · 历史文献卷宗</span>
+            <span class="ornament-line"></span>
+          </div>
+
+          <h1 class="hero-title">美利坚合众国历史全景</h1>
+          <p class="hero-en-title">From Thirteen Colonies to the 47th Presidency</p>
+          <p class="hero-desc">
+            一部客观、详实的交互式编年档案。完整梳理从 1607 年詹姆斯敦殖民地建立、独立战争与联邦制宪，至 2024 年大选及 2025 年就职的第 47 任总统特朗普任期，呈现全部 47 任总统任期内政、世界变局联动与美国国运的宏观演进。
+          </p>
+
+          <div class="hero-cta">
+            <a href="#founding" class="btn btn-primary">
+              <i data-lucide="scroll-text" aria-hidden="true"></i>
+              <span>查阅建国序章</span>
+            </a>
+            <a href="#dashboard" class="btn btn-secondary">
+              <i data-lucide="line-chart" aria-hidden="true"></i>
+              <span>国运数据看板</span>
+            </a>
+            <a href="#timeline" class="btn btn-outline">
+              <i data-lucide="users" aria-hidden="true"></i>
+              <span>浏览 47 任总统</span>
+            </a>
+          </div>
+
+          <div class="hero-stats" aria-label="核心历史数据概览">
+            <div class="stat-item">
+              <span class="stat-value mono">47</span>
+              <span class="stat-label">任期总数（45 位人物）</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value mono">1607–2026</span>
+              <span class="stat-label">历史跨度四百余年</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value mono">13 → 50</span>
+              <span class="stat-label">联邦州扩张历程</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value mono">963万 km²</span>
+              <span class="stat-label">现代国土总面积</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value mono">3.4亿+</span>
+              <span class="stat-label">现代人口规模</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 快捷导航与总统索引条 -->
+    <section class="index-ribbon" aria-label="时期导航与总统索引">
+      <div class="container">
+        <div class="ribbon-top">
+          <div class="era-nav" id="eraNav"></div>
+          <button type="button" id="toggleIndexBtn" class="index-toggle-btn" aria-expanded="false" aria-controls="presidentIndexGrid">
+            <i data-lucide="layout-grid" aria-hidden="true"></i>
+            <span>总统编号索引 (1–47)</span>
+            <i data-lucide="chevron-down" class="chevron" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div id="presidentIndexGrid" class="president-index-grid" hidden></div>
+      </div>
+    </section>
+
+    <!-- 建国序章模块 (1607–1789) -->
+    <section id="founding" class="section founding-section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">PROLOGUE · 1607–1789</span>
+          <h2 class="section-title">建国序章：殖民地、独立与联邦制宪</h2>
+          <p class="section-subtitle">
+            在首位总统乔治·华盛顿于 1789 年宣誓就职之前，北美十三殖民地历经近两个世纪的开拓、冲突、独立战争与制度摸索，最终铸就了世界上第一部成文联邦宪法。点击任意节点查阅详档。
+          </p>
+        </div>
+        <div id="foundingTimeline" class="founding-grid"></div>
+      </div>
+    </section>
+
+    <!-- 美国国运变化数据可视化看板 -->
+    <section id="dashboard" class="section dashboard-section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">MACRO ANALYTICS · 国运量化观察</span>
+          <h2 class="section-title">美国国运演变数据看板</h2>
+          <p class="section-subtitle">
+            从大西洋沿岸的孤立小邦，到横跨两洋的工业强国，再到全球秩序主导者与多极化时代的核心力量。以下四组交互式图表随浅色/深色主题实时重绘，支持悬停解读与点击联动。
+          </p>
+        </div>
+
+        <div class="charts-grid">
+          <!-- 图表 1 -->
+          <article class="chart-card chart-card-wide">
+            <div class="chart-card-head">
+              <div>
+                <h3 class="chart-title">美国国运综合演进曲线（1789–2026）</h3>
+                <p class="chart-desc">基于领土完整、经济体量、科技实力、国际影响力与制度稳定性的历史相对指数（示意图）</p>
+              </div>
+              <span class="chart-badge mono">FIG. 01</span>
+            </div>
+            <div id="chartDestiny" class="chart-canvas chart-canvas-tall" aria-label="美国国运综合演进曲线"></div>
+          </article>
+
+          <!-- 图表 2 -->
+          <article class="chart-card">
+            <div class="chart-card-head">
+              <div>
+                <h3 class="chart-title">领土扩张与人口增长趋势</h3>
+                <p class="chart-desc">从最初 13 州到路易斯安那购地、美墨战争、阿拉斯加与夏威夷并入直至现代 50 州</p>
+              </div>
+              <span class="chart-badge mono">FIG. 02</span>
+            </div>
+            <div id="chartTerritory" class="chart-canvas" aria-label="领土扩张与人口增长趋势图"></div>
+          </article>
+
+          <!-- 图表 3 -->
+          <article class="chart-card">
+            <div class="chart-card-head">
+              <div>
+                <h3 class="chart-title">政党执政周期与历史分布</h3>
+                <p class="chart-desc">历代主要政党（联邦党、民主共和党、辉格党、民主党、共和党）执政年数与总统任期统计</p>
+              </div>
+              <span class="chart-badge mono">FIG. 03</span>
+            </div>
+            <div id="chartParties" class="chart-canvas" aria-label="政党执政周期与历史分布图"></div>
+          </article>
+
+          <!-- 图表 4 -->
+          <article class="chart-card chart-card-wide">
+            <div class="chart-card-head">
+              <div>
+                <h3 class="chart-title">重大内外冲击事件时间分布图</h3>
+                <p class="chart-desc">区分“美国国内大事件”与“世界大事件对美国的影响”，点击任意事件节点可直接联动跳转至对应历史时期或总统详档</p>
+              </div>
+              <span class="chart-badge mono">FIG. 04</span>
+            </div>
+            <div id="chartEvents" class="chart-canvas" aria-label="重大内外冲击事件时间分布图"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 47 任总统全景时间轴 -->
+    <section id="timeline" class="section timeline-section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">PRESIDENTIAL ARCHIVE · 1789–2026</span>
+          <h2 class="section-title">全部 47 任总统全景时间轴</h2>
+          <p class="section-subtitle">
+            完整收录自第 1 任乔治·华盛顿至第 47 任唐纳德·特朗普的全部 47 个总统任期（格罗弗·克利夫兰与唐纳德·特朗普的非连续任期均分别独立成档）。点击任意卡片可展开详情抽屉。
+          </p>
+        </div>
+
+        <!-- 多维筛选控制栏 -->
+        <div class="filter-panel">
+          <div class="filter-row">
+            <span class="filter-label">历史时期：</span>
+            <div class="filter-chips" id="eraFilterChips"></div>
+          </div>
+          <div class="filter-row">
+            <span class="filter-label">所属政党：</span>
+            <div class="filter-chips" id="partyFilterChips"></div>
+          </div>
+          <div class="filter-row filter-row-meta">
+            <div class="filter-toggles">
+              <button type="button" id="turningPointToggle" class="chip-toggle" aria-pressed="false">
+                <i data-lucide="sparkles" aria-hidden="true"></i>
+                <span>仅看国运关键转折点</span>
+              </button>
+              <button type="button" id="resetFiltersBtn" class="chip-reset">
+                <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+                <span>重置全部筛选</span>
+              </button>
+            </div>
+            <div class="result-summary">
+              当前显示 <strong id="resultCount" class="mono">47</strong> / 47 任总统
+            </div>
+          </div>
+        </div>
+
+        <!-- 总统时间轴容器 -->
+        <div id="presidentsTimeline" class="presidents-timeline"></div>
+
+        <!-- 无匹配结果提示 -->
+        <div id="emptyState" class="empty-state" hidden>
+          <i data-lucide="book-x" aria-hidden="true"></i>
+          <h3>未找到匹配的历史档案</h3>
+          <p>请尝试更换关键词（例如“林肯”、“大萧条”、“冷战”、“1929”、“贸易”）或重置筛选条件。</p>
+          <button type="button" id="emptyResetBtn" class="btn btn-secondary">重置筛选并查看全部</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h3 class="footer-title">美利坚合众国历史全景档案</h3>
+          <p class="footer-note">
+            本页面为纯静态前端历史可视化应用，全部数据按客观、中立的百科全书视角编纂，仅用于历史学习与宏观脉络梳理。
+          </p>
+        </div>
+        <div class="footer-meta">
+          <p><strong>特别说明：</strong>格罗弗·克利夫兰（第 22 任与第 24 任）及唐纳德·特朗普（第 45 任与第 47 任）均存在非连续任期，故美国历史上共产生 47 任总统、45 位不同个人。</p>
+          <p class="mono footer-copy">ARCHIVE COVERAGE: 1607–2026 · PURE STATIC HTML/CSS/JS · GITHUB PAGES READY</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>美国历史档案数字展陈</span>
+        <a href="#top" class="back-to-top">
+          <i data-lucide="arrow-up" aria-hidden="true"></i>
+          <span>返回顶部</span>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 详情抽屉 / 模态面板 -->
+  <div id="detailOverlay" class="detail-overlay" hidden aria-hidden="true">
+    <div class="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <div class="drawer-header">
+        <div class="drawer-header-meta">
+          <span id="drawerBadge" class="drawer-badge mono"></span>
+          <span id="drawerParty" class="party-pill"></span>
+          <span id="drawerEra" class="drawer-era-tag"></span>
+        </div>
+        <button type="button" id="closeDrawerBtn" class="drawer-close" aria-label="关闭详情面板">
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="drawer-body" id="drawerBody">
+        <div class="drawer-title-block">
+          <h2 id="drawerTitle" class="drawer-title"></h2>
+          <p id="drawerSubtitle" class="drawer-subtitle"></p>
+          <div id="drawerMetaGrid" class="drawer-meta-grid"></div>
+        </div>
+
+        <section class="drawer-section">
+          <h3 class="drawer-section-title">
+            <i data-lucide="landmark" aria-hidden="true"></i>
+            <span id="drawerDomesticHeading">任期内美国国内重大事件</span>
+          </h3>
+          <div id="drawerDomesticList" class="event-list"></div>
+        </section>
+
+        <section class="drawer-section">
+          <h3 class="drawer-section-title">
+            <i data-lucide="globe" aria-hidden="true"></i>
+            <span id="drawerWorldHeading">同期世界重大事件及对美国的影响</span>
+          </h3>
+          <div id="drawerWorldList" class="event-list world-event-list"></div>
+        </section>
+
+        <section class="drawer-section drawer-destiny-box">
+          <h3 class="drawer-section-title">
+            <i data-lucide="compass" aria-hidden="true"></i>
+            <span id="drawerDestinyHeading">任期与美国国运关联总结</span>
+          </h3>
+          <p id="drawerDestinyText" class="destiny-text"></p>
+          <div id="drawerTags" class="drawer-tags"></div>
+        </section>
+      </div>
+
+      <div class="drawer-footer">
+        <button type="button" id="prevItemBtn" class="drawer-nav-btn">
+          <i data-lucide="chevron-left" aria-hidden="true"></i>
+          <span id="prevItemLabel">上一任</span>
+        </button>
+        <span class="drawer-keyboard-hint">支持 ← / → 翻阅 · Esc 关闭</span>
+        <button type="button" id="nextItemBtn" class="drawer-nav-btn">
+          <span id="nextItemLabel">下一任</span>
+          <i data-lucide="chevron-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 第三方库（CDN） -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <!-- 模块化历史数据（全局命名空间，兼容 GitHub Pages 与本地 file:// 双模式） -->
+  <script src="js/data/eras.js"></script>
+  <script src="js/data/macro-trends.js"></script>
+  <script src="js/data/presidents-1.js"></script>
+  <script src="js/data/presidents-2.js"></script>
+  <script src="js/data/presidents-3.js"></script>
+
+  <!-- 图表渲染与核心交互 -->
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
