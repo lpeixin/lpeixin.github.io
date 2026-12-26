@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="新加坡历史与国运演进全览（14世纪—2026）：涵盖建国前五阶段历程、全部9任总统与4任总理双轨脉络、人均GDP与国运趋势、大国关系演变及全景大事年表。" />
+  <title>新加坡历史与国运演进全览 | 14世纪—2026</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="readingProgress" class="reading-progress" aria-hidden="true"></div>
+
+  <!-- 顶部固定导航栏 -->
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <div class="header-left">
+        <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="展开目录" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <a href="#top" class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+              <circle cx="18" cy="18" r="16" stroke="currentColor" stroke-width="1.8" />
+              <path d="M16 9a9 9 0 1 0 0 18 7 7 0 1 1 0-18Z" fill="currentColor" />
+              <circle cx="22.5" cy="12.5" r="1.4" fill="currentColor" />
+              <circle cx="25.8" cy="15.5" r="1.4" fill="currentColor" />
+              <circle cx="24.5" cy="19.6" r="1.4" fill="currentColor" />
+              <circle cx="20.4" cy="19.6" r="1.4" fill="currentColor" />
+              <circle cx="19.1" cy="15.5" r="1.4" fill="currentColor" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-title">新加坡历史与国运全览</span>
+            <span class="brand-sub">SINGAPORE CHRONICLE · 14C–2026</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="header-right">
+        <div class="search-wrap" role="search">
+          <svg class="search-ico" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" id="globalSearch" placeholder="搜索总统、总理、组屋、储备金、中美…" autocomplete="off" aria-label="全局实时搜索" />
+          <span id="searchHitBadge" class="search-hit-badge mono" hidden>0</span>
+          <button type="button" id="clearSearchBtn" class="clear-btn" aria-label="清空搜索" hidden>×</button>
+          <div id="searchDropdown" class="search-dropdown" role="listbox" hidden></div>
+        </div>
+
+        <button type="button" id="themeToggle" class="theme-toggle" aria-label="切换浅色或深色主题">
+          <span class="theme-ico" id="themeIcon" aria-hidden="true">🌙</span>
+          <span class="theme-lbl" id="themeLabel">滨海夜色</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 移动端目录遮罩 -->
+  <div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
+
+  <!-- 主布局：左侧固定大纲目录 + 右侧内容区 -->
+  <div class="app-layout" id="top">
+    <aside class="sidebar" id="sidebar" aria-label="章节大纲目录">
+      <div class="sidebar-inner">
+        <div class="sidebar-head">
+          <span>档案大纲</span>
+          <button type="button" id="closeSidebarBtn" class="sidebar-close" aria-label="收起目录">×</button>
+        </div>
+        <nav class="toc-nav" id="tocNav">
+          <a href="#hero" class="toc-link active">封面与核心指标</a>
+          <a href="#pre-independence" class="toc-link">一、建国前历史脉络</a>
+          <a href="#fortune-overview" class="toc-link">二、国运与经济总览</a>
+          <a href="#dual-track" class="toc-link">三、总统与总理双轨轴</a>
+          <a href="#presidents" class="toc-link">四、全部 9 任总统档案</a>
+          <div class="toc-sub" id="tocPresidents"></div>
+          <a href="#diplomacy" class="toc-link">五、大国关系演变</a>
+          <a href="#chronicle" class="toc-link">六、全景大事记年表</a>
+        </nav>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <!-- 封面 Hero -->
+      <section id="hero" class="hero-section">
+        <div class="hero-card">
+          <div class="hero-kicker">
+            <span>MAJULAH SINGAPURA · 前进吧，新加坡</span>
+          </div>
+          <h1 class="hero-title">新加坡历史与国运演进全览</h1>
+          <p class="hero-en">From Ancient Temasek to a Global City-State (14th Century – 2026)</p>
+          <p class="hero-desc">
+            以客观严谨的史学视角，完整呈现从古淡马锡、莱佛士开埠、日据“昭南岛”浩劫、1965 年被迫独立，至 2024 年第四代领导班子（黄循财）接棒、2025 年建国 60 周年（SG60）及第 9 任总统尚达曼任期的完整演进。通过<strong>元首（9 任总统）与首脑（4 任总理）双轨结构</strong>，解析小国在大国夹缝中的生存智慧与国运跃升。
+          </p>
+          <div class="hero-metrics">
+            <div class="metric">
+              <span class="metric-val mono">1965.8.9</span>
+              <span class="metric-lbl">正式独立建国日</span>
+            </div>
+            <div class="metric">
+              <span class="metric-val mono">9 任</span>
+              <span class="metric-lbl">历任国家元首（总统）</span>
+            </div>
+            <div class="metric">
+              <span class="metric-val mono">4 任</span>
+              <span class="metric-lbl">历任政府首脑（总理）</span>
+            </div>
+            <div class="metric">
+              <span class="metric-val mono">USD 9万+</span>
+              <span class="metric-lbl">现代人均 GDP 量级</span>
+            </div>
+            <div class="metric">
+              <span class="metric-val mono">735+ km²</span>
+              <span class="metric-lbl">填海扩张后现代面积</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 一、建国前历史脉络 -->
+      <section id="pre-independence" class="section-block">
+        <div class="section-head">
+          <span class="sec-kicker">CHAPTER 01 · PRE-INDEPENDENCE (14C–1965.8.9)</span>
+          <h2 class="sec-title">建国前历史脉络：从古淡马锡到被迫独立</h2>
+          <p class="sec-desc">从古老商港淡马锡到英帝国远东自由港，历经战火浩劫与反殖自治，最终在 1965 年 8 月 9 日意外开启独立建国之路。</p>
+        </div>
+        <div id="preIndepTimeline" class="pre-timeline"></div>
+      </section>
+
+      <!-- 二、国运与经济腾飞双轴趋势图 -->
+      <section id="fortune-overview" class="section-block">
+        <div class="section-head">
+          <span class="sec-kicker">CHAPTER 02 · NATIONAL FORTUNE &amp; GDP (1965–2026)</span>
+          <h2 class="sec-title">新加坡国运与经济腾飞双轴趋势图</h2>
+          <p class="sec-desc">呈现建国以来人均 GDP（美元，历史真实量级）与“国运综合指数（0–100，基于地缘安全、经济增速、社会稳定、国际枢纽地位建模之历史研究参考指数）”的演进。点击节点可直达对应总统时期。</p>
+        </div>
+        <div class="chart-panel">
+          <div id="chartFortuneGdp" class="chart-box chart-lg" aria-label="新加坡国运与人均GDP双轴趋势图"></div>
+        </div>
+      </section>
+
+      <!-- 三、总统（元首）与总理（首脑）双轨时间轴 -->
+      <section id="dual-track" class="section-block">
+        <div class="section-head">
+          <span class="sec-kicker">CHAPTER 03 · DUAL-TRACK LEADERSHIP (1959–2026)</span>
+          <h2 class="sec-title">总统（元首）与总理（首脑）双轨交互时间轴</h2>
+          <p class="sec-desc">直观对比 9 任总统与 4 任总理（李光耀、吴作栋、李显龙、黄循财）的任期重叠关系及 <strong>1991 年民选总统修宪分界线</strong>。点击任意总统色块，下方将平滑定位并高亮对应完整档案。</p>
+        </div>
+        <div class="chart-panel">
+          <div id="chartDualTrack" class="chart-box chart-md" aria-label="总统与总理双轨时间轴"></div>
+          <div class="acting-note">
+            <strong>短期代总统过渡注记：</strong>
+            杨锦成（Yeoh Ghim Seng，1970–1971、1981、1985 年三度代行总统职务）；
+            林金山（Lim Kim San，1993 年曾任总统顾问理事会主席代行）；
+            比莱（J. Y. Pillay，2017 年在哈莉玛就职前短期代行总统职务）。
+          </div>
+        </div>
+      </section>
+
+      <!-- 四、全部 9 任总统完整档案 -->
+      <section id="presidents" class="section-block">
+        <div class="section-head">
+          <span class="sec-kicker">CHAPTER 04 · ALL 9 PRESIDENTS (1965–2026)</span>
+          <h2 class="sec-title">全部 9 任总统与同期总理治理档案</h2>
+          <p class="sec-desc">按 5 个结构化维度完整收录每一位总统：基础档案、国内大事件、同期世界大事件及对新直接影响、外交关系与主要国家往来变动、国运与国力评估。</p>
+        </div>
+
+        <div class="inline-filter-bar">
+          <div class="filter-group" id="presStageFilters"></div>
+          <div class="filter-summary">当前显示 <strong id="presCount" class="mono">9</strong> / 9 任总统</div>
+        </div>
+
+        <div id="presidentsContainer" class="presidents-list"></div>
+      </section>
+
+      <!-- 五、大国关系与地缘平衡演进 -->
+      <section id="diplomacy" class="section-block">
+        <div class="section-head">
+          <span class="sec-kicker">CHAPTER 05 · GEOPOLITICS &amp; DIPLOMACY</span>
+          <h2 class="sec-title">大国关系与地缘平衡演进雷达图</h2>
+          <p class="sec-desc">切换四个关键历史阶段，动态观察新加坡与马来西亚、印尼、美国、中国、英国、东盟的关系紧密度及核心地缘议题演变。</p>
+        </div>
+
+        <div class="diplomacy-panel">
+          <div class="stage-switcher" id="diploStageBtns" role="tablist" aria-label="切换外交历史阶段"></div>
+          <div class="diplo-grid">
+            <div class="chart-panel diplo-chart-wrap">
+              <div id="chartDiplomacy" class="chart-box chart-md" aria-label="大国关系紧密度雷达图"></div>
+            </div>
+            <div class="diplo-cards-wrap">
+              <h3 id="diploStageTitle" class="diplo-stage-title"></h3>
+              <p id="diploStageDesc" class="diplo-stage-desc"></p>
+              <div id="diploCountryCards" class="diplo-country-cards"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 六、重大历史事件分类分布与全景大事记年表 -->
+      <section id="chronicle" class="section-block">
+        <div class="section-head">
+          <span class="sec-kicker">CHAPTER 06 · CHRONICLE &amp; EVENT ANALYTICS</span>
+          <h2 class="sec-title">重大历史事件分类分布与全景大事记年表</h2>
+          <p class="sec-desc">按“政治宪政、经济金融、外交国防、社会民生、危机灾难”统计独立以来的重大事件。<strong>点击图表任意柱条</strong>即可反向过滤下方大事记年表。</p>
+        </div>
+
+        <div class="chart-panel">
+          <div id="chartCategories" class="chart-box chart-sm" aria-label="重大历史事件分类统计图"></div>
+        </div>
+
+        <div class="inline-filter-bar chronicle-filters">
+          <div class="filter-group" id="chronicleCatFilters"></div>
+          <div class="filter-group" id="chronicleScopeFilters"></div>
+          <div class="filter-summary">共筛选出 <strong id="chronicleCount" class="mono">0</strong> 条记录</div>
+        </div>
+
+        <div id="chronicleList" class="chronicle-list"></div>
+      </section>
+
+      <!-- 页脚 -->
+      <footer class="site-footer">
+        <div class="footer-inner">
+          <div>
+            <strong>新加坡历史与国运演进全览</strong>
+            <p>零构建原生 ES Modules 纯静态项目 · 可直接部署 GitHub Pages · 所有历史评价保持客观中立百科视角。</p>
+          </div>
+          <div class="footer-right mono">
+            SG1819 · SG50 · SG60 · COVERAGE: 14C–2026
+          </div>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- 返回顶部按钮 -->
+  <button type="button" id="backToTop" class="back-to-top" aria-label="返回顶部" hidden>↑</button>
+
+  <!-- ECharts 5 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <!-- 原生 ES Modules 入口 -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
