@@ -404,9 +404,95 @@ mark.search-hl {
 .filter-summary strong { color: var(--accent-red); }
 
 /* ============================================================================
-   全部 9 任总统结构化详档卡片（5 维度）
+   以总理任期为主轴的 4 大世代容器 + 同期总统完整档案
    ============================================================================ */
-.presidents-list { display: flex; flex-direction: column; gap: 24px; }
+.presidents-list { display: flex; flex-direction: column; gap: 38px; }
+
+.pm-era-block {
+  display: flex; flex-direction: column; gap: 18px;
+  scroll-margin-top: calc(var(--header-h) + 18px);
+}
+.pm-era-block.flash-focus .pm-era-banner { animation: presFlash 1.5s ease; }
+
+.pm-era-banner {
+  padding: 20px 24px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-left: 5px solid var(--accent-red);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  box-shadow: var(--shadow-md);
+}
+.pm-era-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap; margin-bottom: 10px;
+}
+.pm-era-title-wrap { display: flex; align-items: center; gap: 14px; }
+.pm-gen-badge {
+  width: 52px; height: 52px; border-radius: var(--radius-sm); flex-shrink: 0;
+  background: var(--accent-red); color: #FFFFFF;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  line-height: 1.05;
+}
+.pm-gen-badge .gen-code { font-family: var(--font-mono); font-size: 1.05rem; font-weight: 800; }
+.pm-gen-badge .gen-lbl { font-size: 0.6rem; opacity: 0.9; }
+.pm-era-name { margin: 0; font-family: var(--font-serif); font-size: 1.52rem; font-weight: 900; }
+.pm-era-en { font-size: 0.86rem; color: var(--text-muted); font-style: italic; }
+
+.pm-era-meta { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.pm-era-summary { margin: 0 0 12px; font-size: 0.91rem; color: var(--text-secondary); line-height: 1.7; }
+.pm-era-highlights {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px 14px;
+  padding: 11px 14px; background: var(--bg-elevated);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 0.82rem; color: var(--text-primary);
+}
+.pm-era-hl-item::before { content: "▸ "; color: var(--accent-red); font-weight: 700; }
+
+.pm-era-pres-strip {
+  margin-top: 12px; padding-top: 11px; border-top: 1px dashed var(--border);
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-size: 0.8rem; color: var(--text-muted);
+}
+.pm-pres-chip {
+  padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--accent-jade); background: var(--accent-jade-soft);
+  color: var(--accent-jade); font-size: 0.76rem; font-weight: 600;
+  transition: all var(--transition);
+}
+.pm-pres-chip:hover { background: var(--accent-jade); color: #FFF; }
+.pm-pres-chip.is-overlap {
+  border-color: var(--accent-gold); background: var(--accent-gold-soft); color: var(--accent-gold);
+}
+.pm-pres-chip.is-overlap:hover { background: var(--accent-gold); color: #FFF; }
+
+.pm-era-children {
+  display: flex; flex-direction: column; gap: 18px;
+  position: relative; padding-left: 24px;
+}
+.pm-era-children::before {
+  content: ""; position: absolute; left: 8px; top: 6px; bottom: 6px;
+  width: 2px; background: linear-gradient(to bottom, var(--accent-red), var(--accent-gold), var(--accent-jade));
+  opacity: 0.65;
+}
+
+.overlap-card {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap;
+  padding: 13px 18px;
+  background: var(--accent-gold-soft);
+  border: 1px dashed var(--accent-gold);
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+}
+.overlap-body { flex: 1; min-width: 240px; line-height: 1.6; color: var(--text-primary); }
+.overlap-period { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; color: var(--accent-red); margin-left: 6px; }
+.overlap-jump {
+  padding: 5px 12px; border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-jade); background: var(--bg-surface);
+  color: var(--accent-jade); font-size: 0.78rem; font-weight: 600;
+  white-space: nowrap;
+}
+.overlap-jump:hover { background: var(--accent-jade); color: #FFF; }
 
 .pres-card {
   background: var(--bg-surface);
@@ -591,7 +677,7 @@ mark.search-hl {
 
 @media (max-width: 780px) {
   .hero-metrics { grid-template-columns: repeat(2, 1fr); }
-  .pre-events, .pres-profile-strip, .diplo-mini-list, .diplo-country-cards { grid-template-columns: 1fr; }
+  .pre-events, .pres-profile-strip, .diplo-mini-list, .diplo-country-cards, .pm-era-highlights { grid-template-columns: 1fr; }
   .chr-row { grid-template-columns: 74px 1fr; gap: 6px 10px; }
   .chr-body { grid-column: 1 / -1; }
   .chr-ref { grid-column: 1 / -1; text-align: left; }

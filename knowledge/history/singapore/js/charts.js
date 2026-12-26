@@ -7,6 +7,7 @@ import { gdpFortuneSeries, primeMinistersTrack, presidentsTrack, diplomacyStages
 const instances = {};
 let hooks = {
   onSelectPresident: null,
+  onSelectPm: null,
   onSelectCategory: null
 };
 let currentDiploStageId = diplomacyStages[3].id;
@@ -152,7 +153,7 @@ export function renderDualTrack(theme) {
 
   primeMinistersTrack.forEach((pm, idx) => {
     data.push({
-      value: [0, pm.start, pm.end, pm.name, pm.note, null],
+      value: [0, pm.start, pm.end, pm.name, `${pm.note} · 点击跳转至总理执政时期`, null, pm.pmId],
       itemStyle: { color: pmColors[idx % pmColors.length] }
     });
   });
@@ -160,7 +161,7 @@ export function renderDualTrack(theme) {
   presidentsTrack.forEach((pr, idx) => {
     const isElected = pr.number >= 5;
     data.push({
-      value: [1, pr.start, pr.end, `#${pr.number} ${pr.name}`, `${pr.mode} · 点击查看完整档案`, pr.number],
+      value: [1, pr.start, pr.end, `#${pr.number} ${pr.name}`, `${pr.mode} · 点击查看完整档案`, pr.number, null],
       itemStyle: { color: isElected ? (idx % 2 === 0 ? p.jade : p.blue) : (idx % 2 === 0 ? p.gold : p.red) }
     });
   });
@@ -333,7 +334,9 @@ export function renderDualTrack(theme) {
   chart.off("click");
   chart.on("click", (params) => {
     const presNum = params.value && params.value[5];
+    const pmId = params.value && params.value[6];
     if (presNum && hooks.onSelectPresident) hooks.onSelectPresident(presNum);
+    else if (pmId && hooks.onSelectPm) hooks.onSelectPm(pmId);
   });
 }
 
