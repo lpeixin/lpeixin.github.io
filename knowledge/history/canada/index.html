@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="加拿大历史与历任总理全景图谱（原住民时代—2026）：涵盖建国前历史脉络、全部24位总理（共30个执政期）、国运周期演变、领土扩张与美加联动分析。" />
+  <title>加拿大历史与历任总理全景图谱 | 1867–2026</title>
+
+  <!-- Google Fonts: 古典衬线体 + 现代无衬线体 + 等宽数字字体 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700;900&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- 顶部阅读进度条 -->
+  <div id="readingProgress" class="reading-progress" aria-hidden="true"></div>
+
+  <!-- 顶部固定导航与实时搜索栏 -->
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <a href="#top" class="brand" aria-label="返回顶部">
+        <span class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+            <path d="M18 3L20.7 11.2L24.5 9.8L22.9 15.8L29.6 13.8L28.2 17.5L32 19.6L26.2 22.8L27 26L19.4 25.2L19.4 33H16.6L16.6 25.2L9 26L9.8 22.8L4 19.6L7.8 17.5L6.4 13.8L13.1 15.8L11.5 9.8L15.3 11.2L18 3Z" fill="currentColor" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">加拿大历史全景图谱</span>
+          <span class="brand-subtitle">CONFEDERATION &amp; PM ATLAS · 1867–2026</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a href="#pre-confederation" class="nav-link">建国前脉络</a>
+        <a href="#dashboard" class="nav-link">国运仪表盘</a>
+        <a href="#fortune-cycles" class="nav-link">国运周期</a>
+        <a href="#timeline" class="nav-link">历任总理</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="search-box" role="search">
+          <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
+          <input
+            type="search"
+            id="globalSearch"
+            placeholder="搜索总理、法案、年份、美加… ( / )"
+            aria-label="全局搜索加拿大历史档案"
+            autocomplete="off"
+          />
+          <button type="button" id="clearSearchBtn" class="clear-search-btn" aria-label="清空搜索" hidden>
+            <i data-lucide="x" aria-hidden="true"></i>
+          </button>
+          <div id="searchDropdown" class="search-dropdown" role="listbox" hidden></div>
+        </div>
+
+        <button type="button" id="themeToggle" class="theme-toggle" aria-label="切换浅色或深色主题" title="切换主题">
+          <i data-lucide="moon" class="icon-moon" aria-hidden="true"></i>
+          <i data-lucide="sun" class="icon-sun" aria-hidden="true"></i>
+          <span class="theme-label">夜览</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- 扉页 / Hero Section -->
+    <section class="hero-section">
+      <div class="container">
+        <div class="hero-card">
+          <div class="hero-kicker">
+            <span class="kicker-rule"></span>
+            <span>FROM SEA TO SEA · A MARI USQUE AD MARE</span>
+            <span class="kicker-rule"></span>
+          </div>
+          <h1 class="hero-title">加拿大历史与历任总理全景图谱</h1>
+          <p class="hero-subtitle-en">Indigenous Heritage, Confederation &amp; All 24 Prime Ministers (Pre-1867 – 2026)</p>
+          <p class="hero-desc">
+            一部纯静态、交互式的加拿大历史与治理全景档案。完整梳理从原住民文明、新法兰西与英法七年战争到《1867年英属北美法案》，并按精确任期完整收录全部 <strong>24 位加拿大总理（含非连续执政共 30 个执政期）</strong>，直至今任第 24 任总理马克·卡尼，立体呈现加拿大主权演进、领土扩张、福利国家成型与北美美加联动脉络。
+          </p>
+
+          <div class="hero-cta">
+            <a href="#pre-confederation" class="btn btn-primary">
+              <i data-lucide="compass" aria-hidden="true"></i>
+              <span>建国前历史脉络</span>
+            </a>
+            <a href="#dashboard" class="btn btn-secondary">
+              <i data-lucide="bar-chart-3" aria-hidden="true"></i>
+              <span>国运与任期图表</span>
+            </a>
+            <a href="#timeline" class="btn btn-outline">
+              <i data-lucide="users" aria-hidden="true"></i>
+              <span>浏览全部 24 位总理</span>
+            </a>
+          </div>
+
+          <div class="hero-metrics" aria-label="核心历史指标">
+            <div class="metric">
+              <span class="metric-value mono">24 位</span>
+              <span class="metric-label">历任总理（30 个执政期）</span>
+            </div>
+            <div class="metric">
+              <span class="metric-value mono">1867–2026</span>
+              <span class="metric-label">联邦历史跨度</span>
+            </div>
+            <div class="metric">
+              <span class="metric-value mono">4 省 → 10省3区</span>
+              <span class="metric-label">联邦版图扩张历程</span>
+            </div>
+            <div class="metric">
+              <span class="metric-value mono">998万 km²</span>
+              <span class="metric-label">世界第二大国土</span>
+            </div>
+            <div class="metric">
+              <span class="metric-value mono">4100万+</span>
+              <span class="metric-label">现代人口规模</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 时代快速导航锚点与总理索引 -->
+    <section class="anchor-ribbon" aria-label="时代导航与总理索引">
+      <div class="container">
+        <div class="ribbon-bar">
+          <div class="era-anchors" id="eraAnchors"></div>
+          <button type="button" id="togglePmIndexBtn" class="index-toggle-btn" aria-expanded="false" aria-controls="pmIndexGrid">
+            <i data-lucide="grid-3x3" aria-hidden="true"></i>
+            <span>总理速查索引 (1–24)</span>
+            <i data-lucide="chevron-down" class="chevron" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div id="pmIndexGrid" class="pm-index-grid" hidden></div>
+      </div>
+    </section>
+
+    <!-- 一、建国前历史脉络 -->
+    <section id="pre-confederation" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">PRE-CONFEDERATION · 原住民时代 — 1867</span>
+          <h2 class="section-title">建国前历史脉络：从原住民文明到联邦成立</h2>
+          <p class="section-subtitle">
+            在 1867 年 7 月 1 日联邦正式诞生之前，这片北美北方土地历经了万年原住民文明、法英殖民争霸、美国独立后的效忠派北迁、1812 年战争洗礼与民主责任制探索。点击任意节点展开详档。
+          </p>
+        </div>
+        <div id="preConfederationGrid" class="pre-confed-grid"></div>
+      </div>
+    </section>
+
+    <!-- 二、交互式数据可视化仪表盘 -->
+    <section id="dashboard" class="section dashboard-section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">DATA VISUALIZATION · 宏观与主权演进</span>
+          <h2 class="section-title">加拿大国运与执政全景仪表盘</h2>
+          <p class="section-subtitle">
+            所有图表基于 ECharts 渲染并随浅色/深色主题实时重绘。点击“总理执政时长排行图”中的任意条形，即可直接打开该总理的深度档案。
+          </p>
+        </div>
+
+        <div class="charts-grid">
+          <!-- 图表 1 -->
+          <article class="chart-card chart-wide">
+            <div class="chart-head">
+              <div>
+                <h3 class="chart-title">加拿大国运综合指数与主权演进趋势（1867–2026）</h3>
+                <p class="chart-desc">复合对比“主权独立度”（殖民地 → 自治领 → 威斯敏斯特法案 → 1982 修宪完全独立）与“经济与综合国力相对指数”</p>
+              </div>
+              <span class="chart-tag mono">CHART 01</span>
+            </div>
+            <div id="chartFortune" class="chart-canvas chart-tall" aria-label="加拿大国运综合指数与主权演进趋势图"></div>
+          </article>
+
+          <!-- 图表 2 -->
+          <article class="chart-card chart-wide">
+            <div class="chart-head">
+              <div>
+                <h3 class="chart-title">历任总理执政时长与政党轮替全景排行（24 位总理）</h3>
+                <p class="chart-desc">按累计执政天数/年数直观对比（如麦肯齐·金逾 21 年 vs 查尔斯·塔珀 69 天），红=自由党，蓝=保守党/进步保守党；点击条形直达档案</p>
+              </div>
+              <span class="chart-tag mono">CHART 02</span>
+            </div>
+            <div id="chartTenure" class="chart-canvas chart-extra-tall" aria-label="历任总理执政时长排行图"></div>
+          </article>
+
+          <!-- 图表 3 -->
+          <article class="chart-card chart-wide">
+            <div class="chart-head">
+              <div>
+                <h3 class="chart-title">领土扩张与联邦版图演进时间轴（1867–1999）</h3>
+                <p class="chart-desc">展示从 1867 年最初 4 省逐步吸纳曼尼托巴、BC 省、爱德华王子岛、阿尔伯塔、萨斯喀彻温、纽芬兰及努纳武特的完整历程</p>
+              </div>
+              <span class="chart-tag mono">CHART 03</span>
+            </div>
+            <div id="chartTerritory" class="chart-canvas" aria-label="领土扩张与联邦版图演进图"></div>
+            <div id="territorySteps" class="territory-steps" aria-label="联邦版图里程碑列表"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 三、国运周期与宏观脉络分析 -->
+    <section id="fortune-cycles" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">MACRO CYCLES · 长期国运结构剖析</span>
+          <h2 class="section-title">加拿大六大国运周期：主权、经济与美加关系</h2>
+          <p class="section-subtitle">
+            从依赖大英帝国保护的松散自治领，到与美国深度整合又努力保持政策独立的中等强国，六个阶段清晰勾勒了加拿大经济结构与地缘平衡的演变。
+          </p>
+        </div>
+        <div id="fortuneCyclesGrid" class="fortune-cycles-grid"></div>
+      </div>
+    </section>
+
+    <!-- 四、全部 24 位总理全景时间轴 -->
+    <section id="timeline" class="section timeline-section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">PRIME MINISTERS ARCHIVE · 1867–2026</span>
+          <h2 class="section-title">历任总理全景时间轴（全部 24 位 · 30 个执政期）</h2>
+          <p class="section-subtitle">
+            包含约翰·A·麦克唐纳、阿瑟·米恩、麦肯齐·金与皮埃尔·特鲁多的全部非连续任期，以及查尔斯·塔珀（69天）、约翰·特纳（79天）、金·坎贝尔（132天）等过渡总理，直至今任第 24 任马克·卡尼。
+          </p>
+        </div>
+
+        <!-- 多维组合筛选面板 -->
+        <div class="filter-panel">
+          <div class="filter-row">
+            <span class="filter-label">历史时期：</span>
+            <div class="filter-chips" id="eraFilterChips"></div>
+          </div>
+          <div class="filter-row">
+            <span class="filter-label">执政党派：</span>
+            <div class="filter-chips" id="partyFilterChips"></div>
+          </div>
+          <div class="filter-row">
+            <span class="filter-label">事件类别：</span>
+            <div class="filter-chips" id="categoryFilterChips"></div>
+          </div>
+          <div class="filter-footer">
+            <button type="button" id="resetFiltersBtn" class="reset-btn">
+              <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+              <span>重置全部筛选与搜索</span>
+            </button>
+            <div class="result-stats">
+              匹配结果：<strong id="resultCount" class="mono">24</strong> / 24 位总理
+            </div>
+          </div>
+        </div>
+
+        <!-- 总理卡片流 -->
+        <div id="pmTimeline" class="pm-timeline"></div>
+
+        <!-- 无匹配状态 -->
+        <div id="emptyState" class="empty-state" hidden>
+          <i data-lucide="file-search" aria-hidden="true"></i>
+          <h3>未找到匹配的历史档案</h3>
+          <p>请尝试更换关键词（如“维米岭”、“宪章”、“Medicare”、“NAFTA”、“卡尼”、“1982”）或重置筛选条件。</p>
+          <button type="button" id="emptyResetBtn" class="btn btn-primary">重置全部筛选</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h3 class="footer-title">加拿大历史与历任总理全景图谱</h3>
+          <p class="footer-note">
+            纯静态 HTML + CSS + 原生 JavaScript 架构，零构建步骤，可直接推送至 GitHub Pages 部署或本地浏览器直接打开使用。内容保持客观、中立的史学百科视角。
+          </p>
+        </div>
+        <div class="footer-meta">
+          <p><strong>数据口径说明：</strong>加拿大历史上共产生 24 位独立总理、合计 30 个内阁执政期（麦克唐纳 2 次、米恩 2 次、麦肯齐·金 3 次、皮埃尔·特鲁多 2 次）。现任第 24 任总理马克·卡尼条目基于截至 2026 年的公开事实记录。</p>
+          <p class="mono footer-copy">ARCHIVE: PRE-1867 – 2026 · ZERO-BUILD STATIC · GITHUB PAGES READY</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>快捷键：按 <code>/</code> 聚焦搜索 · 弹窗内 <code>← / →</code> 翻阅 · <code>Esc</code> 关闭</span>
+        <a href="#top" class="footer-top-link">
+          <i data-lucide="arrow-up" aria-hidden="true"></i>
+          <span>返回顶部</span>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 悬浮返回顶部按钮 -->
+  <button type="button" id="floatingTopBtn" class="floating-top-btn" aria-label="返回顶部" hidden>
+    <i data-lucide="arrow-up" aria-hidden="true"></i>
+  </button>
+
+  <!-- 深度档案模态框 / 抽屉 -->
+  <div id="detailOverlay" class="detail-overlay" hidden aria-hidden="true">
+    <div class="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <div class="drawer-header">
+        <div class="drawer-badges">
+          <span id="drawerNumber" class="drawer-num mono"></span>
+          <span id="drawerParty" class="party-badge"></span>
+          <span id="drawerEra" class="drawer-era"></span>
+        </div>
+        <button type="button" id="closeDrawerBtn" class="drawer-close" aria-label="关闭档案">
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <!-- 标签页切换（仅总理详情展示） -->
+      <div class="drawer-tabs" id="drawerTabs" role="tablist">
+        <button type="button" class="drawer-tab active" data-tab="overview" role="tab" aria-selected="true">基础档案与核心事件</button>
+        <button type="button" class="drawer-tab" data-tab="world" role="tab" aria-selected="false">世界局势与北美联动</button>
+        <button type="button" class="drawer-tab" data-tab="fortune" role="tab" aria-selected="false">国运评价与争议</button>
+      </div>
+
+      <div class="drawer-body" id="drawerBody">
+        <div class="drawer-hero">
+          <h2 id="drawerTitle" class="drawer-title"></h2>
+          <p id="drawerEnTitle" class="drawer-en-title"></p>
+          <div id="drawerMetaGrid" class="drawer-meta-grid"></div>
+          <div id="drawerTermsBox" class="drawer-terms-box"></div>
+        </div>
+
+        <div id="tabPanelOverview" class="tab-panel active">
+          <section class="drawer-section">
+            <h3 class="drawer-sec-title"><i data-lucide="landmark" aria-hidden="true"></i><span id="domesticHeading">任内加拿大核心大事件</span></h3>
+            <div id="drawerDomesticList" class="event-cards"></div>
+          </section>
+        </div>
+
+        <div id="tabPanelWorld" class="tab-panel">
+          <section class="drawer-section">
+            <h3 class="drawer-sec-title"><i data-lucide="globe" aria-hidden="true"></i><span id="worldHeading">同期世界大事件</span></h3>
+            <div id="drawerWorldList" class="event-cards world-cards"></div>
+          </section>
+          <section class="drawer-section na-linkage-box" id="naLinkageSection">
+            <h3 class="drawer-sec-title"><i data-lucide="link-2" aria-hidden="true"></i><span>美加关系与北美联动影响</span></h3>
+            <p id="drawerNaLinkage" class="linkage-text"></p>
+          </section>
+        </div>
+
+        <div id="tabPanelFortune" class="tab-panel">
+          <section class="drawer-section fortune-eval-box">
+            <h3 class="drawer-sec-title"><i data-lucide="compass" aria-hidden="true"></i><span id="fortuneHeading">对加拿大长期国运的贡献与影响</span></h3>
+            <p id="drawerFortuneText" class="fortune-text"></p>
+          </section>
+          <section class="drawer-section" id="controversySection">
+            <h3 class="drawer-sec-title"><i data-lucide="scale" aria-hidden="true"></i><span>历史争议与局限</span></h3>
+            <p id="drawerControversyText" class="fortune-text"></p>
+          </section>
+          <div id="drawerTags" class="drawer-tags"></div>
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        <button type="button" id="prevBtn" class="drawer-nav-btn">
+          <i data-lucide="chevron-left" aria-hidden="true"></i>
+          <span id="prevLabel">上一位</span>
+        </button>
+        <span class="drawer-hint">← / → 切换 · Esc 关闭</span>
+        <button type="button" id="nextBtn" class="drawer-nav-btn">
+          <span id="nextLabel">下一位</span>
+          <i data-lucide="chevron-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 第三方 CDN：ECharts 5 + Lucide 图标 -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <!-- 模块化历史数据文件 -->
+  <script src="js/data/pre_confederation.js"></script>
+  <script src="js/data/pms_1867_1920.js"></script>
+  <script src="js/data/pms_1920_1968.js"></script>
+  <script src="js/data/pms_1968_2003.js"></script>
+  <script src="js/data/pms_2003_2026.js"></script>
+  <script src="js/data/macro_fortune.js"></script>
+
+  <!-- 图表、搜索与主应用 -->
+  <script src="js/charts.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
