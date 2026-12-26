@@ -185,13 +185,22 @@ export function renderDualTrack(theme) {
           </div>`;
       }
     },
-    grid: { left: 108, right: 26, top: 38, bottom: 42 },
+    grid: { left: 112, right: 32, top: 64, bottom: 56 },
     xAxis: {
       type: "value",
       min: 1958,
       max: 2027,
+      interval: 10,
       axisLine: { lineStyle: { color: p.axis } },
-      axisLabel: { color: p.muted, fontFamily: "JetBrains Mono, monospace", fontSize: 11, formatter: (v) => String(v) },
+      axisTick: { show: true, lineStyle: { color: p.axis } },
+      axisLabel: {
+        color: p.muted,
+        fontFamily: "JetBrains Mono, monospace",
+        fontSize: 11,
+        showMinLabel: false,
+        showMaxLabel: false,
+        formatter: (v) => (v % 10 === 0 ? String(v) : "")
+      },
       splitLine: { lineStyle: { color: p.split, type: "dashed" } }
     },
     yAxis: {
@@ -207,44 +216,113 @@ export function renderDualTrack(theme) {
           const catIdx = api.value(0);
           const start = api.coord([api.value(1), catIdx]);
           const end = api.coord([api.value(2), catIdx]);
-          const height = api.size([0, 1])[1] * 0.48;
-          const label = api.value(3);
-          const width = Math.max(8, end[0] - start[0] - 2);
-          return {
-            type: "group",
-            children: [
-              {
-                type: "rect",
-                shape: { x: start[0], y: start[1] - height / 2, width, height, r: 4 },
-                style: { fill: api.style().fill, opacity: 0.9 }
-              },
-              {
-                type: "text",
-                style: {
-                  text: width > 56 ? label : "",
-                  x: start[0] + width / 2,
-                  y: start[1],
-                  fill: "#FFFFFF",
-                  font: "600 11px Inter, Noto Sans SC, sans-serif",
-                  textAlign: "center",
-                  textVerticalAlign: "middle"
-                }
+          const bandH = api.size([0, 1])[1];
+          const height = Math.min(54, bandH * 0.44);
+          const rawLabel = String(api.value(3));
+          const width = Math.max(10, end[0] - start[0] - 2);
+          const cx = start[0] + width / 2;
+          const cy = start[1];
+
+          const children = [
+            {
+              type: "rect",
+              shape: { x: start[0], y: cy - height / 2, width, height, r: 4 },
+              style: { fill: api.style().fill, opacity: 0.94 }
+            }
+          ];
+
+          if (width >= 78) {
+            // 宽色块：居中完整显示
+            children.push({
+              type: "text",
+              style: {
+                text: rawLabel,
+                x: cx,
+                y: cy,
+                fill: "#FFFFFF",
+                font: "600 11.5px Inter, Noto Sans SC, sans-serif",
+                textAlign: "center",
+                textVerticalAlign: "middle"
               }
-            ]
-          };
+            });
+          } else if (width >= 54 && rawLabel.includes(" ")) {
+            // 中等偏窄色块（如 #1 尤索夫·伊萨）：双行居中紧凑显示
+            const parts = rawLabel.split(" ");
+            const line1 = parts[0];
+            const line2 = parts.slice(1).join(" ");
+            children.push({
+              type: "text",
+              style: {
+                text: `${line1}\n${line2}`,
+                x: cx,
+                y: cy,
+                fill: "#FFFFFF",
+                font: "600 10px Inter, Noto Sans SC, sans-serif",
+                lineHeight: 13,
+                textAlign: "center",
+                textVerticalAlign: "middle"
+              }
+            });
+          } else {
+            // 较窄色块（如 #3 蒂凡那、#9 尚达曼、黄循财 (4G)）：外部清晰引线标注，绝不截断
+            const isTopRow = catIdx === 1;
+            const stemEndY = isTopRow ? cy - height / 2 - 11 : cy + height / 2 + 11;
+            const textY = isTopRow ? stemEndY - 3 : stemEndY + 3;
+            const isNearRight = api.value(2) >= 2025;
+            children.push({
+              type: "line",
+              shape: { x1: cx, y1: isTopRow ? cy - height / 2 : cy + height / 2, x2: cx, y2: stemEndY },
+              style: { stroke: api.style().fill, lineWidth: 1.4 }
+            });
+            children.push({
+              type: "circle",
+              shape: { cx, cy: stemEndY, r: 2.2 },
+              style: { fill: api.style().fill }
+            });
+            children.push({
+              type: "text",
+              style: {
+                text: rawLabel,
+                x: isNearRight ? end[0] - 2 : cx,
+                y: textY,
+                fill: p.text,
+                font: "600 10.5px Inter, Noto Sans SC, sans-serif",
+                textAlign: isNearRight ? "right" : "center",
+                textVerticalAlign: isTopRow ? "bottom" : "top"
+              }
+            });
+          }
+
+          return { type: "group", children };
         },
         encode: { x: [1, 2], y: 0 },
         data,
+        z: 2,
         markLine: {
           silent: true,
-          symbol: "none",
-          lineStyle: { color: p.red, type: "dashed", width: 2 },
+          symbol: ["none", "circle"],
+          symbolSize: 6,
+          z: 10,
+          lineStyle: {
+            color: p.dark ? "#FDE047" : "#1E252B",
+            type: "dashed",
+            width: 2,
+            shadowColor: p.dark ? "rgba(0,0,0,0.65)" : "rgba(255,255,255,0.95)",
+            shadowBlur: 3
+          },
           label: {
+            show: true,
+            position: "end",
+            distance: 10,
             formatter: "1991 民选总统修宪",
-            color: p.red,
+            color: p.dark ? "#0B1320" : "#FFFFFF",
+            backgroundColor: p.red,
+            borderColor: p.tipBg,
+            borderWidth: 1.5,
+            borderRadius: 4,
+            padding: [4, 9],
             fontSize: 11,
-            fontWeight: 700,
-            position: "insideEndTop"
+            fontWeight: 700
           },
           data: [{ xAxis: 1991.85 }]
         }
