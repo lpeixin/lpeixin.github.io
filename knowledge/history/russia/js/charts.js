@@ -176,30 +176,47 @@ window.RUCharts = (function () {
       },
       yAxis: {
         type: "value",
-        min: -105,
-        max: 105,
+        min: -100,
+        max: 100,
         axisLabel: { color: p.muted, fontFamily: "JetBrains Mono, monospace", fontSize: 10.5 },
         splitLine: { lineStyle: { color: p.split, type: "dashed" } }
-      },
-      visualMap: {
-        show: false,
-        pieces: [
-          { lt: 0, color: p.red },
-          { gte: 0, color: p.blue }
-        ]
       },
       series: [
         {
           name: target.label,
           type: "line",
           smooth: 0.25,
+          symbol: "circle",
           symbolSize: 8,
-          data: target.series.map((d) => d.score),
-          lineStyle: { width: 3 },
+          data: target.series.map((d) => ({
+            value: d.score,
+            itemStyle: {
+              color: d.score < 0 ? p.red : p.blue,
+              borderColor: p.tipBg,
+              borderWidth: 1.5
+            }
+          })),
+          lineStyle: {
+            width: 3,
+            color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: p.blue },
+              { offset: 0.499, color: p.blue },
+              { offset: 0.5, color: p.red },
+              { offset: 1, color: p.red }
+            ])
+          },
+          areaStyle: {
+            origin: 0,
+            color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: p.dark ? "rgba(100,166,189,0.25)" : "rgba(30,58,95,0.18)" },
+              { offset: 0.5, color: "rgba(0,0,0,0.01)" },
+              { offset: 1, color: p.dark ? "rgba(200,55,55,0.25)" : "rgba(139,30,36,0.16)" }
+            ])
+          },
           markLine: {
             silent: true,
             symbol: "none",
-            lineStyle: { color: p.muted, type: "solid", width: 1 },
+            lineStyle: { color: p.muted, type: "solid", width: 1.2 },
             data: [{ yAxis: 0 }]
           }
         }
