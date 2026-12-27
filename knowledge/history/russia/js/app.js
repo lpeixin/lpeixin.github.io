@@ -11,8 +11,12 @@
   const S = window.RUSearch;
 
   function initialTheme() {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (saved === "light" || saved === "dark") return saved;
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === "light" || saved === "dark") return saved;
+    } catch {
+      // Ignore storage access errors
+    }
     return "light"; // 默认冬宫羊皮纸与帝国金
   }
 
@@ -69,15 +73,23 @@
   };
 
   function refreshIcons() {
-    if (window.lucide && typeof window.lucide.createIcons === "function") window.lucide.createIcons();
+    try {
+      if (window.lucide && typeof window.lucide.createIcons === "function") window.lucide.createIcons();
+    } catch {
+      // Ignore icon CDN errors
+    }
   }
 
-  function applyTheme(theme) {
+  function applyTheme(theme, syncCharts = true) {
     state.theme = theme === "dark" ? "dark" : "light";
     dom.html.setAttribute("data-theme", state.theme);
-    localStorage.setItem(THEME_KEY, state.theme);
-    dom.themeLabel.textContent = state.theme === "dark" ? "羊皮" : "墨夜";
-    if (window.RUCharts) window.RUCharts.updateTheme(state.theme);
+    try {
+      localStorage.setItem(THEME_KEY, state.theme);
+    } catch {
+      // Ignore storage access errors
+    }
+    if (dom.themeLabel) dom.themeLabel.textContent = state.theme === "dark" ? "羊皮" : "墨夜";
+    if (syncCharts && window.RUCharts) window.RUCharts.updateTheme(state.theme);
   }
 
   function renderRegimeStrip() {
@@ -437,7 +449,7 @@
   }
 
   function init() {
-    applyTheme(state.theme);
+    applyTheme(state.theme, false);
     renderRegimeStrip();
     renderFortuneBtns();
     renderLeaderFilters();
@@ -447,7 +459,11 @@
     renderDiplomacySection();
     bindEvents();
     refreshIcons();
-    if (window.RUCharts) window.RUCharts.init({ onSelectLeader: focusAndOpenLeader });
+    try {
+      if (window.RUCharts) window.RUCharts.init({ onSelectLeader: focusAndOpenLeader });
+    } catch (err) {
+      console.error("RUCharts init error:", err);
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

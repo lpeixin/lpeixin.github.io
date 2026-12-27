@@ -37,8 +37,12 @@ window.RUCharts = (function () {
     const el = document.getElementById("chartFortune");
     const data = window.RUHistory?.fortuneSeries || [];
     if (!el || !data.length) return;
+    if (!window.echarts) {
+      fallback("chartFortune");
+      return;
+    }
     const p = palette(theme);
-    const chart = instances.fortune || echarts.init(el);
+    const chart = instances.fortune || window.echarts.init(el);
     instances.fortune = chart;
 
     const dimMeta = {
@@ -70,7 +74,7 @@ window.RUCharts = (function () {
             lineStyle: { width: 3, color: dimMeta[dim].color },
             itemStyle: { color: p.gold, borderColor: dimMeta[dim].color, borderWidth: 2 },
             areaStyle: {
-              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [
                 { offset: 0, color: p.dark ? "rgba(212,175,55,0.28)" : "rgba(30,58,95,0.22)" },
                 { offset: 1, color: "rgba(0,0,0,0.01)" }
               ])
@@ -141,8 +145,12 @@ window.RUCharts = (function () {
     const list = window.RUHistory?.diplomacy || [];
     const target = list.find((c) => c.id === countryId) || list[0];
     if (!el || !target) return;
+    if (!window.echarts) {
+      fallback("chartDiplomacy");
+      return;
+    }
     const p = palette(theme);
-    const chart = instances.diplo || echarts.init(el);
+    const chart = instances.diplo || window.echarts.init(el);
     instances.diplo = chart;
 
     chart.setOption({
@@ -214,9 +222,16 @@ window.RUCharts = (function () {
   }
 
   function updateTheme(theme) {
-    if (!window.echarts) return;
-    renderFortune(theme, activeFortuneDim);
-    renderDiplomacy(theme, activeDiploId);
+    if (!window.echarts) {
+      ["chartFortune", "chartDiplomacy"].forEach(fallback);
+      return;
+    }
+    try {
+      renderFortune(theme, activeFortuneDim);
+      renderDiplomacy(theme, activeDiploId);
+    } catch (err) {
+      console.error("RUCharts updateTheme error:", err);
+    }
   }
 
   return { init, updateTheme, renderFortune, renderDiplomacy };
