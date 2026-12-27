@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="俄罗斯、沙皇俄国与前苏联历史全景交互档案（862–2026）：完整呈现政权交替、全部历代核心领导人、国运四维曲线、世界联动事件与大国外交演变。" />
+  <title>俄罗斯历史全景档案 | 沙俄·苏联·联邦 (862–2026)</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="readingProgress" class="reading-progress" aria-hidden="true"></div>
+
+  <!-- 顶部常驻导航与实时搜索栏 -->
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <a href="#top" class="brand" aria-label="返回顶部">
+        <span class="brand-crest" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+            <rect x="3" y="3" width="30" height="30" rx="5" stroke="currentColor" stroke-width="1.6" />
+            <circle cx="18" cy="18" r="10.5" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" />
+            <path d="M18 9L20.2 14.5H26L21.3 18L23 23.5L18 20L13 23.5L14.7 18L10 14.5H15.8L18 9Z" fill="currentColor" opacity="0.9" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">俄罗斯历史全景档案</span>
+          <span class="brand-sub">RUS · EMPIRE · USSR · FEDERATION</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a href="#fortune" class="nav-link">国运曲线</a>
+        <a href="#leaders" class="nav-link">历代领导人</a>
+        <a href="#events" class="nav-link">事件与世界联动</a>
+        <a href="#diplomacy" class="nav-link">大国外交</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="search-box" role="search">
+          <i data-lucide="search" class="search-ico" aria-hidden="true"></i>
+          <input type="search" id="globalSearch" placeholder="搜索人物、俄/英文、事件、国家… ( / )" autocomplete="off" aria-label="全局搜索" />
+          <button type="button" id="clearSearchBtn" class="clear-btn" aria-label="清空搜索" hidden>×</button>
+          <div id="searchDropdown" class="search-dropdown" role="listbox" hidden></div>
+        </div>
+        <button type="button" id="themeToggle" class="theme-toggle" aria-label="切换浅色或深色主题">
+          <i data-lucide="moon" class="ico-moon" aria-hidden="true"></i>
+          <i data-lucide="sun" class="ico-sun" aria-hidden="true"></i>
+          <span class="theme-lbl" id="themeLabel">墨夜</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero 与千年政权交替脉络条 -->
+    <section class="hero-section">
+      <div class="container">
+        <div class="hero-card">
+          <div class="hero-kicker">
+            <span class="kicker-line"></span>
+            <span>HISTORICAL CHRONICLE · 862–2026</span>
+            <span class="kicker-line"></span>
+          </div>
+          <h1 class="hero-title">俄罗斯 · 沙皇俄国 · 前苏联历史全景</h1>
+          <p class="hero-en">From Kievan Rus &amp; Muscovy to the Russian Federation</p>
+          <p class="hero-desc">
+            一部客观、详尽、无遗漏的千年编年可视化档案。完整呈现从基辅罗斯与莫斯科公国奠基、沙皇俄国与混乱时代、俄罗斯帝国全部 14 位皇帝/女皇、1917 年临时政府、苏俄与苏联全部最高领导人，直至当代俄罗斯联邦总统任期（截至 2026 年）的政权更迭、国运起伏与国际博弈。
+          </p>
+
+          <div class="hero-stats" aria-label="千年宏观指标">
+            <div class="h-stat"><span class="h-val mono">6 大阶段</span><span class="h-lbl">千年政权更迭</span></div>
+            <div class="h-stat"><span class="h-val mono">44 档</span><span class="h-lbl">核心领导人/时期全谱系</span></div>
+            <div class="h-stat"><span class="h-val mono">14 位</span><span class="h-lbl">俄罗斯帝国皇帝/女皇</span></div>
+            <div class="h-stat"><span class="h-val mono">1547 / 1721</span><span class="h-lbl">称沙皇与建帝国年份</span></div>
+            <div class="h-stat"><span class="h-val mono">1917 / 1991</span><span class="h-lbl">革命与解体大转折</span></div>
+          </div>
+        </div>
+
+        <!-- 交互式政权交替脉络条 -->
+        <div class="regime-bar-wrap">
+          <div class="regime-bar-head">
+            <span>政权交替脉络条（点击任意时期联动筛选下方视图）：</span>
+            <button type="button" id="resetRegimeBtn" class="regime-reset-btn">显示全部时期</button>
+          </div>
+          <div id="regimeStrip" class="regime-strip"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 国运变化与综合国力可视化 -->
+    <section id="fortune" class="section-block">
+      <div class="container">
+        <div class="section-head">
+          <span class="sec-kicker">MACRO DYNAMICS · NATIONAL FORTUNE</span>
+          <h2 class="sec-title">千年国运起伏与四维国力演进（1300–2026）</h2>
+          <p class="sec-desc">可切换单维度或叠加对比“领土扩张/收缩、经济与工业化、军事与国际地位、内部稳定度”四项历史研究参考指标。悬停查看拐点背景，点击节点直达对应人物或时期。</p>
+        </div>
+
+        <div class="panel-card">
+          <div class="dim-switcher" id="fortuneDimBtns" role="tablist"></div>
+          <div id="chartFortune" class="chart-canvas chart-tall" aria-label="俄罗斯国运起伏曲线图"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 历代政权领导人全谱系 -->
+    <section id="leaders" class="section-block">
+      <div class="container">
+        <div class="section-head">
+          <span class="sec-kicker">COMPLETE LINEAGE · ZERO OMISSIONS</span>
+          <h2 class="sec-title">历代政权领导人全谱系（无遗漏完整档案）</h2>
+          <p class="sec-desc">涵盖莫斯科核心大公、沙皇俄国与混乱时代、俄罗斯帝国全部 14 位君主、1917 临时政府、苏联全部 8 位最高领导人及俄罗斯联邦全部总统任期（截至 2026）。点击任意卡片展开沉浸式详情抽屉。</p>
+        </div>
+
+        <div class="filter-bar">
+          <div class="filter-chips" id="leaderEraFilters"></div>
+          <div class="filter-meta">当前显示 <strong id="leaderCount" class="mono">44</strong> / 44 档</div>
+        </div>
+
+        <div id="leadersContainer" class="leaders-groups"></div>
+        <div id="leadersEmpty" class="empty-box" hidden>
+          <p>未找到匹配的领导人档案，请尝试清空搜索或切换时期筛选。</p>
+          <button type="button" class="btn-outline" id="resetLeaderEmptyBtn">显示全部领导人</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 重大历史事件与世界联动时间线 -->
+    <section id="events" class="section-block alt-bg">
+      <div class="container">
+        <div class="section-head">
+          <span class="sec-kicker">WORLD INTERACTION · BIDIRECTIONAL VIEW</span>
+          <h2 class="sec-title">重大历史事件与“世界 ↔ 俄罗斯”双向联动</h2>
+          <p class="sec-desc">支持按历史时期与事件类型多维筛选，清晰对照外部世界巨变（法国大革命、工业革命、一战/二战、冷战、油价波动、北约东扩等）如何深刻塑造俄国国运。</p>
+        </div>
+
+        <div class="filter-bar filter-bar-stack">
+          <div class="filter-row">
+            <span class="f-lbl">事件类型：</span>
+            <div class="filter-chips" id="eventTypeFilters"></div>
+          </div>
+          <div class="filter-meta">当前显示 <strong id="eventCount" class="mono">0</strong> 条联动事件</div>
+        </div>
+
+        <div id="eventsContainer" class="events-grid"></div>
+        <div id="eventsEmpty" class="empty-box" hidden>
+          <p>当前筛选或搜索条件下无匹配事件。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 大国关系与外交演变图谱 -->
+    <section id="diplomacy" class="section-block">
+      <div class="container">
+        <div class="section-head">
+          <span class="sec-kicker">GEOPOLITICS &amp; DIPLOMACY</span>
+          <h2 class="sec-title">大国关系与外交演变图谱</h2>
+          <p class="sec-desc">系统梳理俄罗斯/沙俄/苏联与西欧中欧（英法德）、美国、中国、奥斯曼/土耳其、波兰及日本等主要力量的千年博弈与关系指数演变。</p>
+        </div>
+
+        <div class="panel-card">
+          <div class="dim-switcher" id="diploCountryBtns" role="tablist"></div>
+          <div class="diplo-layout">
+            <div id="chartDiplomacy" class="chart-canvas" aria-label="双边关系演变趋势图"></div>
+            <div class="diplo-detail">
+              <h3 id="diploTitle" class="diplo-title"></h3>
+              <p id="diploOverview" class="diplo-overview"></p>
+              <div id="diploMilestones" class="diplo-milestones"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>俄罗斯 · 沙俄 · 前苏联历史全景档案</strong>
+        <p>纯静态零构建项目（HTML + CSS + 原生 JS），兼容 GitHub Pages 与本地直接打开。全部历史叙述保持客观、平衡的史学视角。</p>
+      </div>
+      <div class="mono footer-tag">COVERAGE: 862–2026 · ZERO OMISSIONS</div>
+    </div>
+  </footer>
+
+  <button type="button" id="backToTop" class="back-to-top" aria-label="返回顶部" hidden>↑</button>
+
+  <!-- 沉浸式领导人详情抽屉 -->
+  <div id="detailOverlay" class="detail-overlay" hidden aria-hidden="true">
+    <div class="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <div class="drawer-head">
+        <div class="drawer-badges">
+          <span id="drawerEraBadge" class="d-badge"></span>
+          <span id="drawerYearsBadge" class="d-years mono"></span>
+        </div>
+        <button type="button" id="closeDrawerBtn" class="drawer-close" aria-label="关闭详情">×</button>
+      </div>
+
+      <div class="drawer-body" id="drawerBody">
+        <div class="drawer-title-wrap">
+          <h2 id="drawerTitle" class="drawer-title"></h2>
+          <p id="drawerForeign" class="drawer-foreign"></p>
+          <div id="drawerMetaGrid" class="drawer-meta-grid"></div>
+        </div>
+
+        <section class="d-section">
+          <h3 class="d-sec-title"><i data-lucide="landmark" aria-hidden="true"></i><span>任内国内大事件</span></h3>
+          <div id="drawerDomestic" class="d-list"></div>
+        </section>
+
+        <section class="d-section">
+          <h3 class="d-sec-title"><i data-lucide="globe" aria-hidden="true"></i><span>同期世界大事件与外部冲击</span></h3>
+          <div id="drawerWorld" class="d-list d-list-world"></div>
+        </section>
+
+        <section class="d-section d-box-blue">
+          <h3 class="d-sec-title"><i data-lucide="map" aria-hidden="true"></i><span>对外关系与领土变动</span></h3>
+          <p id="drawerForeignText" class="d-text"></p>
+        </section>
+
+        <section class="d-section d-box-gold">
+          <h3 class="d-sec-title"><i data-lucide="scale" aria-hidden="true"></i><span>客观历史评价</span></h3>
+          <p id="drawerEvalText" class="d-text"></p>
+        </section>
+      </div>
+
+      <div class="drawer-foot">
+        <button type="button" id="prevLeaderBtn" class="d-nav-btn">← 上一位</button>
+        <span class="d-hint">支持 ← / → 切换 · Esc 关闭</span>
+        <button type="button" id="nextLeaderBtn" class="d-nav-btn">下一位 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 公共 CDN：ECharts 5 + Lucide Icons -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <!-- 模块化数据文件 -->
+  <script src="data/eras.js"></script>
+  <script src="data/leaders_tsarist.js"></script>
+  <script src="data/leaders_soviet.js"></script>
+  <script src="data/leaders_modern.js"></script>
+  <script src="data/events.js"></script>
+  <script src="data/diplomacy.js"></script>
+
+  <!-- 交互与可视化模块 -->
+  <script src="js/charts.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
